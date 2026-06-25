@@ -82,6 +82,7 @@ AddReg = SGXPSW_LC_Device_AddReg
 
 [SGXPSW_LC_Device_AddReg]
 HKR,,"UpperFilters",%REG_MULTI_SZ%,"WUDFRd"
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
 
 [SGXPSW_LC_Device.Components]
 AddComponent = psw_installer,, PswInstaller_component

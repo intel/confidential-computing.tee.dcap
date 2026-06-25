@@ -66,6 +66,17 @@ CopyFiles=Drivers_Dir
 [Drivers_Dir]
 sgx_lc_msr.sys
 
+;-------------- Device security
+; Specify the device-object protection in the INF (the recommended mechanism for
+; PnP drivers) instead of WdfDeviceInitAssignSDDLString. The descriptor is stored
+; in the registry and harmonized across the whole device stack (PDO/FDO/filters).
+; Restrict access to SYSTEM and Administrators only.
+[FLCMSR_Device.NT.HW]
+AddReg = FLCMSR_Device.NT.HW.AddReg
+
+[FLCMSR_Device.NT.HW.AddReg]
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+
 ;-------------- Service installation
 [FLCMSR_Device.NT.Services]
 AddService = FLCMSR,%SPSVCINST_ASSOCSERVICE%, FLCMSR_Service_Inst
