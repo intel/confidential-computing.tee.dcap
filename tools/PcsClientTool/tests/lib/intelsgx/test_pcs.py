@@ -307,5 +307,148 @@ class TestGetEnclaveIdentity(unittest.TestCase):
             self.assertEqual(issuer_chain, response.headers['SGX-Enclave-Identity-Issuer-Chain'])
             self.assertListEqual(pcs.Errors, [])
 
+class TestGetFileFromUrl(unittest.TestCase):
+
+    ALLOWED = [
+        'https://certificates.trustedservices.intel.com/IntelSGXRootCA.der',
+        'https://api.trustedservices.intel.com/sgx/certification/v4/',
+        'https://trustedservices.intel.com/x',
+    ]
+    REJECTED = [
+        'http://certificates.trustedservices.intel.com/x',          # not https
+        'https://trustedservices.intel.com@evil.com/x',             # userinfo bypass
+        'https://evil.com/x',                                       # foreign host
+        'https://nottrustedservices.intel.com/x',                  # prefix confusion
+        'https://trustedservices.intel.com.evil.com/x',            # suffix confusion
+        'file:///etc/passwd',                                      # non-http scheme
+        'https://',                                                # empty host
+        'not a url',
+    ]
+
+    def test_is_safe_pcs_cdp_url_allows_intel_pcs(self):
+        for url in self.ALLOWED:
+            self.assertTrue(PCS._is_safe_pcs_cdp_url(url), url)
+
+    def test_is_safe_pcs_cdp_url_rejects_others(self):
+        for url in self.REJECTED:
+            self.assertFalse(PCS._is_safe_pcs_cdp_url(url), url)
+
+    def test_get_file_from_url_blocks_untrusted_without_request(self):
+        with patch('lib.intelsgx.pcs.requests.get') as mock_get:
+            pcs = PCS(PCS_SERVICE_URL, 4, 'apiKey')
+            result = pcs.getFileFromUrl('https://evil.com/IntelSGXRootCA.der')
+
+            self.assertIsNone(result)
+            mock_get.assert_not_called()
+            self.assertEqual(len(pcs.Errors), 1)
+
+    def test_get_file_from_url_allows_trusted(self):
+        response = HttpResponse(200, b'\x01\x02\x03', {})
+        with patch('lib.intelsgx.pcs.system', return_value='Linux'), \
+             patch('lib.intelsgx.pcs.requests.get', return_value=response) as mock_get:
+            pcs = PCS(PCS_SERVICE_URL, 4, 'apiKey')
+            result = pcs.getFileFromUrl(
+                'https://certificates.trustedservices.intel.com/IntelSGXRootCA.der')
+
+            mock_get.assert_called_once()
+            self.assertEqual(result, '010203')
+            self.assertListEqual(pcs.Errors, [])
+
+    def test_extra_trusted_hosts_env_allows_additional_origin(self):
+        # An internal origin is rejected by default but accepted once added to
+        # the PCSCLIENT_EXTRA_TRUSTED_HOSTS allow-list (exact host + subdomain).
+        url = 'https://pccs.internal.corp/sgx/certification/v4/pckcrl'
+        sub = 'https://node1.pccs.internal.corp/x'
+        self.assertFalse(PCS._is_safe_pcs_cdp_url(url))
+        with patch.dict('lib.intelsgx.pcs.environ',
+                        {'PCSCLIENT_EXTRA_TRUSTED_HOSTS': 'pccs.internal.corp'}):
+            self.assertTrue(PCS._is_safe_pcs_cdp_url(url))
+            self.assertTrue(PCS._is_safe_pcs_cdp_url(sub))
+
+    def test_extra_trusted_hosts_env_is_additive_and_normalised(self):
+        # Multiple comma-separated hosts (with surrounding whitespace and mixed
+        # case) are honoured, and the baseline Intel PCS origin stays trusted.
+        with patch.dict('lib.intelsgx.pcs.environ',
+                        {'PCSCLIENT_EXTRA_TRUSTED_HOSTS': ' Foo.example.com , bar.example.org '}):
+            self.assertTrue(PCS._is_safe_pcs_cdp_url('https://foo.example.com/x'))
+            self.assertTrue(PCS._is_safe_pcs_cdp_url('https://bar.example.org/x'))
+            self.assertTrue(PCS._is_safe_pcs_cdp_url('https://trustedservices.intel.com/x'))
+
+    def test_extra_trusted_hosts_env_still_enforces_https_and_userinfo(self):
+        # The env allow-list only widens the host set; scheme and userinfo
+        # defences still apply to the added hosts.
+        with patch.dict('lib.intelsgx.pcs.environ',
+                        {'PCSCLIENT_EXTRA_TRUSTED_HOSTS': 'pccs.internal.corp'}):
+            self.assertFalse(PCS._is_safe_pcs_cdp_url('http://pccs.internal.corp/x'))
+            self.assertFalse(
+                PCS._is_safe_pcs_cdp_url('https://pccs.internal.corp@evil.com/x'))
+
+    def test_rejection_reason_is_none_for_trusted(self):
+        self.assertIsNone(PCS._pcs_cdp_url_rejection_reason(
+            'https://trustedservices.intel.com/x'))
+
+    def test_rejection_reason_explains_scheme(self):
+        reason = PCS._pcs_cdp_url_rejection_reason(
+            'http://trustedservices.intel.com/x')
+        self.assertIn("https", reason)
+
+    def test_rejection_reason_explains_userinfo(self):
+        reason = PCS._pcs_cdp_url_rejection_reason(
+            'https://trustedservices.intel.com@evil.com/x')
+        self.assertIn("userinfo", reason)
+
+    def test_rejection_reason_explains_untrusted_host_and_env_var(self):
+        # The reason must name the offending host and tell the operator how to
+        # extend the allow-list, so an end-user can act on the failure.
+        reason = PCS._pcs_cdp_url_rejection_reason('https://evil.com/x')
+        self.assertIn("evil.com", reason)
+        self.assertIn("PCSCLIENT_EXTRA_TRUSTED_HOSTS", reason)
+
+    def test_get_file_from_url_error_includes_reason(self):
+        pcs = PCS(PCS_SERVICE_URL, 4, 'apiKey')
+        result = pcs.getFileFromUrl('https://evil.com/IntelSGXRootCA.der')
+        self.assertIsNone(result)
+        self.assertEqual(len(pcs.Errors), 1)
+        self.assertIn("evil.com", pcs.Errors[0])
+        self.assertIn("PCSCLIENT_EXTRA_TRUSTED_HOSTS", pcs.Errors[0])
+
+    def test_uppercase_scheme_is_accepted(self):
+        # urlparse normalises the scheme, and the check is case-insensitive, so
+        # an upper-case https scheme is still treated as a valid origin.
+        self.assertIsNone(PCS._pcs_cdp_url_rejection_reason(
+            'HTTPS://trustedservices.intel.com/x'))
+
+    def test_trailing_dot_host_is_accepted(self):
+        # The canonical fully-qualified form "host." matches the allow-list.
+        self.assertTrue(PCS._is_safe_pcs_cdp_url(
+            'https://trustedservices.intel.com./IntelSGXRootCA.der'))
+
+    def test_explicit_non_default_port_is_rejected(self):
+        reason = PCS._pcs_cdp_url_rejection_reason(
+            'https://trustedservices.intel.com:8443/x')
+        self.assertIsNotNone(reason)
+        self.assertIn("443", reason)
+
+    def test_explicit_default_port_is_accepted(self):
+        self.assertTrue(PCS._is_safe_pcs_cdp_url(
+            'https://trustedservices.intel.com:443/x'))
+
+    def test_extra_trusted_hosts_env_ignores_malformed_tokens(self):
+        # Tokens that are not bare hostnames (scheme, port, path, userinfo) must
+        # be ignored so they cannot distort or silently broaden the allow-list.
+        for bad in ('http://x', 'x:8443', 'x/y', 'user@x', 'a b'):
+            with patch.dict('lib.intelsgx.pcs.environ',
+                            {'PCSCLIENT_EXTRA_TRUSTED_HOSTS': bad}):
+                self.assertFalse(
+                    PCS._is_safe_pcs_cdp_url('https://x/IntelSGXRootCA.der'), bad)
+
+    def test_extra_trusted_hosts_env_skips_invalid_keeps_valid(self):
+        # A mix of a malformed token and a valid one: only the valid host is
+        # added; the malformed token is dropped.
+        with patch.dict('lib.intelsgx.pcs.environ',
+                        {'PCSCLIENT_EXTRA_TRUSTED_HOSTS': 'bad/token,good.example.com'}):
+            self.assertTrue(PCS._is_safe_pcs_cdp_url('https://good.example.com/x'))
+            self.assertFalse(PCS._is_safe_pcs_cdp_url('https://bad/x'))
+
 if __name__ == '__main__':
     unittest.main()

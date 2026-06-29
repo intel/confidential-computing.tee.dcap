@@ -2,6 +2,8 @@ import urllib3
 import requests
 import json
 import binascii
+import re
+from os import environ
 from urllib import parse, request
 
 from cryptography import x509
@@ -42,6 +44,42 @@ from collections import OrderedDict
 certBegin= '-----BEGIN CERTIFICATE-----'
 certEnd= '-----END CERTIFICATE-----'
 certEndOffset= len(certEnd)
+
+# SSRF allow-list for CRL/collateral fetches. The URL is extracted from a
+# server-supplied certificate and is therefore attacker-influenceable, so
+# getFileFromUrl() only fetches from hosts on this list. The baseline covers the
+# official external Intel PCS origin and its subdomains. Each entry matches the
+# host exactly or as a parent domain (".<entry>" suffix).
+_TRUSTED_PCS_HOSTS = (
+    'trustedservices.intel.com',
+)
+
+# Name of the environment variable used to extend (never replace) the trusted
+# host allow-list. Value is a comma-separated list of bare hostnames, e.g.
+# "pccs.example.com,api.internal.corp". Use it to opt in to additional trusted
+# origins (such as internal PCCS/CDN hosts) without editing code; the baseline
+# hosts in _TRUSTED_PCS_HOSTS always remain trusted.
+_EXTRA_TRUSTED_PCS_HOSTS_ENV = 'PCSCLIENT_EXTRA_TRUSTED_HOSTS'
+
+# A bare DNS hostname: dot-separated labels of letters/digits/hyphens, each
+# label 1-63 chars and not starting or ending with a hyphen, total <= 253 chars.
+# Tokens that look like URLs, host:port pairs, paths or userinfo (i.e. contain
+# '://', '/', '@', ':' or whitespace) do not match and are ignored by the parser
+# below so they cannot silently distort or broaden the allow-list.
+_HOSTNAME_RE = re.compile(
+    r'^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)'
+    r'(\.(?!-)[a-z0-9-]{1,63}(?<!-))*$')
+
+def _trusted_pcs_hosts():
+    # Baseline plus any additive hosts from the environment. Entries are
+    # normalised to lowercase and stripped; empty tokens and malformed entries
+    # (anything that is not a bare hostname) are ignored.
+    hosts = list(_TRUSTED_PCS_HOSTS)
+    for token in environ.get(_EXTRA_TRUSTED_PCS_HOSTS_ENV, '').split(','):
+        host = token.strip().lower()
+        if host and _HOSTNAME_RE.match(host):
+            hosts.append(host)
+    return tuple(hosts)
 
 def CN(name):
     return name.get_attributes_for_oid(x509.NameOID.COMON_NAME)[0].value
@@ -780,8 +818,67 @@ class PCS:
 
         return [data, response.headers[PCS.HDR_Enclave_Identity_Issuer_Chain]]
 
+    @staticmethod
+    def _pcs_cdp_url_rejection_reason(url):
+        # Return a human-readable reason why url is not an acceptable PCS
+        # CRL/collateral source, or None if it is acceptable. The URL is
+        # extracted from a server-supplied certificate and is therefore
+        # attacker-influenceable, so it is only fetched when it is an https URL
+        # whose host is on the trusted allow-list (_trusted_pcs_hosts(): the
+        # baseline Intel PCS origin plus any hosts added via the
+        # PCSCLIENT_EXTRA_TRUSTED_HOSTS environment variable), or a subdomain of
+        # one. urlparse resolves .hostname to the authority after any "user@"
+        # userinfo, so the classic
+        # "https://trustedservices.intel.com@evil.com/" SSRF bypass already
+        # fails the host check; reject userinfo explicitly for defence in depth.
+        try:
+            parsed = parse.urlparse(url)
+        except (ValueError, AttributeError):
+            return "the URL could not be parsed"
+        if parsed.scheme.lower() != 'https':
+            return ("its scheme is '{}', but only 'https' collateral URLs are "
+                    "allowed".format(parsed.scheme))
+        if parsed.username is not None or parsed.password is not None:
+            return "it embeds userinfo (user@host), which is not allowed"
+        try:
+            port = parsed.port
+        except ValueError:
+            return "it specifies an invalid port"
+        if port is not None and port != 443:
+            return ("it specifies port {}, but only the default https port "
+                    "(443) is allowed".format(port))
+        host = (parsed.hostname or '').lower()
+        # Accept the canonical fully-qualified form ("host.") by stripping a
+        # single trailing dot before matching the allow-list.
+        if host.endswith('.'):
+            host = host[:-1]
+        if not host:
+            return "it has no host component"
+        trusted = _trusted_pcs_hosts()
+        if not any(host == t or host.endswith('.' + t) for t in trusted):
+            return ("its host '{}' is not in the trusted Intel PCS allow-list "
+                    "({}); set the {} environment variable to a comma-separated "
+                    "list of additional hostnames to trust it"
+                    .format(host, ', '.join(trusted),
+                            _EXTRA_TRUSTED_PCS_HOSTS_ENV))
+        return None
+
+    @staticmethod
+    def _is_safe_pcs_cdp_url(url):
+        return PCS._pcs_cdp_url_rejection_reason(url) is None
+
     def getFileFromUrl(self, url):
         self.clear_errors()
+
+        # The CDP URL is extracted from a server-supplied certificate, so it is
+        # attacker-influenceable. Constrain it to Intel PCS HTTPS origins before
+        # opening any socket to prevent request forgery / collateral spoofing
+        # (mirrors the qcnl is_safe_pcs_cdp_url allow-list).
+        reason = self._pcs_cdp_url_rejection_reason(url)
+        if reason is not None:
+            self.error("Refusing to fetch CRL/collateral from untrusted URL "
+                       "'{}': {}.".format(url, reason))
+            return None
 
         os = system()
         if os == 'Windows':

@@ -56,3 +56,13 @@ optional arguments:
                                 How many hours the cache files will be valid for. Default is 2160 hours (90 days) and maximum is 8760.
           -t {standard,early}, --tcb_update_type {standard,early}
                                 Type of update to TCB info and enclave identities; default: standard
+
+Environment variables
+  PCSCLIENT_EXTRA_TRUSTED_HOSTS
+                                Comma-separated list of additional hostnames that the tool is allowed to
+                                fetch CRL/collateral from. CRL and collateral URLs are taken from
+                                server-supplied certificates, so the tool only fetches them over https from
+                                Intel PCS (trustedservices.intel.com and its subdomains) by default. Set this
+                                variable to opt in to extra trusted origins such as an internal PCCS/CDN host,
+                                e.g. PCSCLIENT_EXTRA_TRUSTED_HOSTS="pccs.example.com,api.internal.corp". The
+                                built-in Intel PCS hosts always remain trusted; this list only adds to them.
