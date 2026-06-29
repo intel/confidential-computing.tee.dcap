@@ -1922,12 +1922,21 @@ static void advisory_id_vec(std::vector<std::string>& vec_ad_id, std::string s_a
 //time transfer to ISO 8601 standard (YYYY-MM-DDThh:mm:ssZ)
 static void time_to_string(time_t time_before, char* time_str, size_t len)
 {
-    if(time_str==NULL){
+    //Require a non-NULL buffer with room for the full "YYYY-MM-DDThh:mm:ssZ"
+    //string plus NUL; below we may write time_str[0] unconditionally.
+    if(time_str == NULL || len < TIME_STR_LEN){
         return;
     }
     struct tm *nowtm;
     //transfer to UTC to gmtime
     nowtm = intel::sgx::dcap::gmtime(&time_before);
+    //gmtime() returns NULL when the year computation overflows (e.g. a
+    //host-supplied time_t near INT64_MAX). Avoid dereferencing NULL in
+    //strftime(): emit an empty string instead of faulting the enclave.
+    if (nowtm == NULL) {
+        time_str[0] = '\0';
+        return;
+    }
 
     //transfer to ISO 8601 standard (YYYY-MM-DDThh:mm:ssZ)
     strftime(time_str, len,"%Y-%m-%dT%H:%M:%SZ", nowtm);
