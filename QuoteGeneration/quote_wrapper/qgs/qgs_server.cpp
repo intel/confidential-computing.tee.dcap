@@ -98,20 +98,31 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
 
     void start() {
         m_timer.expires_after(timeout);
-        m_timer.async_wait([self = shared_from_this()](boost::system::error_code ec) {
+        m_timer.async_wait(asio::bind_executor(m_strand, [self = shared_from_this()](boost::system::error_code ec) {
             if (!ec) {
                 QGS_LOG_ERROR("timeout\n");
                 self->stop();
             }
-        });
+        }));
         start_read();
     }
 
     void stop() {
+        // A connection can be stopped from several paths (timeout, read/write
+        // error, server shutdown), so this must be idempotent and non-throwing.
+        // Cancelling the timer here drops the async_wait handler that captures
+        // shared_from_this(), so it cannot keep the connection alive after
+        // teardown. Runs on m_strand (or under shutdown()) to stay serialised
+        // with the other socket/timer handlers.
+        if (m_stopped) {
+            return;
+        }
+        m_stopped = true;
         boost::system::error_code ec;
-        QGS_LOG_INFO("About to shutdown and close socket\n");
+        QGS_LOG_INFO("About to cancel timer, shutdown and close socket\n");
+        m_timer.cancel(ec);
         m_socket.shutdown(asio::socket_base::shutdown_both, ec);
-        m_socket.close();
+        m_socket.close(ec);
         {
             boost::lock_guard<boost::mutex> lock(m_connection_mtx);
             m_connections.erase(shared_from_this());
@@ -123,9 +134,11 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
     boost::mutex &m_connection_mtx;
     ConnectionSet &m_connections;
     asio::thread_pool &m_pool;
+    asio::strand<asio::io_context::executor_type> m_strand;
     gs::socket m_socket;
     boost::asio::steady_timer m_timer;
     data_buffer m_readbuf;
+    bool m_stopped = false;
 
     const std::chrono::seconds timeout =
         std::chrono::seconds(QGS_TIMEOUT);
@@ -137,6 +150,7 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         : m_connection_mtx(connection_mtx),
           m_connections(connections),
           m_pool(pool),
+          m_strand(io_context.get_executor()),
           m_socket(io_context),
           m_timer(io_context) {
     }
@@ -153,11 +167,12 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
                          asio::buffer(&m_readbuf[bytes_read_so_far],
                                       m_readbuf.size() - bytes_read_so_far),
                          asio::transfer_exactly(total_size - bytes_read_so_far),
-                         boost::bind(&QgsConnection::handle_read_more,
-                                     shared_from_this(),
-                                     bytes_read_so_far,
-                                     asio::placeholders::error,
-                                     asio::placeholders::bytes_transferred));
+                         asio::bind_executor(m_strand,
+                             boost::bind(&QgsConnection::handle_read_more,
+                                         shared_from_this(),
+                                         bytes_read_so_far,
+                                         asio::placeholders::error,
+                                         asio::placeholders::bytes_transferred)));
     }
 
     void handle_read(const boost::system::error_code &ec, std::size_t bytes_transferred) {
@@ -202,7 +217,6 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
                     continue_read(bytes_transferred, raw_report_size);
                 } else {
                     QGS_LOG_ERROR("invalid request, close connection!.\n");
-                    m_timer.cancel();
                     stop();
                 }
                 return;
@@ -244,29 +258,33 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         QGS_LOG_INFO("unpack message successfully in thread [%s]\n",
                         oss.str().c_str());
         asio::post(m_pool, [self = shared_from_this()] {
-            boost::system::error_code ec;
-
             data_buffer resp = self->prepare_response(self->m_readbuf);
 
             uint32_t resp_size = (uint32_t)resp.size();
             if (!resp_size) {
                 QGS_LOG_ERROR("resp_size is 0");
-                self->m_timer.cancel();
-                self->stop();
+                asio::dispatch(self->m_strand, [self] {
+                    self->stop();
+                });
                 return;
             }
             data_buffer writebuf;
             writebuf.resize(HEADER_SIZE + resp_size);
             encode_header(writebuf, resp_size);
             std::copy(resp.begin(), resp.end(), writebuf.begin() + HEADER_SIZE);
-            std::ostringstream oss1;
-            oss1 << boost::this_thread::get_id();
-            QGS_LOG_INFO("About to write response in thread [%s]\n", oss1.str().c_str());
-            if (asio::write(self->m_socket, asio::buffer(writebuf), ec) != writebuf.size()) {
-                QGS_LOG_INFO("Failed to write all buffer in thread [%s]\n", oss1.str().c_str());
-            }
-            self->m_timer.cancel();
-            self->stop();
+            asio::post(self->m_strand, [self, writebuf = std::make_shared<data_buffer>(std::move(writebuf))] {
+                std::ostringstream oss1;
+                oss1 << boost::this_thread::get_id();
+                QGS_LOG_INFO("About to write response in thread [%s]\n", oss1.str().c_str());
+                asio::async_write(self->m_socket, asio::buffer(*writebuf),
+                    asio::bind_executor(self->m_strand,
+                        [self, writebuf]
+                        (const boost::system::error_code &ec, std::size_t) {
+                            if (ec)
+                                QGS_LOG_INFO("Failed to write response: %s\n", ec.message().c_str());
+                            self->stop();
+                        }));
+            });
         });
     }
 
@@ -276,25 +294,29 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         QGS_LOG_INFO("unpack message successfully in thread [%s]\n",
                      oss.str().c_str());
         asio::post(m_pool, [self = shared_from_this()] {
-            boost::system::error_code ec;
-
             data_buffer resp = self->prepare_raw_response(self->m_readbuf);
 
             uint32_t resp_size = (uint32_t)resp.size();
             if (!resp_size) {
                 QGS_LOG_ERROR("resp_size is 0");
-                self->m_timer.cancel();
-                self->stop();
+                asio::dispatch(self->m_strand, [self] {
+                    self->stop();
+                });
                 return;
             }
-            std::ostringstream oss1;
-            oss1 << boost::this_thread::get_id();
-            QGS_LOG_INFO("About to write response in thread [%s]\n", oss1.str().c_str());
-            if (asio::write(self->m_socket, asio::buffer(resp), ec) != resp.size()) {
-                QGS_LOG_INFO("Failed to write all buffer in thread [%s]\n", oss1.str().c_str());
-            }
-            self->m_timer.cancel();
-            self->stop();
+            asio::post(self->m_strand, [self, resp = std::make_shared<data_buffer>(std::move(resp))] {
+                std::ostringstream oss1;
+                oss1 << boost::this_thread::get_id();
+                QGS_LOG_INFO("About to write response in thread [%s]\n", oss1.str().c_str());
+                asio::async_write(self->m_socket, asio::buffer(*resp),
+                    asio::bind_executor(self->m_strand,
+                        [self, resp]
+                        (const boost::system::error_code &ec, std::size_t) {
+                            if (ec)
+                                QGS_LOG_INFO("Failed to write response: %s\n", ec.message().c_str());
+                            self->stop();
+                        }));
+            });
         });
     }
 
@@ -303,10 +325,11 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         m_readbuf.resize(4096);
         asio::async_read(m_socket, asio::buffer(m_readbuf),
                          asio::transfer_at_least(HEADER_SIZE + sizeof(qgs_msg_header_t)),
-                         boost::bind(&QgsConnection::handle_read,
-                                     shared_from_this(),
-                                     asio::placeholders::error,
-                                     asio::placeholders::bytes_transferred));
+                         asio::bind_executor(m_strand,
+                             boost::bind(&QgsConnection::handle_read,
+                                         shared_from_this(),
+                                         asio::placeholders::error,
+                                         asio::placeholders::bytes_transferred)));
     }
 
     data_buffer prepare_response(data_buffer const &req) {
@@ -356,21 +379,33 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         }
 
         void shutdown() {
+            // Runs on the io_context thread (via asio::signal_set). The
+            // io_context is single-threaded and every per-connection socket/timer
+            // access is bound to a strand on it, so nothing runs concurrently
+            // with this function and we can tear everything down synchronously.
             QGS_LOG_INFO("About to close acceptor\n");
-            acceptor.close();
+            boost::system::error_code ec;
+            acceptor.close(ec);
             std::vector<boost::shared_ptr<QgsConnection>> connections_to_close;
-            int i = 0;
-            copy(connections.begin(), connections.end(), back_inserter(connections_to_close));
+            {
+                boost::lock_guard<boost::mutex> lock(connection_mtx);
+                copy(connections.begin(), connections.end(),
+                     back_inserter(connections_to_close));
+            }
+            // Close synchronously so sockets are closed and timers cancelled
+            // before io_context.stop() drops any queued work.
             for (auto& s : connections_to_close) {
-                i++;
                 s->stop();
             }
-            QGS_LOG_INFO("Stopped [%d] connections, about to clear connection list\n", i);
+            QGS_LOG_INFO("Stopped [%zu] connections, about to clear connection list\n", connections_to_close.size());
             pool.join();
             QGS_LOG_INFO("Joined thread pool\n");
             io_context.stop();
             QGS_LOG_INFO("Stopped io_context\n");
-            connections.clear();
+            {
+                boost::lock_guard<boost::mutex> lock(connection_mtx);
+                connections.clear();
+            }
         }
 
     private:

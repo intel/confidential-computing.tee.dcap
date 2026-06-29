@@ -27,34 +27,6 @@ using namespace intel::sgx::dcap::qgs;
 volatile bool reload = false;
 static QgsServer* server = NULL;
 
-void signal_handler(int sig)
-{
-    switch(sig)
-    {
-        case SIGINT:
-        case SIGTERM:
-            QGS_LOG_INFO("Received signal %d (%s), initiating shutdown\n",
-                         sig, strsignal(sig));
-            if (server)
-            {
-                reload = false;
-                server->shutdown();
-            }
-            break;
-        case SIGHUP:
-            QGS_LOG_INFO("Received signal %d (%s), initiating reload\n",
-                         sig, strsignal(sig));
-            if (server)
-            {
-                reload = true;
-                server->shutdown();
-            }
-            break;
-        default:
-            break;
-    }
-}
-
 bool do_chown(const char *file_path,
               const char *user_name,
               const char *group_name)
@@ -397,14 +369,10 @@ int main(int argc, const char* argv[])
     QGS_LOG_INIT_EX(no_daemon);
     signal(SIGCHLD, SIG_IGN);
     signal(SIGPIPE, SIG_IGN);
-    signal(SIGHUP, signal_handler);
-    if (no_daemon) {
-        // Only install SIGINT handler in foreground mode.
-        // It is a terminal-originated signal (Ctrl+C) that is meaningless
-        // to a daemon which has no controlling terminal.
-        signal(SIGINT, signal_handler);
-    }
-    signal(SIGTERM, signal_handler);
+    // SIGINT/SIGTERM/SIGHUP are handled via asio::signal_set (registered per
+    // io_context below) so the shutdown/reload logic runs on the io_context
+    // thread instead of async-signal-handler context, where touching the
+    // connection set, thread pool or logger would be undefined behaviour.
     QGS_LOG_INFO("Added signal handler\n");
 
     try {
@@ -464,6 +432,32 @@ int main(int argc, const char* argv[])
             } else {
                 server = new QgsServer(io_context, ep, (uint8_t)num_threads);
             }
+
+            // Handle shutdown/reload signals via Asio so the completion runs on
+            // the io_context thread. SIGINT is only meaningful in foreground
+            // mode; a daemon has no controlling terminal.
+            asio::signal_set signals(io_context, SIGTERM, SIGHUP);
+            if (no_daemon) {
+                signals.add(SIGINT);
+            }
+            signals.async_wait([](const boost::system::error_code& ec, int sig) {
+                if (ec) {
+                    return;
+                }
+                if (sig == SIGHUP) {
+                    QGS_LOG_INFO("Received signal %d (%s), initiating reload\n",
+                                 sig, strsignal(sig));
+                    reload = true;
+                } else {
+                    QGS_LOG_INFO("Received signal %d (%s), initiating shutdown\n",
+                                 sig, strsignal(sig));
+                    reload = false;
+                }
+                if (server) {
+                    server->shutdown();
+                }
+            });
+
             QGS_LOG_INFO("About to start main loop\n");
             io_context.run();
             QGS_LOG_INFO("Quit main loop\n");
