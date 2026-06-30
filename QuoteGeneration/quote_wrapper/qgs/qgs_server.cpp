@@ -120,7 +120,13 @@ class QgsConnection : public boost::enable_shared_from_this<QgsConnection> {
         m_stopped = true;
         boost::system::error_code ec;
         QGS_LOG_INFO("About to cancel timer, shutdown and close socket\n");
-        m_timer.cancel(ec);
+        try {
+            m_timer.cancel();
+        } catch (const std::exception &e) {
+            QGS_LOG_ERROR("Exception while cancelling timer: %s\n", e.what());
+        } catch (...) {
+            QGS_LOG_ERROR("Unknown exception while cancelling timer\n");
+        }
         m_socket.shutdown(asio::socket_base::shutdown_both, ec);
         m_socket.close(ec);
         {
