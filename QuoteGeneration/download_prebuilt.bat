@@ -42,30 +42,43 @@ pushd "%~dp0"
 @powershell "($client = new-object System.Net.WebClient) -and ($client.DownloadFile('%server_ae_url%', '%ae_file_name%')) -and (exit)" >nul
 if NOT exist %ae_file_name% (
     echo Fail to download file %server_ae_url%
-    goto :End
+    goto :Fail
 )
 
 @del /Q %checksum_file% 2>nul
 @powershell "($client = new-object System.Net.WebClient) -and ($client.DownloadFile('%server_checksum_url%', '%checksum_file%')) -and (exit)" >nul
 if NOT exist %checksum_file% (
     echo Fail to download file %server_checksum_url%
-    goto :End
+    goto :Fail
 )
 
 for /f "tokens=1,2,*" %%a in ('type %checksum_file% ') do (
     for /f "delims=" %%i in (' powershell "((certutil -hashfile %%b SHA256)[1] -replace \" \", \"\")" ') do (
         if NOT %%i == %%a (
             echo Checksum verification failure
-            goto :End
+            goto :Fail
         )
         goto :Unzip
     )
 )
 
 :Unzip
+@if exist prebuilt ( rmdir /S /Q prebuilt )
 @powershell "( Expand-Archive -Path '%ae_file_name%'  -DestinationPath '.' -Force )"
+if NOT exist prebuilt\NUL (
+    echo Failed to extract %ae_file_name%
+    goto :Fail
+)
 robocopy prebuilt ../prebuilt /E /IS /MOVE
+@REM robocopy exit codes < 8 indicate success
+if %ERRORLEVEL% GEQ 8 (
+    echo Failed to move prebuilt files
+    goto :Fail
+)
 del /Q %ae_file_name% %checksum_file%
-
-:End
 popd
+exit /b 0
+
+:Fail
+popd
+exit /b 1
