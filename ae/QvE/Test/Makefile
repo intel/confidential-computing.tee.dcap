@@ -60,6 +60,13 @@ CXX_WARNINGS := -Wall -Wextra -Winit-self -Wpointer-arith -Wreturn-type -Waddres
 
 CXXFLAGS := -std=c++17 -fPIE -fPIC -Wnon-virtual-dtor -fstack-protector -ffunction-sections -DITT_ARCH_IA64 -fcf-protection $(CXX_WARNINGS)
 
+
+# Shared gcov/lcov branch-coverage helpers. Provides COVERAGE_CXXFLAGS,
+# COVERAGE_LDFLAGS, and the `coverage` target. Toggled by `make COVERAGE=1`.
+include $(MKFILE_PATH)/../../../QuoteVerification/coverage.mk
+CXXFLAGS += $(COVERAGE_CXXFLAGS)
+LDFLAGS  += $(COVERAGE_LDFLAGS)
+
 .PHONY: all
 
 all: post-build
