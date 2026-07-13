@@ -9,15 +9,13 @@ TOPDIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 
 include $(TOPDIR)/QuoteGeneration/version.mk
 
+.PHONY: all clean rebuild ThirdParty QuoteGeneration QuoteVerification \
+        PCKCertSelection PCKRetrievalTool SGXPlatformRegistration \
+        PckClientTool WinPle WinPleIntel PoeTools SampleCode
+
 ifeq ($(BUILD_SAMPLECODE), 1)
-# Avoid parallel build for SGXPlatformRegistration to avoid build conflicts when ThirdParty target (from other Makefile(s))
-.NOTPARALLEL: SGXPlatformRegistration PckClientTool SampleCode
-.PHONY: all clean rebuild QuoteGeneration QuoteVerification PCKCertSelection PCKRetrievalTool SGXPlatformRegistration PckClientTool WinPle WinPleIntel SampleCode PoeTools
 all: QuoteGeneration QuoteVerification PCKCertSelection PCKRetrievalTool SGXPlatformRegistration PckClientTool WinPle WinPleIntel ThirdParty SampleCode PoeTools
 else
-# Avoid parallel build for SGXPlatformRegistration to avoid build conflicts when ThirdParty target (from other Makefile(s))
-.NOTPARALLEL: SGXPlatformRegistration PckClientTool
-.PHONY: all clean rebuild QuoteGeneration QuoteVerification PCKCertSelection PCKRetrievalTool SGXPlatformRegistration PckClientTool WinPle WinPleIntel PoeTools
 all: QuoteGeneration QuoteVerification PCKCertSelection PCKRetrievalTool SGXPlatformRegistration PckClientTool WinPle WinPleIntel ThirdParty PoeTools
 endif
 
@@ -42,7 +40,7 @@ SGXPlatformRegistration: ThirdParty
 PckClientTool:
 	+$(MAKE) -C tools/PcsClientTool
 
-PoeTools:
+PoeTools: ThirdParty
 	+$(MAKE) -C tools/PoeTools POE_VERSION=$(DCAP_VER)
 
 .PHONY: PoeTools_deb PoeTools_rpm
@@ -55,7 +53,7 @@ PoeTools_rpm:
 WinPle:
 	+$(MAKE) -C driver/win/PLE
 
-WinPleIntel:
+WinPleIntel: WinPle
 	+$(MAKE) -C driver/win/PLE INTEL_SIGNED=1
 
 SampleCode: QuoteGeneration
@@ -113,13 +111,13 @@ LCOV_IGN ?= --ignore-errors unused,empty,format,inconsistent,mismatch,negative,s
               $(addprefix _ut-test-,$(UT_DIRS)) \
               $(addprefix _ut-cov-,$(UT_DIRS))
 
-test: $(addprefix _ut-test-,$(UT_DIRS))
+test: ThirdParty $(addprefix _ut-test-,$(UT_DIRS))
 	+$(MAKE) -C tools/PcsClientTool test
 
 $(addprefix _ut-test-,$(UT_DIRS)): _ut-test-%:
 	+$(MAKE) -C $* post-build
 
-coverage: $(addprefix _ut-cov-,$(UT_DIRS))
+coverage: ThirdParty $(addprefix _ut-cov-,$(UT_DIRS))
 	@command -v $(LCOV)    >/dev/null || { echo "lcov not found; install lcov"; exit 1; }
 	@command -v $(GENHTML) >/dev/null || { echo "genhtml not found; install lcov"; exit 1; }
 	@mkdir -p $(GLOBAL_COV_PATH)

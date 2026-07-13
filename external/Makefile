@@ -1,59 +1,48 @@
 #
-# Copyright (C) 2025 Intel Corporation. All rights reserved.
+# Copyright(c) 2011-2025 Intel Corporation
 #
-# Redistribution and use in source and binary forms, with or without
-# modification, are permitted provided that the following conditions
-# are met:
-#
-#   * Redistributions of source code must retain the above copyright
-#     notice, this list of conditions and the following disclaimer.
-#   * Redistributions in binary form must reproduce the above copyright
-#     notice, this list of conditions and the following disclaimer in
-#     the documentation and/or other materials provided with the
-#     distribution.
-#   * Neither the name of Intel Corporation nor the names of its
-#     contributors may be used to endorse or promote products derived
-#     from this software without specific prior written permission.
-#
-# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
-# LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
-# A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
-# OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
-# SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
-# LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
-# DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
-# THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
-# (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
-# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-#
+# SPDX-License-Identifier: BSD-3-Clause
 #
 
 GTEST_SRC_PATH := gtest/src
 GTEST_BUILD_PATH := gtest/build
 GTEST_CMAKE_BUILD_PATH := gtest/cmake-build
+GTEST_LIB := $(GTEST_BUILD_PATH)/lib/libgtest.a
+GTEST_REV_STAMP := $(GTEST_BUILD_PATH)/.gtest_rev
 
-.PHONY: all clean
+.PHONY: all clean force
 
-all: post-build
+all: $(GTEST_LIB)
 
-pre-build:
-	mkdir -p $(GTEST_BUILD_PATH)
+# Delete a target whose recipe fails so an interrupted cmake/cp can never leave
+# a corrupt libgtest.a behind that make would treat as up to date.
+.DELETE_ON_ERROR:
+
+# gtest/src is a submodule pinned to a fixed commit, so in a git checkout its
+# build output is a pure function of that commit. Record the checked-out commit
+# in a stamp and rebuild the library whenever it changes (when git metadata is
+# available), so a submodule checkout to another commit is picked up automatically.
+$(GTEST_REV_STAMP): force
+	@mkdir -p $(GTEST_BUILD_PATH)
+	@rev=`git -C $(GTEST_SRC_PATH) rev-parse HEAD 2>/dev/null || echo unknown`; \
+	if [ ! -f $@ ] || [ "`cat $@`" != "$$rev" ]; then \
+	    echo "$$rev" > $@.tmp && mv -f $@.tmp $@; \
+	fi
+
+# The published library is the build product. Rebuilding clears the destination
+# first so stale headers/libs from a previous revision cannot linger. cmake's
+# own parallelism is left to the environment (CMAKE_BUILD_PARALLEL_LEVEL) so it
+# doesn't oversubscribe CPUs under an outer `make -j`.
+$(GTEST_LIB): $(GTEST_REV_STAMP)
 	mkdir -p $(GTEST_CMAKE_BUILD_PATH)
-
-
-post-build: main-build
+	cmake -S $(GTEST_SRC_PATH) -B $(GTEST_CMAKE_BUILD_PATH)
+	cmake --build $(GTEST_CMAKE_BUILD_PATH)
+	rm -rf $(GTEST_BUILD_PATH)/include $(GTEST_BUILD_PATH)/lib
+	mkdir -p $(GTEST_BUILD_PATH)
 	cp -r $(GTEST_SRC_PATH)/googletest/include $(GTEST_BUILD_PATH)
 	cp -r $(GTEST_SRC_PATH)/googlemock/include/gmock $(GTEST_BUILD_PATH)/include/
 	cp -r $(GTEST_CMAKE_BUILD_PATH)/lib $(GTEST_BUILD_PATH)
 
-main-build: pre-build
-	cmake -S ./gtest/src/ -B $(GTEST_CMAKE_BUILD_PATH)
-	cmake --build $(GTEST_CMAKE_BUILD_PATH) --parallel
-
 clean:
-	@if [ -f "$(GTEST_CMAKE_BUILD_PATH)"/Makefile ]; then \
-	  $(MAKE) clean -C $(GTEST_CMAKE_BUILD_PATH); \
-	fi
 	rm -rf $(GTEST_CMAKE_BUILD_PATH)/
 	rm -rf $(GTEST_BUILD_PATH)/
