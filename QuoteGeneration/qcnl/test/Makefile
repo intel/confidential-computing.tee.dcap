@@ -81,7 +81,8 @@ LDFLAGS  += $(COVERAGE_LDFLAGS)
 .PHONY: all pre-build main-build post-build run-tests ThirdParty clean
 
 # Skip with a warning if the QVL submodule (which ships rapidjson) is missing,
-# matching the qvl_test_wiring policy so the top-level harness keeps going.
+# so the top-level harness keeps going instead of failing the whole `make test`
+# / `make coverage` run.
 ifeq ($(wildcard $(RAPIDJSON_PATH)/rapidjson.h),)
 # The root harness drives this tree via `post-build` (and `clean` + `post-build`
 # for coverage), so those targets must exist even when we skip.

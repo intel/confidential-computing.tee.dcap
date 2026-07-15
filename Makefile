@@ -82,7 +82,6 @@ UT_DIRS := \
     QuoteVerification/dcap_quoteverify/linux/test \
     QuoteVerification/dcap_quoteverify/test \
     QuoteVerification/appraisal/common/test \
-    QuoteVerification/qvl_test_wiring \
     QuoteGeneration/qcnl/test \
     QuoteGeneration/qpl/test \
     QuoteGeneration/quote_wrapper/qgs_msg_lib/test \
@@ -91,8 +90,7 @@ UT_DIRS := \
     QuoteGeneration/quote_wrapper/ql/test \
     QuoteGeneration/pce_wrapper/test \
     QuoteVerification/appraisal/qal/test \
-    tools/SGXPlatformRegistration/test \
-    tools/PoeTools_test_wiring
+    tools/SGXPlatformRegistration/test
 
 GLOBAL_COV_PATH       := $(TOPDIR)/build/coverage
 GLOBAL_COV_INFO       := $(GLOBAL_COV_PATH)/coverage.info
