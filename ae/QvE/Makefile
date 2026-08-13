@@ -234,6 +234,19 @@ clean:
 	@rm -f $(BUILD_DIR)/$(SIGNED_QVE_NAME)
 	+@$(MAKE) -C Test clean
 
+# Unit tests for qve/ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C Test all
+
+test:
+	+$(MAKE) -C Test test
+
 SGXSSL_clean:
 	@echo "Cleaning sgxssl"
 	@rm -rf ../sgxssl/
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../coverage-report.mk

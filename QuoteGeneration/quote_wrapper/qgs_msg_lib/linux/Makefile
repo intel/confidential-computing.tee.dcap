@@ -47,8 +47,25 @@ $(OBJS): %.o:%.cpp
 .PHONY: clean
 clean:
 	@$(RM) $(OBJS) $(LIBQGS_MSG) $(LIBQGS_MSG_DEP)
+	+$(MAKE) -C ../test clean
 
 .PHONY: rebuild
 rebuild:
 	$(MAKE) clean
 	$(MAKE) all
+
+# Unit tests for ../ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test all
+
+test:
+	+$(MAKE) -C ../test test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../../coverage-report.mk

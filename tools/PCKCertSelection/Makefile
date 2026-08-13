@@ -70,7 +70,22 @@ release:
 
 clean: $(PROJECTS)
 	$(PCKCERTSEL_VERBOSE)rm -rf out/*.zip
+	+$(MAKE) -C PCKCertSelectionLib/test clean
 	$(PCKCERTSEL_VERBOSE)echo projects clean: done
+
+# Unit tests for PCKCertSelectionLib/ - the sources this project compiles.
+.PHONY: unittests test pckcertselectionlib
+
+# The tests link the QVL parser objects this build leaves behind, so it has to
+# run first. Not through $(PROJECTS), whose rule forwards $(MAKECMDGOALS).
+pckcertselectionlib: $(BIN_DIR)
+	+$(PCKCERTSEL_VERBOSE)$(MAKE) -C PCKCertSelectionLib all
+
+unittests: pckcertselectionlib
+	+$(MAKE) -C PCKCertSelectionLib/test all
+
+test: pckcertselectionlib
+	+$(MAKE) -C PCKCertSelectionLib/test test
 
 PCKSelectionSample : PCKCertSelectionLib
 
@@ -86,4 +101,8 @@ $(ZIPFILE):
 	bash pack.sh
 	$(PCKCERTSEL_VERBOSE)echo "$@ : done"
 	$(PCKCERTSEL_VERBOSE)echo
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../coverage-report.mk
 

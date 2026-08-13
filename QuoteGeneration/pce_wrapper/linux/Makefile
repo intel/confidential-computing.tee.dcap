@@ -70,8 +70,25 @@ clean:
 	@$(RM) $(OBJ) *_u.h *_u.c
 	@$(RM) $(PCE_WRAPPER) $(PCE_WRAPPER_STATIC) \
 		$(addprefix $(BUILD_DIR)/,$(PCE_WRAPPER) $(PCE_WRAPPER_FULL) $(PCE_WRAPPER_MAJOR))
+	+$(MAKE) -C ../test clean
 
 .PHONY: rebuild
 rebuild:
 	$(MAKE) clean
 	$(MAKE) all
+
+# Unit tests for ../ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test all
+
+test:
+	+$(MAKE) -C ../test test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../coverage-report.mk

@@ -204,11 +204,20 @@ ifdef SERVTD_ATTEST
 COMMON_FLAGS += -DSERVTD_ATTEST
 endif
 
+# Appended to COMMON_FLAGS rather than CFLAGS/CXXFLAGS because several component
+# Makefiles (qcnl, qpl, ...) build their per-object flags from COMMON_FLAGS only.
+# Optional: the QA tests include this file from their own trees, where
+# BUILDENV_DIR is not the repository root and there is nothing to instrument.
+-include $(BUILDENV_DIR)../coverage.mk
+COMMON_FLAGS += $(COVERAGE_CFLAGS)
+
 CFLAGS   += $(COMMON_FLAGS)
 CXXFLAGS += $(COMMON_FLAGS)
 
 # Enable the security flags
 COMMON_LDFLAGS := -Wl,-z,relro,-z,now,-z,noexecstack
+
+COMMON_LDFLAGS += $(COVERAGE_LDFLAGS)
 
 # Enable build static library
 GEN_STATIC ?= 0
@@ -222,8 +231,14 @@ GEN_STATIC ?= 0
 # will hide all symbols from dynamic symbol table even if they are marked
 # as `global' in the LD version script.
 ENCLAVE_CFLAGS   = -ffreestanding -nostdinc -fvisibility=hidden -fpie -fno-strict-overflow -fno-delete-null-pointer-checks $(MITIGATION_CFLAGS)
+# Trusted Makefiles append ENCLAVE_CFLAGS to CFLAGS instead of going through a
+# shared trusted buildenv.mk, so the instrumentation is cancelled rather than
+# filtered out - leaving it on would need libgcov, which enclaves cannot link.
+ifeq ($(COVERAGE),1)
+    ENCLAVE_CFLAGS += -fno-profile-arcs -fno-test-coverage
+endif
 ENCLAVE_CXXFLAGS = $(ENCLAVE_CFLAGS) -nostdinc++
-ENCLAVE_LDFLAGS  = $(COMMON_LDFLAGS) -Wl,-Bstatic -Wl,-Bsymbolic -Wl,--no-undefined \
+ENCLAVE_LDFLAGS  = $(filter-out --coverage,$(COMMON_LDFLAGS)) -Wl,-Bstatic -Wl,-Bsymbolic -Wl,--no-undefined \
                    -Wl,-pie,-eenclave_entry -Wl,--export-dynamic  \
                    -Wl,--defsym,__ImageBase=0
 

@@ -51,6 +51,21 @@ clean:
 	+$(MAKE) -C $(QVE_DIR) clean
 	+$(MAKE) -C appraisal/tee_appraisal_tool clean
 
+# Unit tests are owned by the component that compiles the sources under test;
+# this only fans out to them. Recipe lines run one at a time, which keeps the
+# shared external/gtest build from racing under `make -j`.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C $(QVE_DIR)              unittests
+	+$(MAKE) -C dcap_quoteverify/linux  unittests
+	+$(MAKE) -C appraisal/qal           unittests
+
+test:
+	+$(MAKE) -C $(QVE_DIR)              test
+	+$(MAKE) -C dcap_quoteverify/linux  test
+	+$(MAKE) -C appraisal/qal           test
+
 rebuild:
 	+$(MAKE) -f $(CUR_MKFILE) clean
 	+$(MAKE) -f $(CUR_MKFILE) all

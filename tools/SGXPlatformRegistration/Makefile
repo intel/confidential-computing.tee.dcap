@@ -143,6 +143,13 @@ else
 	CXXFLAGS += -DMP_VERIFY_INTERNAL_DATA_STRUCT_WRITE=0
 endif
 
+# This Makefile does not include QuoteGeneration/buildenv.mk, so it wires up the
+# COVERAGE=1 flags itself.
+include ../../coverage.mk
+CXXFLAGS   += $(COVERAGE_CXXFLAGS)
+LDFLAGS    += $(COVERAGE_LDFLAGS)
+LDFLAGS_SO += $(COVERAGE_LDFLAGS)
+
 .PHONY: all clean static dynamic deb_pkg rpm_pkg ThirdParty
 
 all: post-build
@@ -198,6 +205,16 @@ clean:
 	./installer/rpm/libsgx-ra-uefi/clean.sh
 	./installer/rpm/libsgx-ra-network/clean.sh
 	./installer/rpm/sgx-ra-service/clean.sh
+	+$(MAKE) -C test clean
+
+# Unit tests for src/ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C test all
+
+test:
+	+$(MAKE) -C test test
 
 $(BIN_PATH)/mpa_registration: $(OBJS_COMMON) $(OBJS_REGISTRATION_APP) static dynamic
 	@$(CXX) $(INCLUDE) $(CXXFLAGS) $(OBJS_COMMON) $(OBJS_REGISTRATION_APP) $(LD_REGI_APP) $(LDFLAGS_EXE) -o $@
@@ -270,3 +287,7 @@ $(OBJ_MPA_MANAGE_APP_PATH)/%.o: $(MPA_MANAGE_PATH)/src/%.cpp
 $(OBJ_TEST_PATH)/%.o: $(TEST_PATH)/%.cpp
 	@$(CXX) -c $(CXXFLAGS) $(INCLUDE) $(GTEST_INCLUDE)  $< -o $@
 	@echo "$<"
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../coverage-report.mk

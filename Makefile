@@ -76,64 +76,17 @@ rebuild:
 	+$(MAKE) -f $(CUR_MKFILE) clean
 	+$(MAKE) -f $(CUR_MKFILE) all
 
+# Repo-wide `test` and `coverage`. Included down here, not next to version.mk:
+# the file defines a `coverage` target, which would become the default goal.
+include $(TOPDIR)/coverage-report.mk
 
-UT_DIRS := \
-    ae/QvE/Test \
-    QuoteVerification/dcap_quoteverify/linux/test \
-    QuoteVerification/dcap_quoteverify/test \
-    QuoteVerification/appraisal/common/test \
-    QuoteGeneration/qcnl/test \
-    QuoteGeneration/qpl/test \
-    QuoteGeneration/quote_wrapper/qgs_msg_lib/test \
-    QuoteGeneration/quote_wrapper/quote/test \
-    QuoteGeneration/quote_wrapper/tdx_quote/test \
-    QuoteGeneration/quote_wrapper/ql/test \
-    QuoteGeneration/pce_wrapper/test \
-    QuoteVerification/appraisal/qal/test \
-    tools/SGXPlatformRegistration/test
+# `all` also drives the Windows drivers and the rpm/deb packaging, neither of
+# which has anything to do with the measurement.
+COV_GOALS := QuoteGeneration QuoteVerification PCKCertSelection PCKRetrievalTool SGXPlatformRegistration
 
-GLOBAL_COV_PATH       := $(TOPDIR)/build/coverage
-GLOBAL_COV_INFO       := $(GLOBAL_COV_PATH)/coverage.info
-GLOBAL_COV_FILTERED   := $(GLOBAL_COV_PATH)/coverage.filtered.info
-
-LCOV     ?= lcov
-GENHTML  ?= genhtml
-LCOV_RC  ?= --rc branch_coverage=1
-LCOV_IGN ?= --ignore-errors unused,empty,format,inconsistent,mismatch,negative,source
-
-.PHONY: test coverage $(addprefix _ut-test-,$(UT_DIRS)) $(addprefix _ut-cov-,$(UT_DIRS))
-
-# Serialize per-tree UT builds: each one re-enters external/gtest, which
-# writes into shared build dirs and races under `make -j`.
-.NOTPARALLEL: test coverage \
-              $(addprefix _ut-test-,$(UT_DIRS)) \
-              $(addprefix _ut-cov-,$(UT_DIRS))
-
-test: ThirdParty $(addprefix _ut-test-,$(UT_DIRS))
-	+$(MAKE) -C tools/PcsClientTool test
-
-$(addprefix _ut-test-,$(UT_DIRS)): _ut-test-%:
-	+$(MAKE) -C $* post-build
-
-coverage: ThirdParty $(addprefix _ut-cov-,$(UT_DIRS))
-	@command -v $(LCOV)    >/dev/null || { echo "lcov not found; install lcov"; exit 1; }
-	@command -v $(GENHTML) >/dev/null || { echo "genhtml not found; install lcov"; exit 1; }
-	@mkdir -p $(GLOBAL_COV_PATH)
-	$(LCOV) $(LCOV_RC) $(LCOV_IGN) --capture --directory $(TOPDIR) \
-	    --no-external --output-file $(GLOBAL_COV_INFO)
-	$(LCOV) $(LCOV_RC) $(LCOV_IGN) --remove $(GLOBAL_COV_INFO) \
-	    '*/Test/*' '*/test/*' '*/tests/*' '*/sgxssl/*' \
-	    '*/QVL/Src/ThirdParty/*' '*/gtest/*' '*/gmock/*' '/usr/*' \
-	    '*_u.c' '*_t.c' '*_u.h' '*_t.h' \
-	    --output-file $(GLOBAL_COV_FILTERED)
-	$(GENHTML) $(LCOV_RC) $(LCOV_IGN) --synthesize-missing --branch-coverage \
-	    --legend --demangle-cpp \
-	    --output-directory $(GLOBAL_COV_PATH)/html $(GLOBAL_COV_FILTERED)
-	@echo
-	@echo "Global branch coverage summary:"
-	@$(LCOV) $(LCOV_RC) $(LCOV_IGN) --summary $(GLOBAL_COV_FILTERED)
-	@echo "HTML report: $(GLOBAL_COV_PATH)/html/index.html"
-
-$(addprefix _ut-cov-,$(UT_DIRS)): _ut-cov-%:
-	+$(MAKE) -C $* clean
-	+$(MAKE) -C $* COVERAGE=1 post-build
+# Spelled out here rather than in the include: CI greps this file for the target.
+.PHONY: test
+test:
+# Discovery reads the git index, so a tree without one would pass silently.
+	@test -n "$(UT_DIRS)" || { echo "no directory declares a 'test' target"; exit 1; }
+	@set -e; for d in $(UT_DIRS); do echo "=== test: $$d"; $(MAKE) -C $$d test; done

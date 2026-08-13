@@ -292,3 +292,27 @@ clean:
 rebuild:
 	+$(MAKE) -f $(CUR_MKFILE) clean
 	+$(MAKE) -f $(CUR_MKFILE)
+
+# Unit tests are owned by the component that compiles the sources under test;
+# this only fans out to them. QuoteVerification is driven from the top-level
+# Makefile, so it is deliberately absent here. Recipe lines run one at a time,
+# which keeps the shared external/gtest build from racing under `make -j`.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C pce_wrapper/linux               unittests
+	+$(MAKE) -C quote_wrapper/quote/linux       unittests
+	+$(MAKE) -C quote_wrapper/ql/linux          unittests
+	+$(MAKE) -C quote_wrapper/tdx_quote/linux   unittests
+	+$(MAKE) -C quote_wrapper/qgs_msg_lib/linux unittests
+	+$(MAKE) -C qcnl/linux                      unittests
+	+$(MAKE) -C qpl/linux                       unittests
+
+test:
+	+$(MAKE) -C pce_wrapper/linux               test
+	+$(MAKE) -C quote_wrapper/quote/linux       test
+	+$(MAKE) -C quote_wrapper/ql/linux          test
+	+$(MAKE) -C quote_wrapper/tdx_quote/linux   test
+	+$(MAKE) -C quote_wrapper/qgs_msg_lib/linux test
+	+$(MAKE) -C qcnl/linux                      test
+	+$(MAKE) -C qpl/linux                       test

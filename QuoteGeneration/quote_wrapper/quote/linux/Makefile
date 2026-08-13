@@ -90,4 +90,21 @@ clean:
 	@$(RM) .config_* $(Quote_Name) $(Quote_C_Objects) $(Quote_Cpp_Objects) qe3_u.* id_enclave_u.* $(BUILD_DIR)/$(Quote_Name)
 	+@$(MAKE) -C $(QE3_Dir) clean
 	+@$(MAKE) -C $(ID_ENCLAVE_Dir) clean
+	+$(MAKE) -C ../test clean
+
+# Unit tests for ../ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test all
+
+test:
+	+$(MAKE) -C ../test test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../../coverage-report.mk
 

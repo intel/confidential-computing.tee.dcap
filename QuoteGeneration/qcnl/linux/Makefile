@@ -101,5 +101,22 @@ clean:
 	@$(RM) .config_* $(CNL_Lib_Name) $(CNL_Lib_Cpp_Objects) $(CNL_Lib_Cpp_Deps) $(CNL_Lib_Name_Dynamic) $(CNL_Lib_Name_Static)
 	@$(RM) $(addprefix $(BUILD_DIR)/,$(CNL_Lib_Name_Dynamic) $(CNL_Lib_Name_Dynamic_Full) $(CNL_Lib_Name_Dynamic_Major))
 	+$(MAKE) -C ../../../tools/PCKCertSelection/PCKCertSelectionLib -f Makefile.static_lib clean
+	+$(MAKE) -C ../test clean
+
+# Unit tests for ../ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test all
+
+test:
+	+$(MAKE) -C ../test test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../coverage-report.mk
 
 

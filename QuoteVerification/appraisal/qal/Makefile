@@ -109,7 +109,25 @@ wasm_lib:
 clean:
 	$(RM) $(QAL_Obj_Files) $(Target_Lib_Name) $(Target_Lib_Name).$(SGX_MAJOR_VER) $(Target_Static_Lib_Name) $(BUILD_DIR)/$(Target_Lib_Name) $(QVL_Cpp_Obj_Files)
 	$(RM) -r $(WARM_Lib_Path) qae_u.*
+	+$(MAKE) -C test        clean
+	+$(MAKE) -C test/common clean
 
 rebuild:
 	$(MAKE)  clean
 	$(MAKE)  all
+
+# Unit tests for ./ and for ../common - the latter carries no build files of its
+# own, so its tests are mirrored under test/common here.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C test        all
+	+$(MAKE) -C test/common all
+
+test:
+	+$(MAKE) -C test        test
+	+$(MAKE) -C test/common test
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../coverage-report.mk

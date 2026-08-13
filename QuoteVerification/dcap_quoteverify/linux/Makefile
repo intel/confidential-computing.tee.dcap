@@ -190,3 +190,24 @@ clean:
 	@$(RM) *.1
 	@$(RM) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ)
 	+@$(MAKE) -C $(QAL_APPRAISAL_DIR) clean
+	+$(MAKE) -C ../test       clean
+	+$(MAKE) -C ../test/linux clean
+
+# Unit tests for ../ (portable sources) and for ./ (the Linux back end); neither
+# directory has a Makefile of its own, both are compiled here.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test       all
+	+$(MAKE) -C ../test/linux all
+
+test:
+	+$(MAKE) -C ../test       test
+	+$(MAKE) -C ../test/linux test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../coverage-report.mk

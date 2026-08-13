@@ -108,4 +108,21 @@ clean:
 	+@$(MAKE) -C $(PCE_Library_Dir) clean
 	+@$(MAKE) -C $(TDQE_Dir) clean
 	+@$(MAKE) -C $(ID_ENCLAVE_Dir) clean
+	+$(MAKE) -C ../test clean
+
+# Unit tests for ../ - the sources this Makefile compiles.
+.PHONY: unittests test
+
+unittests:
+	+$(MAKE) -C ../test all
+
+test:
+	+$(MAKE) -C ../test test
+
+# Objects land next to the sources, in the component directory above this one.
+COV_CAPTURE := $(CURDIR)/..
+
+# Last, not first: its `coverage` target would otherwise become the default
+# goal ahead of `all`.
+include ../../../../coverage-report.mk
 
