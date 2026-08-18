@@ -246,11 +246,18 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
     uint32_t index = 0;
     for (; index < report_array.Size(); index++)
     {
-        if (report_array[index].HasMember("environment") == false)
+        if (report_array[index].IsObject() == false || report_array[index].HasMember("environment") == false)
         {
             // The updated qvl result includes some array items which has no "environment"
             // For example, "user_data" and "quote_hash". Skip these items
             continue;
+        }
+        if (report_array[index]["environment"].IsObject() == false ||
+            report_array[index]["environment"].HasMember("class_id") == false ||
+            report_array[index]["environment"]["class_id"].IsString() == false)
+        {
+            se_trace(SE_TRACE_ERROR, "The input QVL result is not correct.\n");
+            return SGX_QL_ERROR_INVALID_PARAMETER;
         }
         std::string class_id = report_array[index]["environment"]["class_id"].GetString();
         if (id_map.count(class_id) == 0 && g_default_policy_map.count(class_id) != 0)
@@ -314,7 +321,9 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
                 rapidjson::Value &policy_array = policy_doc["policy_array"];
                 for (uint32_t i = 0; i < policy_array.Size(); i++)
                 {
-                    if (policy_array[i].HasMember("environment") == false ||
+                    if (policy_array[i].IsObject() == false ||
+                        policy_array[i].HasMember("environment") == false ||
+                        policy_array[i]["environment"].IsObject() == false ||
                         policy_array[i]["environment"].HasMember("class_id") == false ||
                         policy_array[i]["environment"]["class_id"].IsString() == false)
                     {
@@ -323,10 +332,16 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
 
                     for (uint32_t j = 0; j < report_array.Size(); j++)
                     {
-                        if (report_array[j].HasMember("environment") == false)
+                        if (report_array[j].IsObject() == false || report_array[j].HasMember("environment") == false)
                         {
                             // The updated qvl result includes some array items which has no "environment"
                             // For example, "user_data" and "quote_hash". Skip these items
+                            continue;
+                        }
+                        if (report_array[j]["environment"].IsObject() == false ||
+                            report_array[j]["environment"].HasMember("class_id") == false ||
+                            report_array[j]["environment"]["class_id"].IsString() == false)
+                        {
                             continue;
                         }
                         // Find the policy that matches the report_array and isn't included in the id_map
@@ -508,15 +523,15 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
         // to choose one policy for one class_id
         for (uint32_t j = 0; j < report_array.Size(); j++)
         {
-            if (report_array[j].HasMember("environment") == false)
+            if (report_array[j].IsObject() == false || report_array[j].HasMember("environment") == false)
             {
                 // The updated qvl result includes some array items which has no "environment"
                 // For example, "user_data" and "quote_hash". Skip these items
                 continue;
             }
-            if(report_array[j].HasMember("environment") == true &&
-               (report_array[j]["environment"].HasMember("class_id") == false ||
-               report_array[j]["environment"]["class_id"].IsString() == false))
+            if (report_array[j]["environment"].IsObject() == false ||
+               report_array[j]["environment"].HasMember("class_id") == false ||
+               report_array[j]["environment"]["class_id"].IsString() == false)
             {
                 se_trace(SE_TRACE_ERROR, "The input QVL result is not correct.\n");
                 return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -551,7 +566,9 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
 
             for (uint32_t z = 0; z < policy_array.Size(); z++)
             {
-                if (policy_array[z].HasMember("environment") == false ||
+                if (policy_array[z].IsObject() == false ||
+                    policy_array[z].HasMember("environment") == false ||
+                    policy_array[z]["environment"].IsObject() == false ||
                     policy_array[z]["environment"].HasMember("class_id") == false ||
                     policy_array[z]["environment"]["class_id"].IsString() == false)
                 {

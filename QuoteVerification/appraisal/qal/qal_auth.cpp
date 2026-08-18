@@ -87,7 +87,9 @@ static quote3_error_t authenticate_one_policy(rapidjson::Value &report_array,
 
     for (uint32_t i = 0; i < policy_array.Size(); i++)
     {
-        if (policy_array[i].HasMember("environment") == false ||
+        if (policy_array[i].IsObject() == false ||
+            policy_array[i].HasMember("environment") == false ||
+            policy_array[i]["environment"].IsObject() == false ||
             policy_array[i]["environment"].HasMember("class_id") == false ||
             policy_array[i]["environment"]["class_id"].IsString() == false)
         {
@@ -104,8 +106,11 @@ static quote3_error_t authenticate_one_policy(rapidjson::Value &report_array,
         uint32_t j = 0;
         for (; j < report_array.Size(); j++)
         {
-            if (report_array[j].HasMember("policy") == false ||
+            if (report_array[j].IsObject() == false ||
+                report_array[j].HasMember("policy") == false ||
+                report_array[j]["policy"].IsObject() == false ||
                 report_array[j]["policy"].HasMember("environment") == false ||
+                report_array[j]["policy"]["environment"].IsObject() == false ||
                 report_array[j]["policy"]["environment"].HasMember("class_id") == false ||
                 report_array[j]["policy"]["environment"]["class_id"].IsString() == false)
             {
@@ -121,7 +126,8 @@ static quote3_error_t authenticate_one_policy(rapidjson::Value &report_array,
                     return SGX_QL_ERROR_INVALID_PARAMETER;
                 }
                 std::string sig_r = "";
-                if (report_array[j]["policy"].HasMember("signature") == true)
+                if (report_array[j]["policy"].HasMember("signature") == true &&
+                    report_array[j]["policy"]["signature"].IsString() == true)
                 {
                     sig_r = report_array[j]["policy"]["signature"].GetString();
                 }
@@ -195,7 +201,8 @@ static quote3_error_t verify_appraisal_result_quote_hash(rapidjson::Document &re
             return TEE_ERROR_INVALID_PARAMETER;
         }
         rapidjson::Value &v = result_doc[0]["result"][0]["quote_hash"][0];
-        if (v.IsObject() == false || v.HasMember("quote_hash") == false)
+        if (v.IsObject() == false || v.HasMember("quote_hash") == false ||
+            v["quote_hash"].IsString() == false)
         {
             return TEE_ERROR_INVALID_PARAMETER;
         }
@@ -290,8 +297,11 @@ quote3_error_t authenticate_appraisal_result_internal(const uint8_t *p_quote,
     // Handle default policies
     for (uint32_t i = 0; i < report_array.Size(); i++)
     {
-        if (report_array[i].HasMember("policy") == false ||
+        if (report_array[i].IsObject() == false ||
+            report_array[i].HasMember("policy") == false ||
+            report_array[i]["policy"].IsObject() == false ||
             report_array[i]["policy"].HasMember("environment") == false ||
+            report_array[i]["policy"]["environment"].IsObject() == false ||
             report_array[i]["policy"]["environment"].HasMember("class_id") == false ||
             report_array[i]["policy"]["environment"]["class_id"].IsString() == false ||
             report_array[i]["policy"]["environment"].HasMember("description") == false ||
@@ -444,7 +454,7 @@ quote3_error_t authenticate_policy_owner_internal(const uint8_t *p_quote,
     internal_result_t auth_res = NO_SIGN_KEY_IN_RESULT;
     for (uint32_t i = 0; i < report_array.Size(); i++)
     {
-        if(report_array[i].HasMember("policy") == false)
+        if(report_array[i].IsObject() == false || report_array[i].HasMember("policy") == false)
         {
             return TEE_ERROR_INVALID_PARAMETER;
         }
