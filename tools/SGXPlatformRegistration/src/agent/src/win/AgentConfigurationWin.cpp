@@ -240,7 +240,9 @@ bool AgentConfiguration::read(MPConfigurations& conf)
     if (MP_SUCCESS == res) {
         memcpy_s(conf.server_add_package_subscription_key, SUBSCRIPTION_KEY_SIZE, valueStr, strnlen_s(valueStr, sizeof(valueStr)));
         conf.server_add_package_subscription_key[SUBSCRIPTION_KEY_SIZE] = _T('\0');
-        agent_log_message(MP_REG_LOG_LEVEL_DEBUG, "Found subscription token reg key: %s\n", valueStr);
+        // Do not log the subscription token value (CWE-532): it would persist in
+        // the Windows Event Log where it is readable by less-privileged principals.
+        agent_log_message(MP_REG_LOG_LEVEL_DEBUG, "Found subscription token reg key (value redacted)\n");
     }
     else {
         //the sub scription key should be applied from Inte's registration server, user need provide this key

@@ -323,7 +323,23 @@ static MpResult http_network_send_data(http_network_info_t *info, const string& 
         assert(left_size >= 3);
         (void)wcscat_s(header, L"\r\n");
 
-        network_log_message(MP_REG_LOG_LEVEL_DEBUG, "HTTP header: \n%ls", header);
+        {
+            // Redact the Ocp-Apim-Subscription-Key value before the header is
+            // written to the Windows Event Log (CWE-532): Event Log records are
+            // persistent and readable by less-privileged principals (Event Log
+            // Readers / off-box SIEM collectors) than this SYSTEM service. The
+            // original 'header' buffer is still sent unchanged over the wire.
+            wstring safe_header(header);
+            const wstring key_label = L"Ocp-Apim-Subscription-Key: ";
+            size_t key_pos = safe_header.find(key_label);
+            if (key_pos != wstring::npos) {
+                size_t value_pos = key_pos + key_label.length();
+                size_t eol = safe_header.find(L"\r\n", value_pos);
+                size_t value_len = (eol == wstring::npos) ? wstring::npos : eol - value_pos;
+                safe_header.replace(value_pos, value_len, L"[REDACTED]");
+            }
+            network_log_message(MP_REG_LOG_LEVEL_DEBUG, "HTTP header: \n%ls", safe_header.c_str());
+        }
         //send request message
         if (!WinHttpSendRequest(info->http_handle, header, (DWORD)wcsnlen_s(header, MAX_HEADER_SIZE), WINHTTP_NO_REQUEST_DATA, 0, (DWORD)msg_size, 0)) {
             network_log_message(MP_REG_LOG_LEVEL_ERROR, "Fail to send http request, last error: %d\n", GetLastError());
