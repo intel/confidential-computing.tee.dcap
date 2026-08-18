@@ -39,6 +39,12 @@ UT_KEPT  = $(filter-out Makefile external/%,$(UT_FOUND))
 # the same tests twice.
 UT_DIRS  = $(foreach d,$(UT_KEPT),$(if $(filter $(d)/%,$(UT_KEPT)),,$(d)))
 
+# A submodule is a separate repository reporting its own rate; a build drags its
+# sources in, but they do not belong to this component's measurement.
+COV_SUBMODULES = $(shell cd $(COV_ROOT) && git config -f .gitmodules \
+    --get-regexp '^submodule\..*\.path$$' 2>/dev/null | awk '{print $$2}')
+COV_SUB_GLOBS  = $(foreach p,$(COV_SUBMODULES),'$(COV_ROOT)/$(p)/*')
+
 .PHONY: coverage
 coverage:
 	@command -v $(LCOV)    >/dev/null || { echo "lcov not found; install lcov"; exit 1; }
@@ -61,7 +67,7 @@ coverage:
 # external/ directory of its own, and an unanchored pattern would drop it whole.
 	$(LCOV) $(LCOV_RC) $(LCOV_IGN) --remove $(COV_MERGED) \
 	    '*/test/*' '*/Test/*' '*/tests/*' '$(COV_ROOT)/external/*' '*/gtest/*' '*/gmock/*' \
-	    '/usr/*' '*_u.c' '*_t.c' '*.pb.cc' '*/CMakeFiles/*' \
+	    '/usr/*' '*_u.c' '*_t.c' '*.pb.cc' '*/CMakeFiles/*' $(COV_SUB_GLOBS) \
 	    --output-file $(COV_FILTERED)
 	$(GENHTML) $(LCOV_RC) $(LCOV_IGN) --branch-coverage --legend --demangle-cpp \
 	    --prefix $(COV_ROOT) --output-directory $(COV_PATH)/html $(COV_FILTERED)

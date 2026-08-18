@@ -6,6 +6,11 @@
 
 include ../../QuoteVerification/buildenv.mk
 
+# The trusted runtime ships no libgcov, and an enclave cannot write .gcda files
+# anyway, so the coverage build has to leave enclave objects alone.
+SGX_COMMON_CFLAGS   := $(filter-out $(COVERAGE_CFLAGS),$(SGX_COMMON_CFLAGS))
+SGX_COMMON_CXXFLAGS := $(filter-out $(COVERAGE_CXXFLAGS),$(SGX_COMMON_CXXFLAGS))
+
 
 ifeq ($(DEBUG), 1)
         SGXSSL_TLIB = sgx_tsgxssld

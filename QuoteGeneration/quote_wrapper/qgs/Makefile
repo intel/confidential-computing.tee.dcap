@@ -49,7 +49,7 @@ qgs: $(QGS_OBJS)
 	$(CXX) -o $@ $^ $(COMMON_LDFLAGS) $(QGS_LFLAGS)
 
 test_client: test_client.o
-	$(CC) -o $@ $^ -L../qgs_msg_lib/linux -lqgs_msg
+	$(CC) -o $@ $^ -L../qgs_msg_lib/linux -lqgs_msg $(COVERAGE_LDFLAGS)
 
 %.o: %.cpp
 	$(CXX) -c $(QGS_CXXFLAGS) $<

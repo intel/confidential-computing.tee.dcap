@@ -26,6 +26,11 @@ EXTERNAL_LIB   = $(EXTERNAL_LIB_NO_CRYPTO) -lsgx_tcrypto
 CXXFLAGS  += $(ENCLAVE_CXXFLAGS) -Werror
 CFLAGS    += $(ENCLAVE_CFLAGS) -Werror
 
+# The trusted runtime ships no libgcov, and an enclave cannot write .gcda files
+# anyway, so the coverage build has to leave enclave objects alone.
+CFLAGS    := $(filter-out $(COVERAGE_CFLAGS),$(CFLAGS))
+CXXFLAGS  := $(filter-out $(COVERAGE_CXXFLAGS),$(CXXFLAGS))
+
 LDTFLAGS  = -L$(SGX_LIBRARY_PATH) -Wl,--whole-archive $(TRTSLIB) -Wl,--no-whole-archive \
             -Wl,--start-group $(EXTERNAL_LIB) -Wl,--end-group -Wl,--build-id            \
             -Wl,--version-script=$(WORK_DIR)/enclave.lds $(ENCLAVE_LDFLAGS)
