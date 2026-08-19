@@ -7,23 +7,18 @@
 /*
  * L2 "QvlCore": the JWT-free quote verification API and its helpers.
  *
- * Owns sgx_qve_verify_quote, sgx_qve_get_quote_supplemental_data_size/_version
- * and get_fmspc_ca_from_quote (seen under the sgx_qvl_ and qvl_ prefixes in the
- * untrusted build).
+ * Owns the canonical sgx_qvl_verify_quote,
+ * sgx_qvl_get_quote_supplemental_data_size, sgx_qvl_get_quote_supplemental_data_version
+ * and qvl_get_fmspc_ca_from_quote entrypoints. qve.cpp wraps them under the
+ * ECALL names declared by qve.edl.
  *
- * For now this file is #included by qve.cpp rather than compiled on its own, to
- * keep the generated code identical to the pre-split qve.cpp. It is therefore
- * not standalone yet: a build that globs *.cpp would pick it up twice and hit
- * duplicate symbols. Separate compilation is left to a later step.
+ * For now this file is #included by qve.cpp rather than compiled on its own. It
+ * is therefore not standalone yet: a build that globs *.cpp would pick it up
+ * twice and hit duplicate symbols. Separate compilation is a later step.
  */
 
 #ifndef SERVTD_ATTEST
 #ifndef SGX_TRUSTED
-#define get_fmspc_ca_from_quote qvl_get_fmspc_ca_from_quote
-#define sgx_qve_verify_quote sgx_qvl_verify_quote
-#define sgx_qve_get_quote_supplemental_data_size sgx_qvl_get_quote_supplemental_data_size
-#define sgx_qve_get_quote_supplemental_data_version sgx_qvl_get_quote_supplemental_data_version
-#define tee_qve_verify_quote_qvt tee_qvl_verify_quote_qvt
 #include "sgx_dcap_qv_internal.h"
 #define memset_s(a,b,c,d) memset(a,c,d)
 #define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
@@ -485,7 +480,7 @@ static quote3_error_t extract_chain_from_quote(const uint8_t *p_quote,
  *      - SGX_QL_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-quote3_error_t get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
+quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
     unsigned char* p_fmsp_from_quote, uint32_t fmsp_from_quote_size,
     unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size) {
 
@@ -1104,7 +1099,7 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
  *      - SGX_QL_SUCCESS
  *      - SGX_QL_ERROR_INVALID_PARAMETER
  **/
-quote3_error_t sgx_qve_get_quote_supplemental_data_size(
+quote3_error_t sgx_qvl_get_quote_supplemental_data_size(
     uint32_t *p_data_size) {
     if (SGXSSL_init())
         return SGX_QL_SERVICE_UNAVAILABLE;
@@ -1126,7 +1121,7 @@ quote3_error_t sgx_qve_get_quote_supplemental_data_size(
  *      - SGX_QL_SUCCESS
  *      - SGX_QL_ERROR_INVALID_PARAMETER
  **/
-quote3_error_t sgx_qve_get_quote_supplemental_data_version(
+quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
     uint32_t *p_version) {
     if (SGXSSL_init())
         return SGX_QL_SERVICE_UNAVAILABLE;
@@ -1299,7 +1294,7 @@ static bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_q
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-quote3_error_t sgx_qve_verify_quote(
+quote3_error_t sgx_qvl_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -1363,7 +1358,7 @@ quote3_error_t sgx_qve_verify_quote(
     unsigned char ca_from_quote[CA_SIZE] = { 0 };
     bool collateral_flag = false;
 
-    if (SGX_QL_SUCCESS != get_fmspc_ca_from_quote(p_quote, quote_size, fmspc_from_quote, FMSPC_SIZE, ca_from_quote, CA_SIZE)) {
+    if (SGX_QL_SUCCESS != qvl_get_fmspc_ca_from_quote(p_quote, quote_size, fmspc_from_quote, FMSPC_SIZE, ca_from_quote, CA_SIZE)) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 

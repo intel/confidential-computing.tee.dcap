@@ -6,13 +6,6 @@
 
 #ifndef SERVTD_ATTEST
 #ifndef SGX_TRUSTED
-// Also present in the carved qvl_core.cpp / qvl_token.cpp, which define these
-// functions; moving to the canonical sgx_qvl_*/qvl_* names is left to a later step.
-#define get_fmspc_ca_from_quote qvl_get_fmspc_ca_from_quote
-#define sgx_qve_verify_quote sgx_qvl_verify_quote
-#define sgx_qve_get_quote_supplemental_data_size sgx_qvl_get_quote_supplemental_data_size
-#define sgx_qve_get_quote_supplemental_data_version sgx_qvl_get_quote_supplemental_data_version
-#define tee_qve_verify_quote_qvt tee_qvl_verify_quote_qvt
 #include "sgx_dcap_qv_internal.h"
 #define memset_s(a,b,c,d) memset(a,c,d)
 #define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
@@ -71,12 +64,71 @@
 
 
 
-// First step of the extraction: the carved L2/L3 sources are #included here, so
-// this stays one translation unit and the generated code is unchanged.
-// Compiling them separately is left to a later step.
+// L2/L3 are still #included rather than compiled separately; splitting them into
+// their own translation units is a later step.
 #include "qvl_core.cpp"
+#include "qvl_token.cpp"
+
+#if defined(SGX_TRUSTED) && !defined(SERVTD_ATTEST)
+// ECALL entrypoints declared by qve.edl. Bodies live in QvlCore/QvlToken; these
+// only map the ECALL names onto the canonical QVL ones.
+quote3_error_t get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
+    unsigned char* p_fmsp_from_quote, uint32_t fmsp_from_quote_size,
+    unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size) {
+    return qvl_get_fmspc_ca_from_quote(p_quote, quote_size,
+        p_fmsp_from_quote, fmsp_from_quote_size,
+        p_ca_from_quote, ca_from_quote_size);
+}
+
+quote3_error_t sgx_qve_get_quote_supplemental_data_size(
+    uint32_t *p_data_size) {
+    return sgx_qvl_get_quote_supplemental_data_size(p_data_size);
+}
+
+quote3_error_t sgx_qve_get_quote_supplemental_data_version(
+    uint32_t *p_version) {
+    return sgx_qvl_get_quote_supplemental_data_version(p_version);
+}
+
+quote3_error_t sgx_qve_verify_quote(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    uint32_t supplemental_data_size,
+    uint8_t *p_supplemental_data) {
+    return sgx_qvl_verify_quote(p_quote, quote_size, p_quote_collateral,
+        expiration_check_date, p_collateral_expiration_status,
+        p_quote_verification_result, p_qve_report_info,
+        supplemental_data_size, p_supplemental_data);
+}
+
+// QVT is Linux-only: qvl_token.cpp is #ifndef _MSC_VER and qve.edl gates this
+// ECALL behind #ifdef __GNUC__.
+#ifndef _MSC_VER
+quote3_error_t  tee_qve_verify_quote_qvt(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    time_t current_time,
+    const sgx_ql_qve_collateral_t *p_quote_collateral,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    const uint8_t *p_user_data,
+    uint32_t user_data_size,
+    uint32_t *p_verification_result_token_buffer_size,
+    uint8_t **p_verification_result_token) {
+    return tee_qvl_verify_quote_qvt(p_quote, quote_size, current_time,
+        p_quote_collateral, p_qve_report_info, p_user_data, user_data_size,
+        p_verification_result_token_buffer_size, p_verification_result_token);
+}
+#endif //!_MSC_VER
+#endif //SGX_TRUSTED && !SERVTD_ATTEST
 
 #ifdef SERVTD_ATTEST
+// MigTD entrypoint. Belongs with the SERVTD wrapper code rather than in the QvE
+// ECALL glue; moving it is left to the ae extraction.
 extern "C" EXPORT_API
 quote3_error_t do_verify_quote_integrity(
                 const uint8_t *p_quote,
@@ -95,7 +147,7 @@ quote3_error_t do_verify_quote_integrity(
                 return SGX_QL_ERROR_INVALID_PARAMETER;
         }
 
-    quote3_error_t ret = sgx_qve_verify_quote(
+    quote3_error_t ret = sgx_qvl_verify_quote(
             p_quote,
             quote_size,
             p_quote_collateral,
@@ -113,4 +165,3 @@ quote3_error_t do_verify_quote_integrity(
 }
 #endif
 
-#include "qvl_token.cpp"

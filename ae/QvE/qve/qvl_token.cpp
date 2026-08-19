@@ -8,22 +8,16 @@
  * L3 "QvlToken": the JWT / QVT result-token pathway, layered on the L2
  * supplemental data. Linux only - the whole body is #ifndef _MSC_VER.
  *
- * Owns tee_qve_verify_quote_qvt (seen as tee_qvl_verify_quote_qvt in the
- * untrusted build).
+ * Owns the canonical tee_qvl_verify_quote_qvt entrypoint. qve.cpp wraps it
+ * under the tee_qve_verify_quote_qvt ECALL name declared by qve.edl.
  *
- * For now this file is #included by qve.cpp rather than compiled on its own, to
- * keep the generated code identical to the pre-split qve.cpp. It is therefore
- * not standalone yet: a build that globs *.cpp would pick it up twice and hit
- * duplicate symbols. Separate compilation is left to a later step.
+ * For now this file is #included by qve.cpp rather than compiled on its own. It
+ * is therefore not standalone yet: a build that globs *.cpp would pick it up
+ * twice and hit duplicate symbols. Separate compilation is a later step.
  */
 
 #ifndef SERVTD_ATTEST
 #ifndef SGX_TRUSTED
-#define get_fmspc_ca_from_quote qvl_get_fmspc_ca_from_quote
-#define sgx_qve_verify_quote sgx_qvl_verify_quote
-#define sgx_qve_get_quote_supplemental_data_size sgx_qvl_get_quote_supplemental_data_size
-#define sgx_qve_get_quote_supplemental_data_version sgx_qvl_get_quote_supplemental_data_version
-#define tee_qve_verify_quote_qvt tee_qvl_verify_quote_qvt
 #include "sgx_dcap_qv_internal.h"
 #define memset_s(a,b,c,d) memset(a,c,d)
 #define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
@@ -522,7 +516,7 @@ static quote3_error_t tee_platform_tcb_generator(
     unsigned char fmspc_from_quote[FMSPC_SIZE] = {0};
     unsigned char ca_from_quote[CA_SIZE] = {0};
 
-    dcap_ret = get_fmspc_ca_from_quote(
+    dcap_ret = qvl_get_fmspc_ca_from_quote(
         p_quote,
         quote_size,
         fmspc_from_quote,
@@ -1245,7 +1239,7 @@ static quote3_error_t user_report_verify_internal(
     return TEE_SUCCESS;
 }
 
-quote3_error_t  tee_qve_verify_quote_qvt(
+quote3_error_t  tee_qvl_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
     time_t current_time,
@@ -1295,7 +1289,7 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     sgx_ql_qv_result_t quote_verification_result = TEE_QV_RESULT_UNSPECIFIED;
 
     //get supplemental data size
-    dcap_ret = sgx_qve_get_quote_supplemental_data_size(&supp_data.data_size);
+    dcap_ret = sgx_qvl_get_quote_supplemental_data_size(&supp_data.data_size);
 
     if (dcap_ret == TEE_SUCCESS && supp_data.data_size == sizeof(sgx_ql_qv_supplemental_t)) {
         supp_data.p_data = (uint8_t*)malloc(supp_data.data_size);
@@ -1332,7 +1326,7 @@ quote3_error_t  tee_qve_verify_quote_qvt(
             return SGX_QL_ERROR_INVALID_PARAMETER;
         }
     }
-    dcap_ret =  sgx_qve_verify_quote(
+    dcap_ret =  sgx_qvl_verify_quote(
     p_quote,
     quote_size,
     p_quote_collateral,
