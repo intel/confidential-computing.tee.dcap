@@ -13,7 +13,10 @@ WARM_Lib_Path := $(WARM_Top_Path)/product-mini/platforms/linux/build/
 JWT_CPP_Path := ../../../external/jwt-cpp/
 RAPIDJSON_DIR :=  ../../QVL/Src/ThirdParty/rapidjson/include
 PREBUILD_OPENSSL_PATH := ../../../prebuilt/openssl
-QAL_Include_Path := -I$(SGX_SDK)/include \
+QAL_DIR := $(DCAP_QV_DIR)/QAL
+# All four QAL layer -I (qal_core/qal_token/common/include) are used: appraisal.cpp includes a header from each, and the engine layers compile with these flags.
+QAL_Include_Path := -I. \
+                -I$(SGX_SDK)/include \
                 -I$(PREBUILD_OPENSSL_PATH)/inc \
                 -I$(DCAP_QG_DIR)/common/inc/internal/linux \
                 -I$(WARM_Top_Path)/core/iwasm/include \
@@ -21,6 +24,10 @@ QAL_Include_Path := -I$(SGX_SDK)/include \
                 -I$(COMMON_DIR)/inc/internal \
                 -I../../dcap_quoteverify/inc \
                 -I../common/ \
+                -I$(QAL_DIR)/qal_core \
+                -I$(QAL_DIR)/qal_token \
+                -I$(QAL_DIR)/common \
+                -I$(QAL_DIR)/include \
                 -I$(RAPIDJSON_DIR)/
 
 QAL_Cpp_Flags := $(CXXFLAGS) -g -fPIC $(QAL_Include_Path)
@@ -48,13 +55,19 @@ QAL_Cpp_Files := $(wildcard *.cpp)
 QAL_CXX_Obj_Files := $(QAL_Cpp_Files:.cpp=.o)
 QAL_CXX_Common_Objs := ec_key.o format_util.o
 
+QAL_CORE_DIR := $(QAL_DIR)/qal_core
+QAL_CORE_Obj_Files := opa_wasm.o opa_helper.o opa_builtins.o
+
+QAL_TOKEN_DIR := $(QAL_DIR)/qal_token
+QAL_TOKEN_Obj_Files := qal_json.o qal_auth.o
+
 QAL_C_Common_Objs := se_thread.o se_trace.o
 QAL_C_Obj_Files := $(QAL_C_Common_Objs) qae_u.o
 ifdef QAL_BUILD
-QAL_Obj_Files := $(sort $(QAL_CXX_Obj_Files) $(QAL_CXX_Common_Objs) $(QAL_C_Obj_Files))
+QAL_Obj_Files := $(sort $(QAL_CXX_Obj_Files) $(QAL_CXX_Common_Objs) $(QAL_CORE_Obj_Files) $(QAL_TOKEN_Obj_Files) $(QAL_C_Obj_Files))
 else
 QVL_Cpp_Obj_Files := sgx_dcap_pcs_com.o config.o sgx_urts_wrapper.o
-QAL_Obj_Files := $(sort $(QAL_CXX_Obj_Files) $(QAL_CXX_Common_Objs) $(QAL_C_Obj_Files))
+QAL_Obj_Files := $(sort $(QAL_CXX_Obj_Files) $(QAL_CXX_Common_Objs) $(QAL_CORE_Obj_Files) $(QAL_TOKEN_Obj_Files) $(QAL_C_Obj_Files))
 endif
 Target_Lib_Name := libsgx_dcap_qal.so
 
@@ -93,9 +106,23 @@ qae_u.c: qae_u.h
 qae_u.o: qae_u.c
 	$(CC) $(QAL_C_Flags) -c $< -o $@
 
+# qae_u.h (generated bridge header) is #included only by the glue TUs
+# (qae_wrapper.cpp, qae_ocalls.cpp), so only the glue objects depend on it.
 $(QAL_CXX_Obj_Files): %.o: %.cpp qae_u.h
-$(QAL_CXX_Obj_Files): %.o: %.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
+
+# Build each engine layer through its own Makefile: a phony helper per layer runs
+# the sub-make and the layer objects depend on it. No chdir, so the relative -I
+# still resolve; OUTDIR=$(CURDIR) places the objects here.
+.PHONY: qal_core_objs qal_token_objs
+qal_core_objs:
+	+$(MAKE) -f $(QAL_CORE_DIR)/Makefile qal_core CXX='$(CXX)' QAL_CORE_OUTDIR='$(CURDIR)' QAL_CORE_CXXFLAGS='$(QAL_Cpp_Flags)'
+
+qal_token_objs:
+	+$(MAKE) -f $(QAL_TOKEN_DIR)/Makefile qal_token CXX='$(CXX)' QAL_TOKEN_OUTDIR='$(CURDIR)' QAL_TOKEN_CXXFLAGS='$(QAL_Cpp_Flags)'
+
+$(QAL_CORE_Obj_Files): qal_core_objs
+$(QAL_TOKEN_Obj_Files): qal_token_objs
 
 $(QAL_C_Common_Objs): %.o:$(COMMON_DIR)/src/%.c
 	$(CC) $(QAL_C_Flags) -c $< -o $@

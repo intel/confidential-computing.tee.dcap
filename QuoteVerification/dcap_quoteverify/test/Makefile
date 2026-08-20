@@ -30,6 +30,7 @@ EDL_SEARCH_PATHS := $(SGXSSL_PACKAGE_PATH)/include \
 # Recursive: BUILD_PATH is derived by unittest.mk, included at the bottom.
 INCLUDE = -I$(INC_PATH) -I$(SRC_PATH) -I$(LINUX_PATH) \
           -I$(ROOT_PATH)/QuoteVerification/appraisal/qal \
+          -I$(ROOT_PATH)/QuoteVerification/QAL/common \
           -I$(QVE_EDL_DIR) -I$(BUILD_PATH)/gen \
           -I$(ROOT_PATH)/ae/QvE/Include \
           -I$(ROOT_PATH)/QuoteGeneration/qpl/inc \

@@ -15,6 +15,7 @@ endif
 INSTALL_PATH 		?= /usr/lib/x86_64-linux-gnu
 QVE_SRC_PATH		:= ../../../ae/QvE
 DCAP_QPL_DIR := $(DCAP_QG_DIR)/qpl
+QAL_DIR := $(DCAP_QV_DIR)/QAL
 
 QVL_LIB_INC		+= -I$(PREBUILD_OPENSSL_PATH)/inc -I$(QVE_SRC_PATH)/Include
 QVL_PARSER_INC  += -I$(PREBUILD_OPENSSL_PATH)/inc
@@ -28,7 +29,7 @@ QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
                    $(QVL_LIB_INC) \
                    -I$(DCAP_QPL_DIR)/inc \
                    -I$(DCAP_QV_DIR)/appraisal/common \
-                   -I$(DCAP_QV_DIR)/appraisal/qal
+                   -I$(QAL_DIR)/common
 
 QPL_BASE64_CPP_DEP	:= $(DCAP_QPL_DIR)/sgx_base64.d
 
@@ -73,7 +74,10 @@ QVL_VERIFY_LIB_NAME_Static := $(QVL_VERIFY_LIB_NAME).a
 
 QAL_APPRAISAL_DIR := $(DCAP_QV_DIR)/appraisal/qal
 QAL_APPRAISAL_CPP_SRCS :=$(wildcard $(QAL_APPRAISAL_DIR)/*.cpp)
-QAL_CPP_OBJS := $(QAL_APPRAISAL_CPP_SRCS:.cpp=.o) $(QAL_APPRAISAL_DIR)/format_util.o
+# Engine objects are emitted here by the appraisal/qal sub-make (not globbable); folded into a QAL_ENGINE_OBJS variable in the ec_key follow-up.
+QAL_CPP_OBJS := $(QAL_APPRAISAL_CPP_SRCS:.cpp=.o) $(QAL_APPRAISAL_DIR)/format_util.o \
+                $(QAL_APPRAISAL_DIR)/opa_wasm.o $(QAL_APPRAISAL_DIR)/opa_helper.o $(QAL_APPRAISAL_DIR)/opa_builtins.o \
+                $(QAL_APPRAISAL_DIR)/qal_json.o $(QAL_APPRAISAL_DIR)/qal_auth.o
 QAL_C_OBJS := $(QAL_APPRAISAL_DIR)/qae_u.o
 QAL_OBJS := $(sort $(QAL_CPP_OBJS) $(QAL_C_OBJS))
 QAL_Static_Lib_Name := libdcap_qal.a

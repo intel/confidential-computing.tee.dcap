@@ -40,6 +40,8 @@ WARM_Lib_SGX_Build = $(WARM_Lib_SGX_Path)/build
 JWT_CPP_Path = $(DCAP_EXTERNAL_DIR)/jwt-cpp
 RAPIDJSON_DIR =  $(DCAP_QV_DIR)/QVL/Src/ThirdParty/rapidjson/include
 SGXSSL_PACKAGE_PATH := $(DCAP_QV_DIR)/sgxssl/Linux/package
+QAL_DIR := $(DCAP_QV_DIR)/QAL
+# TODO(QAL submodule): collapse the per-layer QAL -I below via the include/src split (all are used today).
 Enclave_Include_Paths := -I./ -I$(WARM_Top_Path)/core/iwasm/include \
                          -I$(WARM_Top_Path)/core/shared/utils \
                          -I$(WARM_Top_Path)/core/shared/platform/linux-sgx \
@@ -51,6 +53,10 @@ Enclave_Include_Paths := -I./ -I$(WARM_Top_Path)/core/iwasm/include \
                          -I$(RAPIDJSON_DIR)/  \
                          -I$(DCAP_QV_DIR)/appraisal/qal \
                          -I$(DCAP_QV_DIR)/appraisal/common \
+                         -I$(QAL_DIR)/qal_core \
+                         -I$(QAL_DIR)/qal_token \
+                         -I$(QAL_DIR)/common \
+                         -I$(QAL_DIR)/include \
                          -I$(DCAP_QG_DIR)/common/inc/internal
 
 Enclave_Common_Flags := -fstack-protector-strong
@@ -89,9 +95,10 @@ Gen_Trusted_Source := qae_t.c
 Gen_Trusted_Object := qae_t.o
 
 COMMON_Cpp_Objects := ec_key.o format_util.o
-OPA_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o qal_json.o qal_auth.o
+QAL_CORE_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o
+QAL_TOKEN_Cpp_Objects := qal_json.o qal_auth.o
 
-Enclave_Objects := $(sort $(Gen_Trusted_Object) $(COMMON_Cpp_Objects) $(OPA_Cpp_Objects) $(Enclave_Cpp_Objects))
+Enclave_Objects := $(sort $(Gen_Trusted_Object) $(COMMON_Cpp_Objects) $(QAL_CORE_Cpp_Objects) $(QAL_TOKEN_Cpp_Objects) $(Enclave_Cpp_Objects))
 
 Enclave_Name := libsgx_qae.so
 Signed_Enclave_Name := libsgx_qae.signed.so
@@ -141,9 +148,19 @@ $(Enclave_Cpp_Objects): %.o: %.cpp qae_t.h $(SGXSSL_HEADER_CHECK)
 	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
 	@echo "CXX  <=  $<"
 
-$(OPA_Cpp_Objects): %.o:$(DCAP_QV_DIR)/appraisal/qal/%.cpp qae_t.h $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
-	@echo "CXX  <=  $<"
+# Build each engine layer through its own Makefile: a phony helper per layer runs
+# the sub-make and the layer objects depend on it. No chdir, so the relative -I
+# still resolve; OUTDIR=$(CURDIR) places the objects here. Under BUILD_QAE the engine
+# includes the generated qae_t.h, so it and $(SGXSSL_HEADER_CHECK) gate the helpers.
+.PHONY: qal_core_objs qal_token_objs
+qal_core_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
+	+$(MAKE) -f $(QAL_DIR)/qal_core/Makefile qal_core CXX='$(CXX)' QAL_CORE_OUTDIR='$(CURDIR)' QAL_CORE_CXXFLAGS='$(Enclave_Compile_CXXFlags)'
+
+qal_token_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
+	+$(MAKE) -f $(QAL_DIR)/qal_token/Makefile qal_token CXX='$(CXX)' QAL_TOKEN_OUTDIR='$(CURDIR)' QAL_TOKEN_CXXFLAGS='$(Enclave_Compile_CXXFlags)'
+
+$(QAL_CORE_Cpp_Objects): qal_core_objs
+$(QAL_TOKEN_Cpp_Objects): qal_token_objs
 
 $(COMMON_Cpp_Objects): %.o:$(DCAP_QV_DIR)/appraisal/common/%.cpp $(SGXSSL_HEADER_CHECK)
 	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
