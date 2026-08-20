@@ -228,7 +228,8 @@ int main(int argc, const char* argv[])
     // This lets us distinguish port=0 (a valid, explicitly-set value)
     // from "the user never set a port at all".
     unsigned long int port = MAX_PORT_NUMBER + 1;
-    unsigned long int num_threads = 0;
+    // Default to 4 threads (matches the qgs.conf default)
+    unsigned long int num_threads = 4;
     string socket_file = QGS_UNIX_SOCKET_FILE;
     const mode_t socket_mode = 0660;
     char *endptr = NULL;
@@ -288,8 +289,8 @@ int main(int argc, const char* argv[])
                 errno = 0;
                 endptr = NULL;
                 num_threads = strtoul(value, &endptr, 10);
-                if (errno || strlen(endptr) || (num_threads > 255)) {
-                    cout << "Please input valid thread number[0, 255] in "
+                if (errno || strlen(endptr) || (num_threads < 1) || (num_threads > 255)) {
+                    cout << "Please input valid thread number[1, 255] in "
                          << QGS_CONFIG_FILE << endl;
                     exit(1);
                 }
@@ -332,8 +333,8 @@ int main(int argc, const char* argv[])
             }
             errno = 0;
             num_threads = strtoul(argv[i] + 3, &endptr, 10);
-            if (errno || strlen(endptr) || (num_threads > 255)) {
-                cout << "Please input valid thread number[0, 255]" << endl;
+            if (errno || strlen(endptr) || (num_threads < 1) || (num_threads > 255)) {
+                cout << "Please input valid thread number[1, 255]" << endl;
                 exit(1);
             }
             cout << "thread number [" << num_threads << "] found in cmdline" << endl;
