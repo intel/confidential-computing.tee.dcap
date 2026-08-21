@@ -9,10 +9,19 @@ GTEST_BUILD_PATH := gtest/build
 GTEST_CMAKE_BUILD_PATH := gtest/cmake-build
 GTEST_LIB := $(GTEST_BUILD_PATH)/lib/libgtest.a
 GTEST_REV_STAMP := $(GTEST_BUILD_PATH)/.gtest_rev
+GTEST_BUILD_LOCK := $(GTEST_BUILD_PATH)/.build.lock
+
+FLOCK := $(shell command -v flock 2>/dev/null)
+# Deferred (=): evaluates at recipe time; same -j probe idiom as QuoteGeneration/buildenv.mk.
+LOCK = $(if $(findstring -j,$(MAKEFLAGS)),$(if $(FLOCK),flock $(GTEST_BUILD_LOCK),$(error parallel build (-j) needs 'flock'; install util-linux or build without -j)))
 
 .PHONY: all clean force
 
-all: $(GTEST_LIB)
+# Components recurse here concurrently under -j, sharing gtest/cmake-build and
+# gtest/build; $(LOCK) serializes the real build so they can't clobber it.
+all:
+	@mkdir -p $(GTEST_BUILD_PATH)
+	@$(LOCK) $(MAKE) --no-print-directory $(GTEST_LIB)
 
 # Delete a target whose recipe fails so an interrupted cmake/cp can never leave
 # a corrupt libgtest.a behind that make would treat as up to date.

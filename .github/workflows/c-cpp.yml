@@ -219,4 +219,4 @@ jobs:
         fi
 
     - name: Build (make all)
-      run: source ./sgxsdk/environment; make all
+      run: source ./sgxsdk/environment; make -j"$(nproc)" all
