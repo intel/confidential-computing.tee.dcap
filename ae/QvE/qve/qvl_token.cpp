@@ -74,6 +74,14 @@
 
 #include <openssl/provider.h>
 
+#ifdef SERVTD_ATTEST
+#include "qvl_core_servtd.h"
+#else
+#include "qvl_core.h"
+#endif
+#include "qvl_token.h"
+#include "qvl_utils.h"
+
 
 
 #ifndef _MSC_VER

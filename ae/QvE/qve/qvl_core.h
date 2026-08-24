@@ -1,0 +1,127 @@
+/*
+ * Copyright(c) 2011-2026 Intel Corporation
+ *
+ * SPDX-License-Identifier: BSD-3-Clause
+ */
+
+/**
+ * @file qvl_core.h
+ * @brief QvlCore: the quote verification API, without the attestation token pathway.
+ *
+ * These entrypoints are shared by the QvE enclave, the untrusted DCAP quote
+ * verification library and the Service TD attestation build. The attestation
+ * token pathway layered on top of them is declared in qvl_token.h.
+ *
+ * Every declaration here has C linkage and the header uses no C++ constructs, so
+ * it can be included from C and C++ translation units alike.
+ */
+
+#ifndef _QVL_CORE_H_
+#define _QVL_CORE_H_
+
+#include <stdint.h>
+
+// Both come from the SGX SDK and, despite the names, carry no QvE API: they define
+// the common attestation types used below - quote3_error_t, sgx_ql_qv_result_t,
+// sgx_ql_qe_report_info_t, _sgx_ql_qve_collateral_t and the supplemental data
+// structures. Sourcing these from the SDK is a dependency QVL should eventually
+// shed; see the layering work for the intended end state.
+#include <sgx_qve_header.h>
+#include <sgx_ql_quote.h>
+
+#if defined(__cplusplus)
+extern "C" {
+#endif
+
+/**
+ * Perform quote verification.
+ *
+ * @param p_quote[IN] - Pointer to an SGX or TDX Quote.
+ * @param quote_size[IN] - Size of the buffer pointed to by p_quote (in bytes).
+ * @param p_quote_collateral[IN] - Quote Certification Collateral provided by the caller.
+ * @param expiration_check_date[IN] - Date used to determine whether any of the
+ *        supplied collateral has expired.
+ * @param p_collateral_expiration_status[OUT] - Outputted expiration status. Must not be NULL.
+ * @param p_quote_verification_result[OUT] - Outputted quote verification result.
+ * @param p_qve_report_info[IN/OUT] - Optional. If not NULL, a report is generated
+ *        using the target_info provided in the sgx_ql_qe_report_info_t structure.
+ * @param supplemental_data_size[IN] - Size of the buffer pointed to by
+ *        p_supplemental_data (in bytes).
+ * @param p_supplemental_data[IN/OUT] - Optional. If NULL, supplemental_data_size
+ *        must be 0.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ *      - SGX_QL_QUOTE_FORMAT_UNSUPPORTED
+ *      - SGX_QL_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
+ *      - SGX_QL_UNABLE_TO_GENERATE_REPORT
+ *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
+ *      - SGX_QL_ERROR_UNEXPECTED
+ *
+ * @note The SERVTD_ATTEST build flavour exposes a different API and is declared
+ *       separately in qvl_core_servtd.h, so that this header stays free of
+ *       preprocessor branches and can move into QVL on its own.
+ */
+quote3_error_t sgx_qvl_verify_quote(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    uint32_t supplemental_data_size,
+    uint8_t *p_supplemental_data);
+
+/**
+ * Get the size of the supplemental data buffer.
+ *
+ * @param p_data_size[OUT] - Receives the size, in bytes, of the buffer required to
+ *        hold all of the supplemental data.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ */
+quote3_error_t sgx_qvl_get_quote_supplemental_data_size(
+    uint32_t *p_data_size);
+
+/**
+ * Get the supplemental data version.
+ *
+ * @param p_version[OUT] - Receives the version of the supplemental data.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ */
+quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
+    uint32_t *p_version);
+
+/**
+ * Extract FMSPc and CA from a quote with certification data type 5.
+ *
+ * @param p_quote[IN] - Pointer to a quote buffer.
+ * @param quote_size[IN] - Size of the input quote buffer.
+ * @param p_fmsp_from_quote[OUT] - Buffer receiving the FMSPc.
+ * @param fmsp_from_quote_size[IN] - Size of the FMSPc buffer.
+ * @param p_ca_from_quote[OUT] - Buffer receiving the CA.
+ * @param ca_from_quote_size[IN] - Size of the CA buffer.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ *      - SGX_QL_ATT_KEY_CERT_DATA_INVALID
+ *      - SGX_QL_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
+ *      - SGX_QL_ERROR_UNEXPECTED
+ */
+quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
+    unsigned char* p_fmsp_from_quote, uint32_t fmsp_from_quote_size,
+    unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size);
+
+#if defined(__cplusplus)
+} //extern "C"
+#endif
+
+#endif //_QVL_CORE_H_

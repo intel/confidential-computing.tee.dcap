@@ -75,12 +75,19 @@
 
 #include <openssl/provider.h>
 
+#ifdef SERVTD_ATTEST
+#include "qvl_core_servtd.h"
+#else
+#include "qvl_core.h"
+#endif
+#include "qvl_utils.h"
 
 
-static int SGXSSL_init(void)
+
+int SGXSSL_init(void)
 {
     // Given QvE is single-threaded, this function isn't protected by any
-    // synchronzation mechanism
+    // synchronization mechanism
 
     static int error_code = 1;
     if (error_code <= 0)
@@ -321,7 +328,7 @@ static bool check_hex_crl(char *crl, uint32_t size)
  * Convert char to hex string
  *
  **/
-static std::string byte_to_hexstring(const uint8_t* data, size_t len, bool big_endian)
+std::string byte_to_hexstring(const uint8_t* data, size_t len, bool big_endian)
 {
     if(data == NULL || len == 0){
        return {};
@@ -1258,7 +1265,7 @@ static quote3_error_t sgx_qve_generate_report(
 #define IS_IN_ENCLAVE_POINTER(p, size) (p && (strnlen(p, size) == size - 1) && sgx_is_within_enclave(p, size))
 
 //CRL may DER encoding, so don't use to strnlen to check the length
-static bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_collateral) {
+bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_collateral) {
     if (IS_IN_ENCLAVE_POINTER(p_quote_collateral->pck_crl_issuer_chain, p_quote_collateral->pck_crl_issuer_chain_size) &&
         IS_IN_ENCLAVE_POINTER(p_quote_collateral->tcb_info_issuer_chain, p_quote_collateral->tcb_info_issuer_chain_size) &&
         IS_IN_ENCLAVE_POINTER(p_quote_collateral->tcb_info, p_quote_collateral->tcb_info_size) &&
