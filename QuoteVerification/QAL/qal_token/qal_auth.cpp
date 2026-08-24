@@ -33,7 +33,6 @@
 #include "rapidjson/stringbuffer.h"
 #include "qal_common.h"
 #include "ec_key.h"
-#include "format_util.h"
 #include "default_policies.h"
 #include <openssl/sha.h>
 #include <map>

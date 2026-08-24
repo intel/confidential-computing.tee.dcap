@@ -159,7 +159,7 @@ ifndef SERVTD_ATTEST
 $(QVE_DIR)/sgx_base64.o: $(DCAP_QPL_DIR)/sgx_base64.cpp
 	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
-$(QVE_DIR)/ec_key.o: $(DCAP_QV_DIR)/appraisal/common/ec_key.cpp
+$(QVE_DIR)/ec_key.o: $(QVE_DIR)/ec_key.cpp
 	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
 endif

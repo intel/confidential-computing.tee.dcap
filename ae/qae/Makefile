@@ -94,7 +94,7 @@ Enclave_Cpp_Objects := $(Enclave_Cpp_Files:.cpp=.o)
 Gen_Trusted_Source := qae_t.c
 Gen_Trusted_Object := qae_t.o
 
-COMMON_Cpp_Objects := ec_key.o format_util.o
+COMMON_Cpp_Objects := ec_key.o
 QAL_CORE_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o
 QAL_TOKEN_Cpp_Objects := qal_json.o qal_auth.o
 
@@ -162,7 +162,7 @@ qal_token_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
 $(QAL_CORE_Cpp_Objects): qal_core_objs
 $(QAL_TOKEN_Cpp_Objects): qal_token_objs
 
-$(COMMON_Cpp_Objects): %.o:$(DCAP_QV_DIR)/appraisal/common/%.cpp $(SGXSSL_HEADER_CHECK)
+ec_key.o: $(QAL_DIR)/common/ec_key.cpp $(SGXSSL_HEADER_CHECK)
 	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
 	@echo "CXX  <=  $<"
 

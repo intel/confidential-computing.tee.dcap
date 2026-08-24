@@ -30,6 +30,9 @@
 
 #include "sgx_error.h"
 #include "se_memcpy.h"
+#include <string>
+#include <cstdint>
+#include <cstddef>
 
 #define UNUSED(val) (void)(val)
 
@@ -62,3 +65,20 @@ quote3_error_t tee_qae_get_target_info(sgx_target_info_t *p_target_info);
 #define se_trace(debug_level, fmt, ...)
 
 #endif
+
+// Byte array -> uppercase hex string (little-endian: walked from the last byte to the first).
+inline std::string bytes_to_string(const uint8_t *data, size_t len)
+{
+    std::string result;
+    result.reserve(len * 2);
+
+    static constexpr char hex[] = "0123456789ABCDEF";
+
+    for (; len > 0; len--)
+    {
+        result.push_back(hex[data[len - 1] / 16]);
+        result.push_back(hex[data[len - 1] % 16]);
+    }
+
+    return result;
+}

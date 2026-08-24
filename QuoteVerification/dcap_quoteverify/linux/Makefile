@@ -74,10 +74,9 @@ QVL_VERIFY_LIB_NAME_Static := $(QVL_VERIFY_LIB_NAME).a
 
 QAL_APPRAISAL_DIR := $(DCAP_QV_DIR)/appraisal/qal
 QAL_APPRAISAL_CPP_SRCS :=$(wildcard $(QAL_APPRAISAL_DIR)/*.cpp)
-# Engine objects are emitted here by the appraisal/qal sub-make (not globbable); folded into a QAL_ENGINE_OBJS variable in the ec_key follow-up.
-QAL_CPP_OBJS := $(QAL_APPRAISAL_CPP_SRCS:.cpp=.o) $(QAL_APPRAISAL_DIR)/format_util.o \
-                $(QAL_APPRAISAL_DIR)/opa_wasm.o $(QAL_APPRAISAL_DIR)/opa_helper.o $(QAL_APPRAISAL_DIR)/opa_builtins.o \
-                $(QAL_APPRAISAL_DIR)/qal_json.o $(QAL_APPRAISAL_DIR)/qal_auth.o
+# Engine objects are emitted here by the appraisal/qal sub-make, so they are not globbable above.
+QAL_ENGINE_OBJS := opa_wasm.o opa_helper.o opa_builtins.o qal_json.o qal_auth.o
+QAL_CPP_OBJS := $(QAL_APPRAISAL_CPP_SRCS:.cpp=.o) $(addprefix $(QAL_APPRAISAL_DIR)/,$(QAL_ENGINE_OBJS))
 QAL_C_OBJS := $(QAL_APPRAISAL_DIR)/qae_u.o
 QAL_OBJS := $(sort $(QAL_CPP_OBJS) $(QAL_C_OBJS))
 QAL_Static_Lib_Name := libdcap_qal.a
@@ -128,7 +127,8 @@ sgx_base64.o: $(DCAP_QPL_DIR)/sgx_base64.cpp
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
 
-ec_key.o: $(DCAP_QV_DIR)/appraisal/common/ec_key.cpp
+# Full ec_key: this untrusted lib links qal_auth/qal_json, which call convert_jwk_to_pem_str (absent from the slim QvE copy).
+ec_key.o: $(QAL_DIR)/common/ec_key.cpp
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
 
