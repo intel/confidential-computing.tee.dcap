@@ -11,7 +11,10 @@ set QGFOLDER="..\..\"
 set QVFOLDER="%TOPFOLDER%\QuoteVerification"
 set DEBUGFILEFOLDER="..\..\..\x64\Debug\"
 set RELEASEFILEFOLDER="..\..\..\x64\Release\"
-set PACKAGETNAME=DCAP_Components.1.27.101.1
+set DCAP_VERSION=
+for /f "tokens=3" %%A in ('findstr /C:"#define STRFILEVER" "%~dp0..\..\common\inc\internal\se_version.h"') do set DCAP_VERSION=%%~A
+if "%DCAP_VERSION%"=="" (echo ERROR: Failed to read STRFILEVER from se_version.h & exit /b 1)
+set PACKAGETNAME=DCAP_Components.%DCAP_VERSION%
 set pwd=%~dp0DCAP_Components
 
 pushd "%~dp0"
@@ -36,6 +39,6 @@ copy /y "%RELEASEFILEFOLDER%\dcap_quoteprov.lib" "%pwd%\lib\native\Libraries\dca
 
 if exist %PACKAGETNAME%.nupkg del /Q %PACKAGETNAME%.nupkg
 
-"nuget.exe" pack "%~dp0DCAP_Components\DCAP_Components.nuspec"
+"nuget.exe" pack "%~dp0DCAP_Components\DCAP_Components.nuspec" -Version %DCAP_VERSION%
 
 popd

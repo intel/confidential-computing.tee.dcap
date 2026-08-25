@@ -7,7 +7,10 @@
 @echo off 
 
 set svn_ver=%1%
-set rel_dir_name=mpa_manager_v1.27.101.1
+set DCAP_VERSION=
+for /f "tokens=3" %%A in ('findstr /C:"#define STRFILEVER" "..\..\..\..\QuoteGeneration\common\inc\internal\se_version.h"') do set DCAP_VERSION=%%~A
+if "%DCAP_VERSION%"=="" (echo ERROR: Failed to read STRFILEVER from se_version.h & exit /b 1)
+set rel_dir_name=mpa_manager_v%DCAP_VERSION%
 set TOOLSFOLDER=.\..\..\..\..\installer_tools\Tools\standalone_build_se\sign
 set SIGNTOOL="%TOOLSFOLDER%\SignFile.exe"
 set SIGNCERT=%TOOLSFOLDER%\Certificates\intel-ca.crt

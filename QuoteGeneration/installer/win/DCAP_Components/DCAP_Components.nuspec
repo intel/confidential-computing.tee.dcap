@@ -2,7 +2,8 @@
 <package xmlns="http://schemas.microsoft.com/packaging/2010/07/nuspec.xsd">
   <metadata>
     <id>DCAP_Components</id>
-    <version>1.27.101.1</version>
+    <!-- Version placeholder: actual version is passed via "nuget pack -Version" from DCAP_Components.bat -->
+    <version>0.0.0.0</version>
     <title>DCAP Components</title>
     <authors>Intel(R) SGX</authors>
     <owners>Intel</owners>
