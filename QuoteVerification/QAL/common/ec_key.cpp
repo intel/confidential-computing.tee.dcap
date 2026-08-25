@@ -242,11 +242,11 @@ static std::string generate_pub_jwk_from_ec_pkey(EVP_PKEY *pkey)
         {
             break;
         }
-        if (!BN_bn2bin(bn_x, x))
+        if (BN_bn2binpad(bn_x, x, ECP384_KEY_SIZE) != ECP384_KEY_SIZE)
         {
             break;
         }
-        if (!BN_bn2bin(bn_y, y))
+        if (BN_bn2binpad(bn_y, y, ECP384_KEY_SIZE) != ECP384_KEY_SIZE)
         {
             break;
         }

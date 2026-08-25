@@ -138,6 +138,7 @@ clean:
 	$(RM) -r $(WARM_Lib_Path) qae_u.*
 	+$(MAKE) -C test        clean
 	+$(MAKE) -C test/common clean
+	+$(MAKE) -C ../../QAL/common/test clean
 
 rebuild:
 	$(MAKE)  clean
@@ -150,10 +151,12 @@ rebuild:
 unittests:
 	+$(MAKE) -C test        all
 	+$(MAKE) -C test/common all
+	+$(MAKE) -C ../../QAL/common/test all
 
 test:
 	+$(MAKE) -C test        test
 	+$(MAKE) -C test/common test
+	+$(MAKE) -C ../../QAL/common/test test
 
 # Last, not first: its `coverage` target would otherwise become the default
 # goal ahead of `all`.
