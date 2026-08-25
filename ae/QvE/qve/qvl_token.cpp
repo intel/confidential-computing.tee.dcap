@@ -1465,6 +1465,10 @@ quote3_error_t  tee_qvl_verify_quote_qvt(
         return TEE_ERROR_UNEXPECTED;
     }
 
+    // Supplemental data is not used past this point.
+    free(supp_data.p_data);
+    supp_data.p_data = NULL;
+
     // Snapshot to a local EPC variable to prevent TOCTOU on the host-provided pointer.
     uint32_t token_buf_size = *p_verification_result_token_buffer_size;
 
@@ -1489,24 +1493,18 @@ quote3_error_t  tee_qvl_verify_quote_qvt(
     if(dcap_ret == TEE_SUCCESS){
         ocall_qvt_token_malloc(token_buf_size + 1, p_verification_result_token);
         if (*p_verification_result_token != NULL) {
-#ifndef SERVTD_ATTEST
-            // In a real enclave, verify the host did not return an in-enclave
-            // pointer. In SERVTD_ATTEST there is no enclave boundary, so this
-            // check is not applicable.
+            // Verify the host did not return an in-enclave pointer.
             if (!sgx_is_outside_enclave(*p_verification_result_token,
                                         token_buf_size + 1)) {
                 *p_verification_result_token = NULL;
                 *p_verification_result_token_buffer_size = 0;
                 free(tmp_result_token);
-                free(supp_data.p_data);
                 return TEE_ERROR_UNEXPECTED;
             }
-#endif
             memcpy(*p_verification_result_token, tmp_result_token, token_buf_size);
         }
         else{
             free(tmp_result_token);
-            free(supp_data.p_data);
             return TEE_ERROR_OUT_OF_MEMORY;
         }
     }
@@ -1515,7 +1513,6 @@ quote3_error_t  tee_qvl_verify_quote_qvt(
     *p_verification_result_token = tmp_result_token;
 #endif //SGX_TRUSTED
 
-    free(supp_data.p_data);
     return dcap_ret;
 }
 
