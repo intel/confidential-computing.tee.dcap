@@ -41,8 +41,8 @@ LINUX_INSTALLER_COMMON_TDX_QGS_DIR="${LINUX_INSTALLER_COMMON_DIR}/tdx-qgs"
 
 source ${LINUX_INSTALLER_COMMON_TDX_QGS_DIR}/installConfig
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-RPM_BUILD_FOLDER=${TDX_QGS_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+RPM_BUILD_FOLDER=${TDX_QGS_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -70,7 +70,7 @@ update_spec() {
     rpm_version=$(rpmbuild --version 2> /dev/null | awk '{print $NF}')
     cur_version=$(echo -e "${rpm_version}\n${min_version}" | sort -V | head -n 1)
     pushd ${SCRIPT_DIR}/${RPM_BUILD_FOLDER}
-    sed -i "s#@version@#${SGX_VERSION}#" SPECS/${TDX_QGS_PACKAGE_NAME}.spec
+    sed -i "s#@version@#${DCAP_VERSION}#" SPECS/${TDX_QGS_PACKAGE_NAME}.spec
     sed -i "s#@install_path@#${TDX_QGS_PACKAGE_PATH}/${TDX_QGS_PACKAGE_NAME}#" SPECS/${TDX_QGS_PACKAGE_NAME}.spec
     if [ "${min_version}" != "${cur_version}" ]; then
         sed -i "s/^Recommends:/Requires:  /" SPECS/${TDX_QGS_PACKAGE_NAME}.spec

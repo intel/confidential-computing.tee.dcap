@@ -42,8 +42,8 @@ LINUX_INSTALLER_COMMON_AE_QVE_DIR="${LINUX_INSTALLER_COMMON_DIR}/libsgx-ae-qve"
 source ${LINUX_INSTALLER_COMMON_AE_QVE_DIR}/installConfig
 DEB_FOLDER=${AE_QVE_PACKAGE_NAME}-${AE_QVE_VERSION}
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-DEB_BUILD_FOLDER=${AE_QVE_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+DEB_BUILD_FOLDER=${AE_QVE_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -98,13 +98,13 @@ update_version() {
     INS_VERSION=$(echo $(dpkg-parsechangelog |grep "Version" | cut -d: -f2))
     DEB_VERSION=$(echo $INS_VERSION | cut -d- -f2)
 
-    FULL_VERSION=${SGX_VERSION}-$(get_os_code)${DEB_VERSION}
+    FULL_VERSION=${DCAP_VERSION}-$(get_os_code)${DEB_VERSION}
     sed -i "s/${INS_VERSION}/${FULL_VERSION}/" debian/changelog
     popd
 }
 
 rename_tarball() {
-    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${AE_QVE_VERSION}/${SGX_VERSION}/")
+    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${AE_QVE_VERSION}/${DCAP_VERSION}/")
     mv ${SCRIPT_DIR}/${TARBALL_NAME} ${SCRIPT_DIR}/${TARBALL_NAME_NEW_VERSION}
 }
 

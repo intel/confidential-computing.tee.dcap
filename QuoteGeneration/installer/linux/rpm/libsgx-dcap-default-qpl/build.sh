@@ -41,8 +41,8 @@ LINUX_INSTALLER_COMMON_DCAP_QPL_DIR="${LINUX_INSTALLER_COMMON_DIR}/libsgx-dcap-d
 
 source ${LINUX_INSTALLER_COMMON_DCAP_QPL_DIR}/installConfig
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-RPM_BUILD_FOLDER=${DCAP_QPL_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+RPM_BUILD_FOLDER=${DCAP_QPL_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -67,7 +67,7 @@ post_build() {
 
 update_spec() {
     pushd ${SCRIPT_DIR}/${RPM_BUILD_FOLDER}
-    sed -i "s/@version@/${SGX_VERSION}/" SPECS/${DCAP_QPL_PACKAGE_NAME}.spec
+    sed -i "s/@version@/${DCAP_VERSION}/" SPECS/${DCAP_QPL_PACKAGE_NAME}.spec
     popd
 }
 

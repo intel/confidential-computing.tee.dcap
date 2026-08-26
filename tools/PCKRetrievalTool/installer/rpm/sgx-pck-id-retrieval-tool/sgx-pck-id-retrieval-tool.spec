@@ -12,7 +12,7 @@ Version:        @version@
 Release:        1%{?dist}
 Summary:        Intel(R) Software Guard Extensions:this tool is used to collect the platform information to retrieve the PCK certs from PCS(Provisioning Certification Server)
 Group:          Development/System
-Recommends:     libsgx-urts >= 2.27, libsgx-ae-pce >= %{version}-%{release}, libsgx-ae-id-enclave >= %{version}-%{release},libsgx-ra-uefi >= %{version}-%{release}
+Recommends:     libsgx-urts >= @dep_urts_ver@, libsgx-ae-pce >= %{version}-%{release}, libsgx-ae-id-enclave >= %{version}-%{release},libsgx-ra-uefi >= %{version}-%{release}
 Suggests:       intel-tee-pcs-client-tool >= %{version}-%{release}
 
 License:        BSD License

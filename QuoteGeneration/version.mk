@@ -41,3 +41,17 @@ DCAP_VER:= $(SGX_VER)
 SGX_MAJOR_VER:= $(call get_major_version,STRFILEVER)
 # Alias for SGX_MAJOR_VER - SGX_MAJOR_VER to be removed once all usages are migrated
 DCAP_MAJOR_VER:= $(SGX_MAJOR_VER)
+
+# Minimum SGX component versions for DCAP package dependencies.
+# All default to MIN_SGX_SDK_DEFINITIONS_VER and can be overridden individually
+# on the command line (e.g. make MIN_URTS_VER=2.31).
+MIN_SGX_SDK_DEFINITIONS_VER      := $(call get_full_version,MIN_SGX_SDK_DEFINITIONS_VERSION)
+MIN_URTS_VER                     ?= $(MIN_SGX_SDK_DEFINITIONS_VER)
+MIN_AE_PCE_VER                   ?= $(MIN_SGX_SDK_DEFINITIONS_VER)
+MIN_LIBSGX_HEADERS_VER           ?= $(MIN_SGX_SDK_DEFINITIONS_VER)
+MIN_RECOMMENDED_QUOTE_EX_VER     ?= $(MIN_SGX_SDK_DEFINITIONS_VER)
+
+export MIN_URTS_VER
+export MIN_AE_PCE_VER
+export MIN_LIBSGX_HEADERS_VER
+export MIN_RECOMMENDED_QUOTE_EX_VER

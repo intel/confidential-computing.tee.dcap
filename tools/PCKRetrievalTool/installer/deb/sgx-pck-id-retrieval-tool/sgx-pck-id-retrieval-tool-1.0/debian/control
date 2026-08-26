@@ -9,7 +9,7 @@ Homepage: https://github.com/intel/SGXDataCenterAttestationPrimitives
 Package: sgx-pck-id-retrieval-tool
 Architecture: amd64
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: libsgx-urts (>= 2.27), libsgx-ae-pce (>= @dep_version@),libsgx-ae-id-enclave (>=@dep_version@), libsgx-ra-uefi (>= @dep_version@)
+Recommends: libsgx-urts (>= @dep_urts_ver@), libsgx-ae-pce (>= @dep_version@),libsgx-ae-id-enclave (>=@dep_version@), libsgx-ra-uefi (>= @dep_version@)
 Suggests: intel-tee-pcs-client-tool (>= @dep_version@)
 Description: Intel(R) Software Guard Extensions: this tool is used to collect the platform information to retrieve the PCK certs from PCS(Provisioning Certification Server)
 

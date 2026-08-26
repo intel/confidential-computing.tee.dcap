@@ -45,8 +45,13 @@ LINUX_INSTALLER_COMMON_PCK_ID_RETRIEVAL_TOOL_DIR="${LINUX_INSTALLER_COMMON_DIR}/
 source ${LINUX_INSTALLER_COMMON_PCK_ID_RETRIEVAL_TOOL_DIR}/installConfig
 DEB_FOLDER=${PCK_ID_RETRIEVAL_TOOL_PACKAGE_NAME}-${PCK_ID_RETRIEVAL_TOOL_VERSION}
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/../../QuoteGeneration/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-DEB_BUILD_FOLDER=${PCK_ID_RETRIEVAL_TOOL_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/../../QuoteGeneration/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+if [[ -z "${MIN_URTS_VER}" ]]; then
+    MIN_SGX_SDK_DEFINITIONS_VER=$(awk '$2 == "MIN_SGX_SDK_DEFINITIONS_VERSION" {print $3}' ${ROOT_DIR}/../../QuoteGeneration/common/inc/internal/se_version.h|sed 's/^"\(.*\)"$/\1/')
+    [[ -n "${MIN_SGX_SDK_DEFINITIONS_VER}" ]] || { echo "ERROR: Failed to read MIN_SGX_SDK_DEFINITIONS_VERSION from se_version.h" >&2; exit 1; }
+    MIN_URTS_VER=${MIN_SGX_SDK_DEFINITIONS_VER}
+fi
+DEB_BUILD_FOLDER=${PCK_ID_RETRIEVAL_TOOL_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -102,9 +107,10 @@ update_version() {
     INS_VERSION=$(echo $(dpkg-parsechangelog |grep "Version" | cut -d: -f2))
     DEB_VERSION=$(echo ${INS_VERSION} | cut -d- -f2)
 
-    FULL_VERSION=${SGX_VERSION}-$(get_os_code)${DEB_VERSION}
+    FULL_VERSION=${DCAP_VERSION}-$(get_os_code)${DEB_VERSION}
     sed -i "s/${INS_VERSION}/${FULL_VERSION}/" debian/changelog
     sed -i "s/@dep_version@/${FULL_VERSION}/g" debian/control
+    sed -i "s/@dep_urts_ver@/${MIN_URTS_VER}/g" debian/control
     popd
 }
 
@@ -115,7 +121,7 @@ update_install_path() {
 }
 
 rename_tarball() {
-    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${PCK_ID_RETRIEVAL_TOOL_VERSION}/${SGX_VERSION}/")
+    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${PCK_ID_RETRIEVAL_TOOL_VERSION}/${DCAP_VERSION}/")
     mv ${SCRIPT_DIR}/${TARBALL_NAME} ${SCRIPT_DIR}/${TARBALL_NAME_NEW_VERSION}
 }
 

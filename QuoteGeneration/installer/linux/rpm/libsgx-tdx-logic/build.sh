@@ -41,8 +41,14 @@ LINUX_INSTALLER_COMMON_TDX_LOGIC_DIR="${LINUX_INSTALLER_COMMON_DIR}/libsgx-tdx-l
 
 source ${LINUX_INSTALLER_COMMON_TDX_LOGIC_DIR}/installConfig
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-RPM_BUILD_FOLDER=${TDX_LOGIC_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+if [[ -z "${MIN_URTS_VER}" || -z "${MIN_LIBSGX_HEADERS_VER}" ]]; then
+    MIN_SGX_SDK_DEFINITIONS_VER=$(awk '$2 == "MIN_SGX_SDK_DEFINITIONS_VERSION" {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^"\(.*\)"$/\1/')
+    [[ -n "${MIN_SGX_SDK_DEFINITIONS_VER}" ]] || { echo "ERROR: Failed to read MIN_SGX_SDK_DEFINITIONS_VERSION from se_version.h" >&2; exit 1; }
+    MIN_URTS_VER=${MIN_URTS_VER:-${MIN_SGX_SDK_DEFINITIONS_VER}}
+    MIN_LIBSGX_HEADERS_VER=${MIN_LIBSGX_HEADERS_VER:-${MIN_SGX_SDK_DEFINITIONS_VER}}
+fi
+RPM_BUILD_FOLDER=${TDX_LOGIC_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -67,7 +73,7 @@ post_build() {
 
 update_spec() {
     pushd ${SCRIPT_DIR}/${RPM_BUILD_FOLDER}
-    sed -i "s/@version@/${SGX_VERSION}/" SPECS/${TDX_LOGIC_PACKAGE_NAME}.spec
+    sed -i "s/@version@/${DCAP_VERSION}/;s/@dep_urts_ver@/${MIN_URTS_VER}/g;s/@dep_libsgx_headers_ver@/${MIN_LIBSGX_HEADERS_VER}/g" SPECS/${TDX_LOGIC_PACKAGE_NAME}.spec
     popd
 }
 

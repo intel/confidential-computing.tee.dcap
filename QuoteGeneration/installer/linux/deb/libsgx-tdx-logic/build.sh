@@ -44,8 +44,14 @@ LINUX_INSTALLER_COMMON_TDX_LOGIC_DIR="${LINUX_INSTALLER_COMMON_DIR}/libsgx-tdx-l
 source ${LINUX_INSTALLER_COMMON_TDX_LOGIC_DIR}/installConfig
 DEB_FOLDER=${TDX_LOGIC_PACKAGE_NAME}-${TDX_LOGIC_VERSION}
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-DEB_BUILD_FOLDER=${TDX_LOGIC_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+if [[ -z "${MIN_URTS_VER}" || -z "${MIN_LIBSGX_HEADERS_VER}" ]]; then
+    MIN_SGX_SDK_DEFINITIONS_VER=$(awk '$2 == "MIN_SGX_SDK_DEFINITIONS_VERSION" {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^"\(.*\)"$/\1/')
+    [[ -n "${MIN_SGX_SDK_DEFINITIONS_VER}" ]] || { echo "ERROR: Failed to read MIN_SGX_SDK_DEFINITIONS_VERSION from se_version.h" >&2; exit 1; }
+    MIN_URTS_VER=${MIN_URTS_VER:-${MIN_SGX_SDK_DEFINITIONS_VER}}
+    MIN_LIBSGX_HEADERS_VER=${MIN_LIBSGX_HEADERS_VER:-${MIN_SGX_SDK_DEFINITIONS_VER}}
+fi
+DEB_BUILD_FOLDER=${TDX_LOGIC_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -106,14 +112,14 @@ update_version() {
     INS_VERSION=$(echo $(dpkg-parsechangelog |grep "Version" | cut -d: -f2))
     DEB_VERSION=$(echo $INS_VERSION | cut -d- -f2)
 
-    FULL_VERSION=${SGX_VERSION}-$(get_os_code)${DEB_VERSION}
+    FULL_VERSION=${DCAP_VERSION}-$(get_os_code)${DEB_VERSION}
     sed -i "s/${INS_VERSION}/${FULL_VERSION}/" debian/changelog
-    sed -i "s/@dep_version@/${FULL_VERSION}/g" debian/control
+    sed -i "s/@dep_version@/${FULL_VERSION}/g;s/@dep_urts_ver@/${MIN_URTS_VER}/g;s/@dep_libsgx_headers_ver@/${MIN_LIBSGX_HEADERS_VER}/g" debian/control
     popd
 }
 
 rename_tarball() {
-    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${TDX_LOGIC_VERSION}/${SGX_VERSION}/")
+    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${TDX_LOGIC_VERSION}/${DCAP_VERSION}/")
     mv ${SCRIPT_DIR}/${TARBALL_NAME} ${SCRIPT_DIR}/${TARBALL_NAME_NEW_VERSION}
 }
 

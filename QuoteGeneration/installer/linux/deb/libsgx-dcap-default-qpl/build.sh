@@ -42,8 +42,8 @@ LINUX_INSTALLER_COMMON_DCAP_QPL_DIR="${LINUX_INSTALLER_COMMON_DIR}/libsgx-dcap-d
 source ${LINUX_INSTALLER_COMMON_DCAP_QPL_DIR}/installConfig
 DEB_FOLDER=${DCAP_QPL_PACKAGE_NAME}-${DCAP_QPL_VERSION}
 
-SGX_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
-DEB_BUILD_FOLDER=${DCAP_QPL_PACKAGE_NAME}-${SGX_VERSION}
+DCAP_VERSION=$(awk '/STRFILEVER/ {print $3}' ${ROOT_DIR}/common/inc/internal/se_version.h|sed 's/^\"\(.*\)\"$/\1/')
+DEB_BUILD_FOLDER=${DCAP_QPL_PACKAGE_NAME}-${DCAP_VERSION}
 
 main() {
     pre_build
@@ -104,14 +104,14 @@ update_version() {
     INS_VERSION=$(echo $(dpkg-parsechangelog |grep "Version" | cut -d: -f2))
     DEB_VERSION=$(echo $INS_VERSION | cut -d- -f2)
 
-    FULL_VERSION=${SGX_VERSION}-$(get_os_code)${DEB_VERSION}
+    FULL_VERSION=${DCAP_VERSION}-$(get_os_code)${DEB_VERSION}
     sed -i "s/${INS_VERSION}/${FULL_VERSION}/" debian/changelog
     sed -i "s/@dep_version@/${FULL_VERSION}/g" debian/control
     popd
 }
 
 rename_tarball() {
-    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${DCAP_QPL_VERSION}/${SGX_VERSION}/")
+    TARBALL_NAME_NEW_VERSION=$(echo ${TARBALL_NAME} | sed "s/${DCAP_QPL_VERSION}/${DCAP_VERSION}/")
     mv ${SCRIPT_DIR}/${TARBALL_NAME} ${SCRIPT_DIR}/${TARBALL_NAME_NEW_VERSION}
 }
 

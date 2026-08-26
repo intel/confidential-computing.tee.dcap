@@ -22,3 +22,5 @@
 #define IDE_VERSION                  "1.27.100.1"
 #define TDQE_VERSION                 "1.27.100.1"
 #define QAE_VERSION                  "1.27.100.1"
+
+#define MIN_SGX_SDK_DEFINITIONS_VERSION     "2.30"
