@@ -32,6 +32,7 @@
 #include <sgx_utils.h>
 #endif //SGX_TRUSTED
 
+#include <cstdint>
 #include <cstring>
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
@@ -185,19 +186,45 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     }
 
     if(dcap_ret == TEE_SUCCESS){
-        ocall_qvt_token_malloc(token_buf_size + 1, p_verification_result_token);
+        // Give the output a known value up front: every error return below leaves
+        // it as it is, and a failed OCALL may never write it.
+        *p_verification_result_token = NULL;
+
+        // The buffer is one byte longer than the token, so UINT32_MAX is the one
+        // size that cannot be expressed. Rejecting it keeps the arithmetic below
+        // in uint32_t, which fits size_t on every target.
+        if (token_buf_size == UINT32_MAX) {
+            *p_verification_result_token_buffer_size = 0;
+            free(tmp_result_token);
+            return TEE_ERROR_UNEXPECTED;
+        }
+        const uint32_t token_alloc_size = token_buf_size + 1;
+
+        sgx_status_t sgx_ret = ocall_qvt_token_malloc(token_alloc_size,
+                                                      p_verification_result_token);
+        if (sgx_ret != SGX_SUCCESS) {
+            *p_verification_result_token = NULL;
+            *p_verification_result_token_buffer_size = 0;
+            free(tmp_result_token);
+            return (sgx_ret == SGX_ERROR_OUT_OF_MEMORY) ? TEE_ERROR_OUT_OF_MEMORY
+                                                        : TEE_ERROR_UNEXPECTED;
+        }
         if (*p_verification_result_token != NULL) {
             // Verify the host did not return an in-enclave pointer.
             if (!sgx_is_outside_enclave(*p_verification_result_token,
-                                        token_buf_size + 1)) {
+                                        token_alloc_size)) {
                 *p_verification_result_token = NULL;
                 *p_verification_result_token_buffer_size = 0;
                 free(tmp_result_token);
                 return TEE_ERROR_UNEXPECTED;
             }
             memcpy(*p_verification_result_token, tmp_result_token, token_buf_size);
+            // The extra byte is the terminator the allocation reserved. QAE runs
+            // strlen() over this token, so do not leave it to the host to zero.
+            (*p_verification_result_token)[token_buf_size] = '\0';
         }
         else{
+            *p_verification_result_token_buffer_size = 0;
             free(tmp_result_token);
             return TEE_ERROR_OUT_OF_MEMORY;
         }
