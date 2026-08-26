@@ -26,8 +26,10 @@ JWT_CPP_DIR := $(DCAP_EXTERNAL_DIR)/jwt-cpp
 QVL_LIB_OBJS := $(QVL_LIB_FILES:.cpp=.o)
 QVL_PARSER_OBJS := $(QVL_PARSER_FILES:.cpp=.o)
 QVE_DIR := qve
+QVE_CORE_DIR := $(QVE_DIR)/qvl_core
+QVE_TOKEN_DIR := $(QVE_DIR)/qvl_token
 ifndef SERVTD_ATTEST
-QVL_LIB_COMMON_OBJS := $(QVE_DIR)/sgx_base64.o $(QVE_DIR)/ec_key.o
+QVL_LIB_COMMON_OBJS := $(QVE_DIR)/sgx_base64.o $(QVE_TOKEN_DIR)/ec_key.o
 endif
 
 ######## Enclave Settings ########
@@ -43,13 +45,16 @@ endif
 endif
 CRYPTO_LIB_NAME := sgx_tcrypto
 
-QVE_FILES := $(QVE_DIR)/qve.cpp $(QVE_DIR)/qve_logic.cpp
+QVE_FILES := $(QVE_CORE_DIR)/qve_logic.cpp $(QVE_CORE_DIR)/qvl_core.cpp
 ifdef SERVTD_ATTEST
-	QVE_FILES += $(QVE_DIR)/servtd_qve_utils.cpp
+	# Service TD glue instead of the QvE ECALL glue; qvl_token.cpp is not part of
+	# the Service TD build at all.
+	QVE_FILES += $(QVE_DIR)/servtd_qve.cpp $(QVE_DIR)/servtd_qve_utils.cpp
 	QVE_C_FILES := $(DCAP_QG_DIR)/quote_wrapper/servtd_attest/servtd_utils.c
 
 QVE_OBJS := $(QVE_FILES:.cpp=.o) $(QVE_C_FILES:.c=.o)
 else
+QVE_FILES += $(QVE_DIR)/qve.cpp $(QVE_TOKEN_DIR)/qvl_token.cpp
 QVE_OBJS := $(QVE_FILES:.cpp=.o)
 endif
 
@@ -65,7 +70,7 @@ QVE_CONFIG_FILE := $(QVE_DIR)/linux/config$(if $(FIPS),.fips).xml
 QVE_VER:= $(shell awk '$$2 ~ /QVE_VERSION/ { print substr($$3, 2, length($$3) - 2); }' $(DCAP_QG_DIR)/common/inc/internal/se_version.h)
 
 
-ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -IInclude -I$(QVE_DIR) -I$(DCAP_QG_DIR)/quote_wrapper/common/inc -I$(DCAP_QPL_DIR)/inc -I$(DCAP_QV_DIR)/appraisal/common
+ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -IInclude -I$(QVE_DIR) -I$(QVE_CORE_DIR) -I$(QVE_TOKEN_DIR) -I$(DCAP_QG_DIR)/quote_wrapper/common/inc -I$(DCAP_QPL_DIR)/inc -I$(DCAP_QV_DIR)/appraisal/common
 
 ifdef SERVTD_ATTEST
 	ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(DCAP_QG_DIR)/quote_wrapper/tdx_verify -I$(DCAP_QG_DIR)/quote_wrapper/servtd_attest/inc
@@ -159,7 +164,7 @@ ifndef SERVTD_ATTEST
 $(QVE_DIR)/sgx_base64.o: $(DCAP_QPL_DIR)/sgx_base64.cpp
 	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
-$(QVE_DIR)/ec_key.o: $(QVE_DIR)/ec_key.cpp
+$(QVE_TOKEN_DIR)/ec_key.o: $(QVE_TOKEN_DIR)/ec_key.cpp
 	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
 endif

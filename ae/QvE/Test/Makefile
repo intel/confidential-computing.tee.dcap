@@ -9,9 +9,9 @@ TEST_PATH    := ./src
 INCLUDE_PATH := ../Include
 QVL_SRC      := $(ROOT_PATH)/QuoteVerification/QVL/Src
 
-SRC_UNDER_TEST := $(SRC_PATH)/qve_logic.cpp
+SRC_UNDER_TEST := $(SRC_PATH)/qvl_core/qve_logic.cpp
 
-INCLUDE := -I$(INCLUDE_PATH) -I$(SRC_PATH) -I$(TEST_PATH)/mock \
+INCLUDE := -I$(INCLUDE_PATH) -I$(SRC_PATH) -I$(SRC_PATH)/qvl_core -I$(SRC_PATH)/qvl_token -I$(TEST_PATH)/mock \
            -I$(PREBUILD_OPENSSL_PATH)/inc \
            -I$(QVL_SRC)/AttestationLibrary/src \
            -I$(QVL_SRC)/AttestationLibrary/include \

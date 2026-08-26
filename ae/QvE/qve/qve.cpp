@@ -4,7 +4,21 @@
  * SPDX-License-Identifier: BSD-3-Clause
  */
 
-#ifndef SERVTD_ATTEST
+/*
+ * QvE ECALL glue: maps the ECALL names declared by qve.edl onto the canonical
+ * QvlCore and QvlToken entrypoints, and owns everything that touches the
+ * enclave boundary.
+ *
+ * Service TD attestation has its own glue in servtd_qve.cpp; the two are never
+ * compiled together.
+ */
+
+// The QVT pathway exists on Linux only: qvl_token.cpp is guarded the same way and
+// qve.edl gates the ECALL behind #ifdef __GNUC__.
+#ifndef _MSC_VER
+#define QVE_HAS_QVT_SUPPORT 1
+#endif
+
 #ifndef SGX_TRUSTED
 #include "sgx_dcap_qv_internal.h"
 #define memset_s(a,b,c,d) memset(a,c,d)
@@ -17,59 +31,17 @@
 #include <sgx_trts.h>
 #include <sgx_utils.h>
 #endif //SGX_TRUSTED
-#else //SERVTD_ATTEST
-#include "sgx_dcap_qv_internal.h"
-#include <sgx_quote_4.h>
-#include <sgx_quote_5.h>
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#endif //SERVTD_ATTEST
 
-#ifdef SERVTD_ATTEST
-#ifndef SGX_TRUSTED
-#define SGX_TRUSTED
-#endif //SGX_TRUSTED
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wredundant-decls"  //FIXME(pre-existing): abort()/sgx_register_exception_handler()/mbsnrtowcs()/wcsnrtombs() decls are redundant and already coming from std headers. If OURS are to prevail, they should be included FIRST (ideally avoid redundant decls in the first place).
-#include "servtd_utils.h"
-#include "servtd_qve_utils.h"
-#include <string>  //Advance-include <string> within warning-silenced region, for the later include (few lines down) to be no-op.
-#pragma GCC diagnostic pop
-#include "tdx_verify.h"
-#include "servtd_com.h"
-#define EXPORT_API __attribute__ ((visibility("default")))
-#define SGX_TD_VERIFY_ERROR(x)              (0x000000FF&(x))
-#endif //SERVTD_ATTEST
-
-// Unconditional, but #undef first so the repeat in the carved files cannot warn.
-#undef __STDC_WANT_LIB_EXT1__
-#define __STDC_WANT_LIB_EXT1__ 1
-#include <string>
 #include <cstring>
-#include <array>
-#include <algorithm>
-#include <type_traits>
-#include <vector>
-#include "QuoteVerification/Quote.h"
-#include "PckParser/CrlStore.h"
-#include "CertVerification/CertificateChain.h"
-#include "CertVerification/X509Constants.h"
-#include "Utils/TimeUtils.h"
-#include "SgxEcdsaAttestation/AttestationParsers.h"
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
-#include "qve_logic.h"
 
-#include <openssl/provider.h>
+#include "qvl_core/qvl_core.h"
+#ifdef QVE_HAS_QVT_SUPPORT
+#include "qvl_token/qvl_token.h"
+#endif
 
-
-
-// L2/L3 are still #included rather than compiled separately; splitting them into
-// their own translation units is a later step.
-#include "qvl_core.cpp"
-#include "qvl_token.cpp"
-
-#if defined(SGX_TRUSTED) && !defined(SERVTD_ATTEST)
+#ifdef SGX_TRUSTED
 // ECALL entrypoints declared by qve.edl. Bodies live in QvlCore/QvlToken; these
 // only map the ECALL names onto the canonical QVL ones.
 quote3_error_t get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
@@ -106,9 +78,74 @@ quote3_error_t sgx_qve_verify_quote(
         supplemental_data_size, p_supplemental_data);
 }
 
-// QVT is Linux-only: qvl_token.cpp is #ifndef _MSC_VER and qve.edl gates this
-// ECALL behind #ifdef __GNUC__.
-#ifndef _MSC_VER
+#ifdef QVE_HAS_QVT_SUPPORT
+/**
+ * Generate enclave report with:
+ * SHA384([jwt] || 32 - 0x00s)
+ *
+ * @param p_token[IN] - Pointer to a tee JWT token.
+ * @param token_size[IN] - Size of the buffer pointed to by p_token (in bytes).
+ * @param p_qve_report_info[IN/OUT] - QvE will generate a report using the target_info provided in the sgx_ql_qe_report_info_t structure, and store it in qe_report.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ *      - SGX_QL_UNABLE_TO_GENERATE_REPORT
+ **/
+static quote3_error_t sgx_qve_token_generate_report(
+    const uint8_t *p_token,
+    uint32_t token_size,
+    sgx_ql_qe_report_info_t *p_qve_report_info)
+{
+
+    //validate parameters
+    //
+    if (p_token == NULL ||
+        token_size == 0) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    sgx_status_t sgx_status = SGX_ERROR_UNEXPECTED;
+    quote3_error_t ret = SGX_QL_UNABLE_TO_GENERATE_REPORT;
+    sgx_sha_state_handle_t sha_handle = NULL;
+    sgx_report_data_t report_data = { 0 };
+
+
+    do {
+        //Create QvE report
+        //
+        //report_data =  SHA384([jwt] || 32 - 0x00s)
+        //
+        sgx_status = sgx_sha384_init(&sha_handle);
+        SGX_ERR_BREAK(sgx_status);
+
+        //jwt token
+        //
+        sgx_status = sgx_sha384_update((p_token), token_size, sha_handle);
+        SGX_ERR_BREAK(sgx_status);
+
+        //get the hashed report_data
+        //
+        sgx_status = sgx_sha384_get_hash(sha_handle, reinterpret_cast<sgx_sha384_hash_t *>(&report_data));
+        SGX_ERR_BREAK(sgx_status);
+
+        //create QVE report with report_data embedded
+        //
+        sgx_status = sgx_create_report(&(p_qve_report_info->app_enclave_target_info), &report_data, &(p_qve_report_info->qe_report));
+        SGX_ERR_BREAK(sgx_status);
+
+        ret = SGX_QL_SUCCESS;
+    } while (0);
+
+    //clear data in report_data (it's a local variable, no need for free).
+    //
+    memset_s(&report_data, sizeof(sgx_report_data_t), 0, sizeof(sgx_report_data_t));
+    if (sha_handle != NULL) {
+        sgx_sha384_close(sha_handle);
+    }
+    return ret;
+}
+
 quote3_error_t  tee_qve_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
@@ -119,49 +156,55 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     uint32_t user_data_size,
     uint32_t *p_verification_result_token_buffer_size,
     uint8_t **p_verification_result_token) {
-    return tee_qvl_verify_quote_qvt(p_quote, quote_size, current_time,
+
+    // QvlToken returns the token in enclave memory; this wrapper owns copying it
+    // out to the host and freeing the enclave copy.
+    uint8_t *tmp_result_token = NULL;
+    quote3_error_t dcap_ret = tee_qvl_verify_quote_qvt(p_quote, quote_size, current_time,
         p_quote_collateral, p_qve_report_info, p_user_data, user_data_size,
-        p_verification_result_token_buffer_size, p_verification_result_token);
-}
-#endif //!_MSC_VER
-#endif //SGX_TRUSTED && !SERVTD_ATTEST
+        p_verification_result_token_buffer_size, &tmp_result_token);
 
-#ifdef SERVTD_ATTEST
-// MigTD entrypoint. Belongs with the SERVTD wrapper code rather than in the QvE
-// ECALL glue; moving it is left to the ae extraction.
-extern "C" EXPORT_API
-quote3_error_t do_verify_quote_integrity(
-                const uint8_t *p_quote,
-                uint32_t quote_size,
-                const uint8_t * root_pub_key,
-                uint32_t root_pub_key_size,
-        const tdx_ql_qv_collateral_t *p_quote_collateral,
-                uint8_t *p_td_report_body,
-                uint32_t * p_td_report_body_size) {
+    // Snapshot to a local EPC variable to prevent TOCTOU on the host-provided pointer.
+    uint32_t token_buf_size = *p_verification_result_token_buffer_size;
 
-        uint32_t collateral_expiration_status;
-        sgx_ql_qv_result_t quote_verification_result;
+    if (p_qve_report_info != NULL && dcap_ret == TEE_SUCCESS) {
 
-  // 3 report types supported, minimum size is TD_REPORT10_BYTE_LEN. The input size should be larger than the minimum size
-        if (p_td_report_body == NULL || root_pub_key == NULL || p_td_report_body_size == NULL || (*p_td_report_body_size) < TD_REPORT10_BYTE_LEN || root_pub_key_size <= 0)  {
-                return SGX_QL_ERROR_INVALID_PARAMETER;
+        quote3_error_t generate_report_ret = TEE_ERROR_INVALID_PARAMETER;
+        //clear original data
+        memset_s(&(p_qve_report_info->qe_report), sizeof(p_qve_report_info->qe_report), 0, sizeof(p_qve_report_info->qe_report));
+        //generate a report with the verification result and input collaterals
+        //
+        generate_report_ret = sgx_qve_token_generate_report(
+            (const uint8_t *)tmp_result_token,
+            token_buf_size,
+            p_qve_report_info);
+        if (generate_report_ret != TEE_SUCCESS) {
+            dcap_ret = generate_report_ret;
+            memset_s(&(p_qve_report_info->qe_report), sizeof(p_qve_report_info->qe_report), 0, sizeof(p_qve_report_info->qe_report));
         }
+    }
 
-    quote3_error_t ret = sgx_qvl_verify_quote(
-            p_quote,
-            quote_size,
-            p_quote_collateral,
-            1, //expiration_check_date, just set to 1 to pass sanity check
-            &collateral_expiration_status,
-            &quote_verification_result,
-            NULL, // qve report
-            0,    // supplemental data size
-            NULL, // supplemental data
-            root_pub_key,
-            root_pub_key_size,
-            p_td_report_body,
-            p_td_report_body_size);
-	return ret;
+    if(dcap_ret == TEE_SUCCESS){
+        ocall_qvt_token_malloc(token_buf_size + 1, p_verification_result_token);
+        if (*p_verification_result_token != NULL) {
+            // Verify the host did not return an in-enclave pointer.
+            if (!sgx_is_outside_enclave(*p_verification_result_token,
+                                        token_buf_size + 1)) {
+                *p_verification_result_token = NULL;
+                *p_verification_result_token_buffer_size = 0;
+                free(tmp_result_token);
+                return TEE_ERROR_UNEXPECTED;
+            }
+            memcpy(*p_verification_result_token, tmp_result_token, token_buf_size);
+        }
+        else{
+            free(tmp_result_token);
+            return TEE_ERROR_OUT_OF_MEMORY;
+        }
+    }
+    free(tmp_result_token);
+
+    return dcap_ret;
 }
-#endif
-
+#endif //QVE_HAS_QVT_SUPPORT
+#endif //SGX_TRUSTED

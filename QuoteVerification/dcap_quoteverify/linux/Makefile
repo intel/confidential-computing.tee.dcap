@@ -20,6 +20,9 @@ QAL_DIR := $(DCAP_QV_DIR)/QAL
 QVL_LIB_INC		+= -I$(PREBUILD_OPENSSL_PATH)/inc -I$(QVE_SRC_PATH)/Include
 QVL_PARSER_INC  += -I$(PREBUILD_OPENSSL_PATH)/inc
 QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
+                   -I$(QVE_SRC_PATH)/qve \
+                   -I$(QVE_SRC_PATH)/qve/qvl_core \
+                   -I$(QVE_SRC_PATH)/qve/qvl_token \
                    -I../inc \
                    -I$(DCAP_QG_DIR)/quote_wrapper/common/inc \
                    -I$(SGX_SDK)/include \
@@ -63,8 +66,14 @@ QVL_LIB_COMMON_OBJS := sgx_base64.o ec_key.o
 
 QVE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qve.cpp
 QVE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve.o
-QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qve_logic.cpp
+QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qve_logic.cpp
 QVE_LOGIC_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve_logic.o
+QVL_CORE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_core.cpp
+QVL_CORE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_core.o
+QVL_TOKEN_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token.cpp
+QVL_TOKEN_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token.o
+
+QVE_ALL_OBJS := $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QVL_CORE_CPP_OBJ) $(QVL_TOKEN_CPP_OBJ)
 
 QVL_VERIFY_LIB_NAME := libsgx_dcap_quoteverify
 QVL_VERIFY_LIB_NAME_Dynamic := $(QVL_VERIFY_LIB_NAME).so
@@ -148,6 +157,14 @@ $(QVE_LOGIC_CPP_OBJ): $(QVE_LOGIC_CPP_SRC)
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVE_LOGIC_CPP_OBJ)
 	@echo "CXX  <=  $<"
 
+$(QVL_CORE_CPP_OBJ): $(QVL_CORE_CPP_SRC)
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVL_CORE_CPP_OBJ)
+	@echo "CXX  <=  $<"
+
+$(QVL_TOKEN_CPP_OBJ): $(QVL_TOKEN_CPP_SRC)
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVL_TOKEN_CPP_OBJ)
+	@echo "CXX  <=  $<"
+
 $(QVL_LIB_OBJS): %_untrusted.o: %.cpp
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
@@ -163,12 +180,12 @@ $(QVL_PARSER_NAME): $(QVL_PARSER_OBJS)
 	@$(AR) rsD $(QVL_PARSER_NAME) $(QVL_PARSER_OBJS)
 
 
-$(QVL_VERIFY_LIB_NAME_Dynamic): $(QVL_VERIFY_CPP_OBJS) $(QVL_VERIFY_C_OBJS) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QVL_LIB_NAME) $(QVL_PARSER_NAME) $(QVL_LIB_COMMON_OBJS) qal
-	$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_CPP_OBJS) $(QVL_VERIFY_C_OBJS) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QAL_OBJS) $(QVL_LIB_COMMON_OBJS) -L$(SGXSSL_PACKAGE_PATH)/lib64 -l$(SGXSSL_ULIB) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(LDUFLAGS) -o $@
+$(QVL_VERIFY_LIB_NAME_Dynamic): $(QVL_VERIFY_CPP_OBJS) $(QVL_VERIFY_C_OBJS) $(QVE_ALL_OBJS) $(QVL_LIB_NAME) $(QVL_PARSER_NAME) $(QVL_LIB_COMMON_OBJS) qal
+	$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_CPP_OBJS) $(QVL_VERIFY_C_OBJS) $(QVE_ALL_OBJS) $(QAL_OBJS) $(QVL_LIB_COMMON_OBJS) -L$(SGXSSL_PACKAGE_PATH)/lib64 -l$(SGXSSL_ULIB) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(LDUFLAGS) -o $@
 	@ln -sf $(QVL_VERIFY_LIB_NAME_Dynamic) $(QVL_VERIFY_LIB_NAME_Dynamic).1
 
-$(QVL_VERIFY_LIB_NAME_Static): $(QVL_VERIFY_CPP_OBJS_STATIC) $(QVL_VERIFY_C_OBJS) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QVL_LIB_NAME) $(QVL_PARSER_NAME) $(QVL_LIB_COMMON_OBJS)
-	@$(AR) rsD $(QVL_VERIFY_LIB_NAME_Static) $(QVL_VERIFY_CPP_OBJS_STATIC) $(QVL_VERIFY_C_OBJS) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QVL_LIB_COMMON_OBJS)
+$(QVL_VERIFY_LIB_NAME_Static): $(QVL_VERIFY_CPP_OBJS_STATIC) $(QVL_VERIFY_C_OBJS) $(QVE_ALL_OBJS) $(QVL_LIB_NAME) $(QVL_PARSER_NAME) $(QVL_LIB_COMMON_OBJS)
+	@$(AR) rsD $(QVL_VERIFY_LIB_NAME_Static) $(QVL_VERIFY_CPP_OBJS_STATIC) $(QVL_VERIFY_C_OBJS) $(QVE_ALL_OBJS) $(QVL_LIB_COMMON_OBJS)
 
 .PHONY: qal
 qal:
@@ -192,7 +209,7 @@ clean:
 	@$(RM) $(QVL_LIB_OBJS) $(QVL_PARSER_OBJS) $(QVL_LIB_COMMON_OBJS)
 	@$(RM) $(QVL_LIB_NAME) $(QVL_PARSER_NAME)
 	@$(RM) *.1
-	@$(RM) $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ)
+	@$(RM) $(QVE_ALL_OBJS)
 	+@$(MAKE) -C $(QAL_APPRAISAL_DIR) clean
 	+$(MAKE) -C ../test       clean
 	+$(MAKE) -C ../test/linux clean

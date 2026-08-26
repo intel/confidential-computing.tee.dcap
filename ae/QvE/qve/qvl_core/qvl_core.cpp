@@ -11,10 +11,6 @@
  * sgx_qvl_get_quote_supplemental_data_size, sgx_qvl_get_quote_supplemental_data_version
  * and qvl_get_fmspc_ca_from_quote entrypoints. qve.cpp wraps them under the
  * ECALL names declared by qve.edl.
- *
- * For now this file is #included by qve.cpp rather than compiled on its own. It
- * is therefore not standalone yet: a build that globs *.cpp would pick it up
- * twice and hit duplicate symbols. Separate compilation is a later step.
  */
 
 #ifndef SERVTD_ATTEST

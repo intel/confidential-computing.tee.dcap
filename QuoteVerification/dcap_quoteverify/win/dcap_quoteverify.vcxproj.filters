@@ -48,7 +48,10 @@
     <ClCompile Include="..\sgx_urts_wrapper.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QvE\Enclave\qve_logic.cpp">
+    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qve_logic.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp">
