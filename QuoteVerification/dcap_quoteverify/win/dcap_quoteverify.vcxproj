@@ -231,7 +231,6 @@
   <ItemGroup>
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_thread.c" />
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_trace.c" />
-    <ClCompile Include="..\..\..\ae\QvE\qve\qve.cpp" />
     <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qve_logic.cpp" />
     <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.cpp" />
     <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp" />

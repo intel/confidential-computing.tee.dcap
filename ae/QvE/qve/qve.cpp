@@ -20,17 +20,14 @@
 #endif
 
 #ifndef SGX_TRUSTED
-#include "sgx_dcap_qv_internal.h"
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#define sgx_is_within_enclave(a,b) (1)
-#else //SGX_TRUSTED
+#error "qve.cpp is the QvE ECALL glue and builds only into the enclave."
+#endif
+
 #include "qve_t.h"
 #include <mbusafecrt.h>
 #include <sgx_tcrypto.h>
 #include <sgx_trts.h>
 #include <sgx_utils.h>
-#endif //SGX_TRUSTED
 
 #include <cstdint>
 #include <cstring>
@@ -42,7 +39,6 @@
 #include "qvl_token/qvl_token.h"
 #endif
 
-#ifdef SGX_TRUSTED
 // ECALL entrypoints declared by qve.edl. Bodies live in QvlCore/QvlToken; these
 // only map the ECALL names onto the canonical QVL ones.
 quote3_error_t get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
@@ -234,4 +230,3 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     return dcap_ret;
 }
 #endif //QVE_HAS_QVT_SUPPORT
-#endif //SGX_TRUSTED

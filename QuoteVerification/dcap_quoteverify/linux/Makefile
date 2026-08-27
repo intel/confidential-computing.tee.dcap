@@ -64,8 +64,6 @@ QVL_VERIFY_CPP_OBJS_STATIC := $(QVL_VERIFY_CPP_SRCS:.cpp=_s.o)
 QVL_VERIFY_C_OBJS := $(QVL_VERIFY_C_SRCS:.c=.o)
 QVL_LIB_COMMON_OBJS := sgx_base64.o ec_key.o
 
-QVE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qve.cpp
-QVE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve.o
 QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qve_logic.cpp
 QVE_LOGIC_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve_logic.o
 QVL_CORE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_core.cpp
@@ -73,7 +71,8 @@ QVL_CORE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_core.o
 QVL_TOKEN_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token.cpp
 QVL_TOKEN_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token.o
 
-QVE_ALL_OBJS := $(QVE_CPP_OBJ) $(QVE_LOGIC_CPP_OBJ) $(QVL_CORE_CPP_OBJ) $(QVL_TOKEN_CPP_OBJ)
+# qve.cpp is not here: it is the ECALL glue and builds only into the enclave.
+QVE_ALL_OBJS := $(QVE_LOGIC_CPP_OBJ) $(QVL_CORE_CPP_OBJ) $(QVL_TOKEN_CPP_OBJ)
 
 QVL_VERIFY_LIB_NAME := libsgx_dcap_quoteverify
 QVL_VERIFY_LIB_NAME_Dynamic := $(QVL_VERIFY_LIB_NAME).so
@@ -147,10 +146,6 @@ $(QVL_VERIFY_CPP_OBJS): %.o: %.cpp qve_u.h
 
 $(QVL_VERIFY_CPP_OBJS_STATIC): %_s.o: %.cpp qve_u.h
 	@$(CXX) -DGEN_STATIC $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
-
-$(QVE_CPP_OBJ): $(QVE_CPP_SRC)
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVE_CPP_OBJ)
 	@echo "CXX  <=  $<"
 
 $(QVE_LOGIC_CPP_OBJ): $(QVE_LOGIC_CPP_SRC)

@@ -39,9 +39,6 @@
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_thread.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QvE\Enclave\qve.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\tee_qv_class.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
