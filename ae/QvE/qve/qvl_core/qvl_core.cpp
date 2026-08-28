@@ -1258,7 +1258,13 @@ static quote3_error_t sgx_qve_generate_report(
 #endif //SERVTD_ATTEST
 #endif //SGX_TRUSTED
 
-#define IS_IN_ENCLAVE_POINTER(p, size) (p && (strnlen(p, size) == size - 1) && sgx_is_within_enclave(p, size))
+// Defense-in-depth. True only for a mandatory string parameter: one that must be
+// present, enclave-resident, and NUL-terminated at exactly size-1.
+// Residency is checked before strnlen() so we never scan an unvalidated pointer.
+// An empty argument (size==0) is rejected -- already implied by the strnlen test
+// (size-1 wraps to UINT32_MAX, which strnlen can't return), but stated to avoid
+// the implementation-defined size==0 range check (see ae/qae/qae.cpp).
+#define IS_IN_ENCLAVE_POINTER(p, size) ((p) && (size) > 0 && sgx_is_within_enclave(p, size) && (strnlen(p, size) == (size) - 1))
 
 //CRL may DER encoding, so don't use to strnlen to check the length
 bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_collateral) {
