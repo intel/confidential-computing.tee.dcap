@@ -157,6 +157,14 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     // QvlToken returns the token in enclave memory; this wrapper owns copying it
     // out to the host and freeing the enclave copy.
     uint8_t *tmp_result_token = NULL;
+
+    // Checked here, not left to QvlToken: this wrapper dereferences both
+    // out-params below whatever QvlToken returns.
+    if (p_verification_result_token_buffer_size == NULL ||
+        p_verification_result_token == NULL) {
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
     quote3_error_t dcap_ret = tee_qvl_verify_quote_qvt(p_quote, quote_size, current_time,
         p_quote_collateral, p_qve_report_info, p_user_data, user_data_size,
         p_verification_result_token_buffer_size, &tmp_result_token);
