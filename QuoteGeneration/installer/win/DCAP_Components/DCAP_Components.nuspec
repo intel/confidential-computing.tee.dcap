@@ -10,6 +10,8 @@
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>DCAP Components</description>
     <copyright>Copyright (C) 2026 Intel Corporation</copyright>
+    <license type="file">License.txt</license>
+    <readme>README.md</readme>
     <dependencies>
       <dependency id="SgxHeaders" version="2.28.100.1" />
     </dependencies>
@@ -17,6 +19,7 @@
   <files>
     <file src="DCAP_Components.targets" target="build" />
     <file src="License.txt" target="" />
+    <file src="README.md" target="" />
     <file src="Header Files\*" target="build\Header Files" />
     <file src="lib\*" target="build\lib" />
     <file src="lib\**\*" target="build\lib" />

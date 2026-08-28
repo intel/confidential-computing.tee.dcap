@@ -8,12 +8,15 @@
     <owners>Intel</owners>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <description>MPA Network Components</description>
+    <license type="file">doc\License.txt</license>
+    <readme>README.md</readme>
     <dependencies>
     </dependencies>
   </metadata>
   <files>
     <file src="MPA_Network_Components.targets" target="build"/>
     <file src="License.txt" target="doc"/>
+    <file src="README.md" target=""/>
     <file src="Header Files\*" target="build\native\include"/>
     <file src="lib\*" target="build\native\bin"/>
     <file src="lib\**\*" target="build\native\bin"/>
