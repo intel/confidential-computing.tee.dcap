@@ -14,8 +14,7 @@ FLAGS := -fpie -g -I./ \
 		-I../../QVL/Src/ThirdParty/rapidjson/include \
 		-I$(DCAP_TOPDIR)/QuoteGeneration/common/inc/internal/ \
 		-I$(DCAP_TOPDIR)/QuoteGeneration/common/inc/internal/linux/ \
-		-I$(PREBUILD_OPENSSL_PATH)/inc \
-		-I../common
+		-I$(PREBUILD_OPENSSL_PATH)/inc
 
 ifdef DEBUG
 FLAGS +=  -DSE_DEBUG_LEVEL=SE_TRACE_DEBUG
@@ -26,10 +25,9 @@ endif
 CFLAGS += $(FLAGS)
 CXXFLAGS += $(FLAGS)
 Cpp_Files := $(wildcard *.cpp)
-Cpp_Common_Obj_Files := file_util.o format_util.o
 C_Obj_Files := se_trace.o
 
-Obj_Files := $(Cpp_Files:.cpp=.o) $(C_Obj_Files) $(Cpp_Common_Obj_Files)
+Obj_Files := $(Cpp_Files:.cpp=.o) $(C_Obj_Files)
 LDFLAGS += $(COMMON_LDFLAGS) -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -pie -lcrypto -lpthread -ldl
 
 
@@ -48,9 +46,6 @@ $(TARGET_NAME): $(Obj_Files)
 
 $(C_Obj_Files): %.o:$(DCAP_TOPDIR)/QuoteGeneration/common/src/%.c
 	$(CC) $(CFLAGS) -c $< -o $@
-
-$(Cpp_Common_Obj_Files): %.o:../common/%.cpp
-	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 gen_key:
 	@openssl ecparam -name secp384r1 -genkey -noout -out ec_private.pem

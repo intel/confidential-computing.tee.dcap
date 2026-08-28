@@ -1,14 +1,13 @@
 # Copyright(c) 2026 Intel Corporation
 # SPDX-License-Identifier: BSD-3-Clause
 #
-# appraisal/common/ carries no build files, so its tests are built by qal - the
-# component that compiles format_util.cpp and file_util.cpp.
+# Unit tests for the tee_appraisal_tool helper sources (file_util, format_util).
 
-ROOT_PATH := ../../../../..
+ROOT_PATH := ../../../..
 include $(ROOT_PATH)/QuoteVerification/buildenv.mk
 
-SRC_PATH  := $(ROOT_PATH)/QuoteVerification/appraisal/common
-TEST_PATH := $(SRC_PATH)/test
+SRC_PATH  := ..
+TEST_PATH := .
 
 # ec_key.cpp is intentionally omitted: it pulls in jwt-cpp + rapidjson + the
 # full OpenSSL EVP API; add it (and a few -I/-l flags below) when extending

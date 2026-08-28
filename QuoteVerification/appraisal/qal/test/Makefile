@@ -5,7 +5,6 @@ ROOT_PATH := ../../../..
 include $(ROOT_PATH)/QuoteVerification/buildenv.mk
 
 SRC_PATH        := ..
-APPRAISAL_COMMON := $(SRC_PATH)/../common
 DCAP_QV_INC     := $(ROOT_PATH)/QuoteVerification/dcap_quoteverify/inc
 COMMON_INT_INC  := $(ROOT_PATH)/QuoteGeneration/common/inc/internal
 COMMON_INT_LX   := $(COMMON_INT_INC)/linux
@@ -18,7 +17,7 @@ COMMON_INCLUDE := -I$(COMMON_INT_INC) -I$(COMMON_INT_LX)
 
 QAL_DIR := $(DCAP_QV_DIR)/QAL
 # All four QAL layer -I are used: appraisal.cpp (under test) and the mocks include a header from each layer.
-INCLUDE := -I$(SRC_PATH) -I$(APPRAISAL_COMMON) -I$(DCAP_QV_INC) \
+INCLUDE := -I$(SRC_PATH) -I$(DCAP_QV_INC) \
            -I$(QAL_DIR)/qal_core -I$(QAL_DIR)/qal_token \
            -I$(QAL_DIR)/common -I$(QAL_DIR)/include \
            -I./mock/wasm_stub -I$(COMMON_INT_INC) -I$(COMMON_INT_LX) \

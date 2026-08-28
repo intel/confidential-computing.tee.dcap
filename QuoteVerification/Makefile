@@ -50,6 +50,7 @@ clean:
 	+$(MAKE) -C dcap_quoteverify/linux clean
 	+$(MAKE) -C $(QVE_DIR) clean
 	+$(MAKE) -C appraisal/tee_appraisal_tool clean
+	+$(MAKE) -C appraisal/tee_appraisal_tool/test clean
 
 # Unit tests are owned by the component that compiles the sources under test;
 # this only fans out to them. Recipe lines run one at a time, which keeps the
@@ -60,11 +61,13 @@ unittests:
 	+$(MAKE) -C $(QVE_DIR)              unittests
 	+$(MAKE) -C dcap_quoteverify/linux  unittests
 	+$(MAKE) -C appraisal/qal           unittests
+	+$(MAKE) -C appraisal/tee_appraisal_tool/test all
 
 test:
 	+$(MAKE) -C $(QVE_DIR)              test
 	+$(MAKE) -C dcap_quoteverify/linux  test
 	+$(MAKE) -C appraisal/qal           test
+	+$(MAKE) -C appraisal/tee_appraisal_tool/test test
 
 rebuild:
 	+$(MAKE) -f $(CUR_MKFILE) clean

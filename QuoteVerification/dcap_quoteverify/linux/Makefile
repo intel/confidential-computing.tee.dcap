@@ -31,7 +31,6 @@ QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
                    -I$(PREBUILD_OPENSSL_PATH)/inc \
                    $(QVL_LIB_INC) \
                    -I$(DCAP_QPL_DIR)/inc \
-                   -I$(DCAP_QV_DIR)/appraisal/common \
                    -I$(QAL_DIR)/common
 
 QPL_BASE64_CPP_DEP	:= $(DCAP_QPL_DIR)/sgx_base64.d
