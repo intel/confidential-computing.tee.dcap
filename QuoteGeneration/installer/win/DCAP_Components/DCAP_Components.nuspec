@@ -13,7 +13,7 @@
     <license type="file">License.txt</license>
     <readme>README.md</readme>
     <dependencies>
-      <dependency id="SgxHeaders" version="2.28.100.1" />
+      <dependency id="SgxHeaders" version="SGX_MIN_VER_STRING" />
     </dependencies>
   </metadata>
   <files>

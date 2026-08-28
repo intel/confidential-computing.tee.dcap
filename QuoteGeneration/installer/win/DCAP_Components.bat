@@ -14,6 +14,9 @@ set RELEASEFILEFOLDER="..\..\..\x64\Release\"
 set DCAP_VERSION=
 for /f "tokens=3" %%A in ('findstr /C:"#define STRFILEVER" "%~dp0..\..\common\inc\internal\se_version.h"') do set DCAP_VERSION=%%~A
 if "%DCAP_VERSION%"=="" (echo ERROR: Failed to read STRFILEVER from se_version.h & exit /b 1)
+set SGX_MIN_VER=
+for /f "tokens=3" %%A in ('findstr /C:"#define MIN_SGX_SDK_DEFINITIONS_VERSION" "%~dp0..\..\common\inc\internal\se_version.h"') do set SGX_MIN_VER=%%~A
+if "%SGX_MIN_VER%"=="" (echo ERROR: Failed to read MIN_SGX_SDK_DEFINITIONS_VERSION from se_version.h & exit /b 1)
 set PACKAGETNAME=DCAP_Components.%DCAP_VERSION%
 set pwd=%~dp0DCAP_Components
 
@@ -39,6 +42,25 @@ copy /y "%RELEASEFILEFOLDER%\dcap_quoteprov.lib" "%pwd%\lib\native\Libraries\dca
 
 if exist %PACKAGETNAME%.nupkg del /Q %PACKAGETNAME%.nupkg
 
-"nuget.exe" pack "%~dp0DCAP_Components\DCAP_Components.nuspec" -Version %DCAP_VERSION%
+setlocal enableextensions disabledelayedexpansion
+
+set "NUSPECFILE=%~dp0DCAP_Components\DCAP_Components.nuspec"
+set "NUSPECFILE_TMP=%~dp0DCAP_Components\DCAP_Components_tmp.nuspec"
+
+REM ensure no stale temp file exists from a previous failed run
+if exist "%NUSPECFILE_TMP%" del /Q "%NUSPECFILE_TMP%"
+
+REM replace the SGX_MIN_VER_STRING placeholder in nuspec, writing to a temp file
+powershell -NoProfile -Command "$c = Get-Content -LiteralPath $env:NUSPECFILE -Raw; if ($c -notlike '*SGX_MIN_VER_STRING*') { Write-Error 'SGX_MIN_VER_STRING placeholder not found in nuspec'; exit 1 }; $c = $c.Replace('SGX_MIN_VER_STRING', $env:SGX_MIN_VER); [System.IO.File]::WriteAllText($env:NUSPECFILE_TMP, $c, (New-Object System.Text.UTF8Encoding($true)))"
+if errorlevel 1 (echo ERROR: Failed to substitute SGX_MIN_VER_STRING in "%NUSPECFILE%" & popd & exit /b 1)
+
+REM build the package from the substituted temp file
+"nuget.exe" pack "%NUSPECFILE_TMP%" -Version %DCAP_VERSION%
+set NUGET_EXIT=%ERRORLEVEL%
+
+REM remove the temp file
+del /Q "%NUSPECFILE_TMP%"
 
 popd
+
+exit /b %NUGET_EXIT%
