@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -34,12 +34,16 @@
 #include <string>
 #include <assert.h>
 #include <fstream>
+#include <ctime>
 #ifndef QVL_ONLY
 #include <sgx_uae_launch.h>
 #include "sgx_urts.h"
 #include "Enclave_u.h"
 #else
 #include <cstring>
+#ifdef _MSC_VER
+#include <windows.h>
+#endif
 #endif
 #include <sgx_ql_quote.h>
 #include "sgx_dcap_quoteverify.h"
@@ -85,6 +89,20 @@ typedef union _supp_ver_t
         uint16_t minor_version;
     };
 } supp_ver_t;
+
+// Thread-safe replacement for asctime(gmtime(...)); returned string has no trailing newline
+string format_time_utc(time_t t)
+{
+    struct tm tm_buf;
+#ifdef _MSC_VER
+    gmtime_s(&tm_buf, &t);
+#else
+    gmtime_r(&t, &tm_buf);
+#endif
+    char buf[32];
+    strftime(buf, sizeof(buf), "%a %b %d %H:%M:%S %Y", &tm_buf);
+    return string(buf);
+}
 
 vector<uint8_t> readBinaryContent(const string &filePath)
 {
@@ -342,6 +360,17 @@ int ecdsa_quote_verification(vector<uint8_t> quote, bool use_qve)
             {
                 log("Info: Advisory ID: %s", p->sa_list);
             }
+
+            if (p->major_version == 3 && p->minor_version >= 5)
+            {
+                log("Info: Supplemental data tcb_status_current: %x", p->tcb_status_current);
+                log("Info: Supplemental data tcb_date_current: %lld, %s", (long long)p->tcb_date_current, format_time_utc(p->tcb_date_current).c_str());
+                log("Info: Strlen sa_list_current: %d", (uint32_t)strlen(p->sa_list_current));
+                if (strlen(p->sa_list_current) > 0)
+                {
+                    log("Info: Supplemental data sa_list_current: %s", p->sa_list_current);
+                }
+            }
         }
     }
     // Untrusted quote verification
@@ -468,6 +497,17 @@ int ecdsa_quote_verification(vector<uint8_t> quote, bool use_qve)
             if (p->version > 3 && strlen(p->sa_list) > 0)
             {
                 log("Info: Advisory ID: %s", p->sa_list);
+            }
+
+            if (p->major_version == 3 && p->minor_version >= 5)
+            {
+                log("Info: Supplemental data tcb_status_current: %x", p->tcb_status_current);
+                log("Info: Supplemental data tcb_date_current: %lld, %s", (long long)p->tcb_date_current, format_time_utc(p->tcb_date_current).c_str());
+                log("Info: Strlen sa_list_current: %d", (uint32_t)strlen(p->sa_list_current));
+                if (strlen(p->sa_list_current) > 0)
+                {
+                    log("Info: Supplemental data sa_list_current: %s", p->sa_list_current);
+                }
             }
         }
     }
