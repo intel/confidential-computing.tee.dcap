@@ -84,6 +84,8 @@ quote3_error_t sgx_qvl_verify_quote(
     uint8_t *p_supplemental_data,
     const uint8_t *root_pub_key,
     uint32_t root_pub_key_size,
+    const uint8_t *p_fmspc,
+    uint32_t fmspc_size,
     uint8_t *p_td_report_body,
     uint32_t *p_td_report_body_size);
 #else

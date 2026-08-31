@@ -67,6 +67,9 @@ extern "C" {
  *        must be 0.
  * @param root_pub_key[IN] - Root public key to verify the quote against.
  * @param root_pub_key_size[IN] - Size of root_pub_key in bytes.
+ * @param p_fmspc[IN] - FMSPc extracted from the quote by the caller, which
+ *        already needs it to fetch collateral.
+ * @param fmspc_size[IN] - Size of p_fmspc in bytes; must be FMSPC_SIZE.
  * @param p_td_report_body[OUT] - Receives the TD report body.
  * @param p_td_report_body_size[IN/OUT] - Size of the buffer on input, bytes
  *        written on output.
@@ -92,6 +95,8 @@ quote3_error_t sgx_qvl_verify_quote(
     uint8_t *p_supplemental_data,
     const uint8_t *root_pub_key,
     uint32_t root_pub_key_size,
+    const uint8_t *p_fmspc,
+    uint32_t fmspc_size,
     uint8_t *p_td_report_body,
     uint32_t *p_td_report_body_size);
 

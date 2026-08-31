@@ -638,7 +638,7 @@ json::IdentityTcbLevel getMatchingQETcbLevel(const json::EnclaveIdentity &enclav
  */
 static quote3_error_t servtd_set_quote_supplemental_data(
     const Quote &quote, const x509::PckCertificate &pckCert,
-    const json::TcbInfo *tcb_info_obj, uint8_t *p_fmspc, size_t p_fmspc_size,
+    const json::TcbInfo *tcb_info_obj, const uint8_t *p_fmspc, size_t p_fmspc_size,
     const json::IdentityTcbLevel &qe_tcb_info, const json::EnclaveIdentity &enclaveIdentity, uint8_t *p_servtd_supplemental_data,
     uint32_t *p_servtd_supplemental_data_size) {
 
@@ -1316,6 +1316,8 @@ quote3_error_t sgx_qvl_verify_quote(
 #ifdef SERVTD_ATTEST
     ,const uint8_t* root_pub_key,
     uint32_t root_pub_key_size,
+    const uint8_t *p_fmspc,
+    uint32_t fmspc_size,
     uint8_t *p_td_report_body,
 	uint32_t *p_td_report_body_size) {
 #else
@@ -1363,24 +1365,9 @@ quote3_error_t sgx_qvl_verify_quote(
    if (p_td_report_body == NULL || root_pub_key == NULL || p_td_report_body_size == NULL || (*p_td_report_body_size) < sizeof(servtd_tdx_quote_suppl_data) || root_pub_key_size <= 0)  {
            return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    unsigned char fmspc_from_quote[FMSPC_SIZE] = { 0 };
-    unsigned char ca_from_quote[CA_SIZE] = { 0 };
-    bool collateral_flag = false;
-
-    if (SGX_QL_SUCCESS != qvl_get_fmspc_ca_from_quote(p_quote, quote_size, fmspc_from_quote, FMSPC_SIZE, ca_from_quote, CA_SIZE)) {
+    if (p_fmspc == NULL || fmspc_size != FMSPC_SIZE) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-
-    if(p_quote_collateral == NULL) {
-        tdx_verify_error_t coll_ret = tdx_att_get_collateral((const uint8_t *) fmspc_from_quote, FMSPC_SIZE, (const char *)ca_from_quote, (tdx_ql_qve_collateral_t**)&p_quote_collateral);
-        if(coll_ret != TDX_VERIFY_SUCCESS)
-        {
-            return SGX_QL_UNABLE_TO_GET_COLLATERAL;
-        }
-
-        collateral_flag = true;
-    }
-
 #endif
 
     //validate parameters
@@ -1395,12 +1382,6 @@ quote3_error_t sgx_qvl_verify_quote(
         (p_qve_report_info != NULL && !sgx_is_within_enclave(p_qve_report_info, sizeof(*p_qve_report_info))) ||
         (p_supplemental_data == NULL && supplemental_data_size != 0)) {
 
-#ifdef SERVTD_ATTEST
-        if(p_quote_collateral != NULL && collateral_flag) {
-			tdx_att_free_collateral((tdx_ql_qve_collateral_t*)p_quote_collateral);
-			p_quote_collateral = NULL;
-	    }
-#endif
         //one or more invalid parameters
         //
         return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -1412,12 +1393,6 @@ quote3_error_t sgx_qvl_verify_quote(
          p_quote_collateral->version != QVE_COLLATERAL_VERSION3 &&
          p_quote_collateral->version != QVE_COLLATERAL_VERSOIN31 &&
          p_quote_collateral->version != QVE_COLLATERAL_VERSION4) {
-#ifdef SERVTD_ATTEST
-        if(p_quote_collateral != NULL && collateral_flag) {
-			tdx_att_free_collateral((tdx_ql_qve_collateral_t*)p_quote_collateral);
-			p_quote_collateral = NULL;
-	    }
-#endif
 
         return SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED;
     }
@@ -1750,7 +1725,7 @@ quote3_error_t sgx_qvl_verify_quote(
                 auto chain_pck_cert = chain.getPckCert();
                 auto p_pckCert = chain_pck_cert.get();
                 ret = servtd_set_quote_supplemental_data(
-                    quote, *p_pckCert, &tcb_info_obj, fmspc_from_quote,
+                    quote, *p_pckCert, &tcb_info_obj, p_fmspc,
                     FMSPC_SIZE, qe_tcb, enclaveIdentity, p_td_report_body,
                     p_td_report_body_size);
 
@@ -1802,11 +1777,6 @@ quote3_error_t sgx_qvl_verify_quote(
             memset_s(&(p_qve_report_info->qe_report), sizeof(p_qve_report_info->qe_report), 0, sizeof(p_qve_report_info->qe_report));
         }
     }
-#else
-	if(p_quote_collateral != NULL && collateral_flag) {
-			tdx_att_free_collateral((tdx_ql_qve_collateral_t*)p_quote_collateral);
-			p_quote_collateral = NULL;
-	}
 #endif // SERVTD_ATTEST
  #endif //SGX_TRUSTED
 

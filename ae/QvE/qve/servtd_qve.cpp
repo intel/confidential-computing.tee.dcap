@@ -58,10 +58,33 @@ quote3_error_t do_verify_quote_integrity(
                 return SGX_QL_ERROR_INVALID_PARAMETER;
         }
 
+    // Extracted once here and handed to QvlCore, which needs the FMSPc for the
+    // supplemental data and would otherwise parse the quote a second time.
+    unsigned char fmspc_from_quote[FMSPC_SIZE] = { 0 };
+    unsigned char ca_from_quote[CA_SIZE] = { 0 };
+    quote3_error_t fmspc_ret = qvl_get_fmspc_ca_from_quote(p_quote, quote_size,
+            fmspc_from_quote, FMSPC_SIZE, ca_from_quote, CA_SIZE);
+    if (fmspc_ret != SGX_QL_SUCCESS) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    // fetched_collateral owns, collateral observes: only the former is freed,
+    // and the caller's pointer is never reassigned.
+    tdx_ql_qve_collateral_t *fetched_collateral = NULL;
+    const tdx_ql_qv_collateral_t *collateral = p_quote_collateral;
+    if (collateral == NULL) {
+        tdx_verify_error_t coll_ret = tdx_att_get_collateral(fmspc_from_quote, FMSPC_SIZE,
+                (const char *)ca_from_quote, &fetched_collateral);
+        if (coll_ret != TDX_VERIFY_SUCCESS) {
+            return SGX_QL_UNABLE_TO_GET_COLLATERAL;
+        }
+        collateral = fetched_collateral;
+    }
+
     quote3_error_t ret = sgx_qvl_verify_quote(
             p_quote,
             quote_size,
-            p_quote_collateral,
+            collateral,
             1, //expiration_check_date, just set to 1 to pass sanity check
             &collateral_expiration_status,
             &quote_verification_result,
@@ -70,7 +93,15 @@ quote3_error_t do_verify_quote_integrity(
             NULL, // supplemental data
             root_pub_key,
             root_pub_key_size,
+            fmspc_from_quote,
+            FMSPC_SIZE,
             p_td_report_body,
             p_td_report_body_size);
+
+    if (fetched_collateral != NULL) {
+        tdx_att_free_collateral(fetched_collateral);
+        fetched_collateral = NULL;
+        collateral = NULL;  // aliased the buffer just freed
+    }
 	return ret;
 }
