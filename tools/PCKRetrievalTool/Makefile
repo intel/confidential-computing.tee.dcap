@@ -86,7 +86,7 @@ App_C_Flags    += $(COVERAGE_CFLAGS)
 App_Cpp_Flags  += $(COVERAGE_CXXFLAGS)
 App_Link_Flags += $(COVERAGE_LDFLAGS)
 ifeq ($(STANDALONE), 1)
-	App_Link_Flags += '-Wl,-rpath,$$ORIGIN'
+	App_Link_Flags += '-Wl,-rpath,$$ORIGIN' -Wl,--disable-new-dtags
 endif
 
 
