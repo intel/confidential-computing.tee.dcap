@@ -92,7 +92,7 @@ AddReg = SGXPSW_LC_Device_AddReg
 
 [SGXPSW_LC_Device_AddReg]
 HKR,,"UpperFilters",%REG_MULTI_SZ%,"WUDFRd"
-HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;BU)"
 
 [SGXPSW_Device_LC_ServerBuild_22000.NT]
 CopyFiles=UMDriver_CopyFiles,FLCDrv_CopyFiles,License_CopyFiles,UMDF_CopyFiles

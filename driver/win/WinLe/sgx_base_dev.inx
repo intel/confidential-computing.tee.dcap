@@ -57,7 +57,7 @@ AddReg = SgxLCDev_AddReg
 
 [SgxLCDev_AddReg]
 HKR,,"UpperFilters", %REG_MULTI_SZ%,"WUDFRd" 
-HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
+HKR,,Security,,"D:P(A;;GA;;;SY)(A;;GA;;;BA)(A;;GRGW;;;BU)"
 
 [SgxLCDev_Install.Services]
 AddService = WUDFRd,0x000009f8,WUDFRD_ServiceInstall
