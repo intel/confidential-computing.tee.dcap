@@ -7,32 +7,11 @@
 /*
  * L2 "QvlCore": the JWT-free quote verification API and its helpers.
  *
- * Owns the canonical sgx_qvl_verify_quote,
+ * Owns the canonical qvl_verify_quote,
  * sgx_qvl_get_quote_supplemental_data_size, sgx_qvl_get_quote_supplemental_data_version
  * and qvl_get_fmspc_ca_from_quote entrypoints. qve.cpp wraps them under the
  * ECALL names declared by qve.edl.
  */
-
-#ifndef SERVTD_ATTEST
-#ifndef SGX_TRUSTED
-#include "sgx_dcap_qv_internal.h"
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#define sgx_is_within_enclave(a,b) (1)
-#else //SGX_TRUSTED
-#include "qve_t.h"
-#include <mbusafecrt.h>
-#include <sgx_tcrypto.h>
-#include <sgx_trts.h>
-#include <sgx_utils.h>
-#endif //SGX_TRUSTED
-#else //SERVTD_ATTEST
-#include "sgx_dcap_qv_internal.h"
-#include <sgx_quote_4.h>
-#include <sgx_quote_5.h>
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#endif //SERVTD_ATTEST
 
 #ifdef SERVTD_ATTEST
 #ifndef SGX_TRUSTED
@@ -40,15 +19,30 @@
 #endif //SGX_TRUSTED
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wredundant-decls"  //FIXME(pre-existing): abort()/sgx_register_exception_handler()/mbsnrtowcs()/wcsnrtombs() decls are redundant and already coming from std headers. If OURS are to prevail, they should be included FIRST (ideally avoid redundant decls in the first place).
-#include "servtd_utils.h"
-#include "servtd_qve_utils.h"
 #include <string>  //Advance-include <string> within warning-silenced region, for the later include (few lines down) to be no-op.
 #pragma GCC diagnostic pop
-#include "tdx_verify.h"
+// Must precede __STDC_WANT_LIB_EXT1__ below: pull <cstring> in now, while that is
+// still unset, so its include guard is set before the canonical include - tlibc
+// then never declares memset_s for the macro below to rewrite into a clash.
+#include <cstring>
+// servtd_tdx_quote_suppl_data and its field-length constants, and via
+// wrapped_sgx_quote_5.h the sgx_report2_body_t used below. The only DCAP
+// header either component still needs, and only under SERVTD_ATTEST.
 #include "servtd_com.h"
 #define EXPORT_API __attribute__ ((visibility("default")))
 #define SGX_TD_VERIFY_ERROR(x)              (0x000000FF&(x))
 #endif //SERVTD_ATTEST
+
+#if defined(SGX_TRUSTED) && !defined(SERVTD_ATTEST)
+// Real SGX enclave: use the tlibc-provided bounds-checked implementations.
+#include <mbusafecrt.h>
+#else
+// Sets the CRT include guard first, so the macros below rewrite call sites only
+// and not the UCRT's own memcpy_s declaration.
+#include <cstring>
+#define memset_s(a,b,c,d) memset(a,c,d)
+#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
+#endif
 
 // Unconditional, but #undef first so the repeat in the carved files cannot warn.
 #undef __STDC_WANT_LIB_EXT1__
@@ -69,8 +63,6 @@
 #include "sgx_qve_def.h"
 #include "qve_logic.h"
 
-#include <openssl/provider.h>
-
 #ifdef SERVTD_ATTEST
 #include "qvl_core_servtd.h"
 #else
@@ -79,42 +71,6 @@
 #include "qvl_utils.h"
 
 
-
-int SGXSSL_init(void)
-{
-    // Given QvE is single-threaded, this function isn't protected by any
-    // synchronization mechanism
-
-    static int error_code = 1;
-    if (error_code <= 0)
-        return error_code;
-
-#ifdef SGXSSL_FIPS
-    static const char fips_provider_name[] = "fips";
-
-    auto entry = sgx_get_ossl_fips_sym("OSSL_provider_init");
-    if (!entry)
-        return error_code = -1;
-
-    if (!OSSL_PROVIDER_add_builtin(NULL, fips_provider_name, (OSSL_provider_init_fn*)entry))
-        return error_code = -2;
-
-    if (!OSSL_PROVIDER_available(NULL, fips_provider_name))
-        return error_code = -3;
-
-    auto prov = OSSL_PROVIDER_load(NULL, fips_provider_name);
-    if (!prov)
-        return error_code = -4;
-
-    if (!OSSL_PROVIDER_self_test(prov))
-        return error_code = -5;
-
-    if (!OPENSSL_init_crypto(OPENSSL_INIT_NO_ATEXIT, NULL))
-        return error_code = -6;
-#endif
-
-    return error_code = 0;
-}
 
 using namespace intel::sgx::dcap;
 using namespace intel::sgx::dcap::parser;
@@ -487,16 +443,10 @@ quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quot
     unsigned char* p_fmsp_from_quote, uint32_t fmsp_from_quote_size,
     unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size) {
 
-    if (SGXSSL_init())
-        return SGX_QL_SERVICE_UNAVAILABLE;
-
     if (p_quote == NULL ||
         quote_size < QUOTE_MIN_SIZE ||
-        !sgx_is_within_enclave(p_quote, quote_size) ||
         p_fmsp_from_quote == NULL || fmsp_from_quote_size < FMSPC_SIZE ||
-        !sgx_is_within_enclave(p_fmsp_from_quote, fmsp_from_quote_size) ||
-        p_ca_from_quote == NULL || ca_from_quote_size < CA_SIZE ||
-        !sgx_is_within_enclave(p_ca_from_quote, ca_from_quote_size))
+        p_ca_from_quote == NULL || ca_from_quote_size < CA_SIZE)
     {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
@@ -1092,6 +1042,26 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
     return ret;
 }
 
+// Contract check: the collateral fields QvlCore parses directly as C strings
+// (tcb_info, qe_identity, and their issuer chains) must be non-NULL and
+// NUL-terminated within their declared size, or json::TcbInfo::parse() /
+// CertificateChain::parse() below can read past the caller's buffer.
+// This is the only place that scan happens -- qve.cpp's is_collateral_deep_copied
+// covers enclave residency and deliberately leaves NUL-termination to here, so
+// the enclave path checks each buffer once rather than twice.
+// root_ca_crl/pck_crl are excluded: they may be DER-encoded, so
+// NUL-termination does not apply to them.
+static bool is_collateral_well_formed(const struct _sgx_ql_qve_collateral_t *p_quote_collateral) {
+    auto nul_terminated = [](const char *p, uint32_t size) {
+        return p != NULL && size > 0 && strnlen(p, size) == size - 1;
+    };
+    return nul_terminated(p_quote_collateral->pck_crl_issuer_chain, p_quote_collateral->pck_crl_issuer_chain_size) &&
+           nul_terminated(p_quote_collateral->tcb_info_issuer_chain, p_quote_collateral->tcb_info_issuer_chain_size) &&
+           nul_terminated(p_quote_collateral->tcb_info, p_quote_collateral->tcb_info_size) &&
+           nul_terminated(p_quote_collateral->qe_identity_issuer_chain, p_quote_collateral->qe_identity_issuer_chain_size) &&
+           nul_terminated(p_quote_collateral->qe_identity, p_quote_collateral->qe_identity_size);
+}
+
 
 #ifndef SERVTD_ATTEST
 /**
@@ -1104,11 +1074,7 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
  **/
 quote3_error_t sgx_qvl_get_quote_supplemental_data_size(
     uint32_t *p_data_size) {
-    if (SGXSSL_init())
-        return SGX_QL_SERVICE_UNAVAILABLE;
-
-    if (p_data_size == NULL ||
-        (sgx_is_within_enclave(p_data_size, sizeof(*p_data_size)) == 0)) {
+    if (p_data_size == NULL) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
     *p_data_size = sizeof(sgx_ql_qv_supplemental_t);
@@ -1126,11 +1092,7 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_size(
  **/
 quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
     uint32_t *p_version) {
-    if (SGXSSL_init())
-        return SGX_QL_SERVICE_UNAVAILABLE;
-
-    if (p_version == NULL ||
-        (sgx_is_within_enclave(p_version, sizeof(*p_version)) == 0)) {
+    if (p_version == NULL) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
     supp_ver_t tmp;
@@ -1143,144 +1105,6 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
 #endif
 
 
-#ifdef SGX_TRUSTED
-#ifndef SERVTD_ATTEST
-/**
- * Generate enclave report with:
- * SHA256([nonce || quote || expiration_check_date || expiration_status || verification_result || supplemental_data] || 32 - 0x00s)
- *
- * @param p_quote[IN] - Pointer to an SGX Quote.
- * @param quote_size[IN] - Size of the buffer pointed to by p_quote (in bytes).
- * @param expiration_check_date[IN] - This is the date that the QvE will use to determine if any of the inputted collateral have expired.
- * @param p_collateral_expiration_status[IN] - Address of the outputted expiration status.
- * @param p_quote_verification_result[IN] - Address of the outputted quote verification result.
- * @param p_qve_report_info[IN/OUT] - QvE will generate a report using the target_info provided in the sgx_ql_qe_report_info_t structure, and store it in qe_report.
- * @param supplemental_data_size[IN] - Size of the buffer pointed to by p_supplemental_data (in bytes).
- * @param p_supplemental_data[IN] - Buffer containing supplemental data.
- *
- * @return Status code of the operation, one of:
- *      - SGX_QL_SUCCESS
- *      - SGX_QL_ERROR_INVALID_PARAMETER
- *      - SGX_QL_UNABLE_TO_GENERATE_REPORT
- **/
-static quote3_error_t sgx_qve_generate_report(
-    const uint8_t *p_quote,
-    uint32_t quote_size,
-    const time_t expiration_check_date,
-    uint32_t *p_collateral_expiration_status,
-    sgx_ql_qv_result_t *p_quote_verification_result,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
-    uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data)
-{
-
-    //validate parameters
-    //
-    if (p_quote == NULL ||
-        quote_size < QUOTE_MIN_SIZE ||
-        p_collateral_expiration_status == NULL ||
-        p_qve_report_info == NULL ||
-        expiration_check_date == 0 ||
-        p_quote_verification_result == NULL ||
-        CHECK_OPT_PARAMS(p_supplemental_data, supplemental_data_size)) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-
-    sgx_status_t sgx_status = SGX_ERROR_UNEXPECTED;
-    quote3_error_t ret = SGX_QL_UNABLE_TO_GENERATE_REPORT;
-    sgx_sha_state_handle_t sha_handle = NULL;
-    sgx_report_data_t report_data = { 0 };
-
-
-    do {
-        //Create QvE report
-        //
-        //report_data = SHA256([nonce || quote || expiration_check_date || expiration_status || verification_result || supplemental_data]) || 32 - 0x00s
-        //
-        sgx_status = sgx_sha256_init(&sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-        //nonce
-        //
-        sgx_status = sgx_sha256_update((p_qve_report_info->nonce.rand), sizeof(p_qve_report_info->nonce.rand), sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-        //quote
-        //
-        sgx_status = sgx_sha256_update(p_quote, quote_size, sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-        //expiration_check_date
-        //
-        sgx_status = sgx_sha256_update((const uint8_t*)&expiration_check_date, sizeof(expiration_check_date), sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-        //p_collateral_expiration_status
-        //
-        sgx_status = sgx_sha256_update((const uint8_t*)p_collateral_expiration_status, sizeof(*p_collateral_expiration_status), sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-
-        //p_quote_verification_result
-        //
-        sgx_status = sgx_sha256_update((uint8_t *)const_cast<sgx_ql_qv_result_t *>(p_quote_verification_result), sizeof(*p_quote_verification_result), sha_handle);
-        SGX_ERR_BREAK(sgx_status);
-
-
-        //p_supplemental_data
-        //
-        if (p_supplemental_data) {
-            sgx_status = sgx_sha256_update(p_supplemental_data, supplemental_data_size, sha_handle);
-            SGX_ERR_BREAK(sgx_status);
-        }
-
-        //get the hashed report_data
-        //
-        sgx_status = sgx_sha256_get_hash(sha_handle, reinterpret_cast<sgx_sha256_hash_t *>(&report_data));
-        SGX_ERR_BREAK(sgx_status);
-
-        //create QVE report with report_data embedded
-        //
-        sgx_status = sgx_create_report(&(p_qve_report_info->app_enclave_target_info), &report_data, &(p_qve_report_info->qe_report));
-        SGX_ERR_BREAK(sgx_status);
-
-        ret = SGX_QL_SUCCESS;
-    } while (0);
-
-    //clear data in report_data (it's a local variable, no need for free).
-    //
-    memset_s(&report_data, sizeof(sgx_report_data_t), 0, sizeof(sgx_report_data_t));
-    if (sha_handle != NULL) {
-        sgx_sha256_close(sha_handle);
-    }
-    return ret;
-}
-#endif //SERVTD_ATTEST
-#endif //SGX_TRUSTED
-
-// Defense-in-depth. True only for a mandatory string parameter: one that must be
-// present, enclave-resident, and NUL-terminated at exactly size-1.
-// Residency is checked before strnlen() so we never scan an unvalidated pointer.
-// An empty argument (size==0) is rejected -- already implied by the strnlen test
-// (size-1 wraps to UINT32_MAX, which strnlen can't return), but stated to avoid
-// the implementation-defined size==0 range check (see ae/qae/qae.cpp).
-#define IS_IN_ENCLAVE_POINTER(p, size) ((p) && (size) > 0 && sgx_is_within_enclave(p, size) && (strnlen(p, size) == (size) - 1))
-
-//CRL may DER encoding, so don't use to strnlen to check the length
-bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_collateral) {
-    if (IS_IN_ENCLAVE_POINTER(p_quote_collateral->pck_crl_issuer_chain, p_quote_collateral->pck_crl_issuer_chain_size) &&
-        IS_IN_ENCLAVE_POINTER(p_quote_collateral->tcb_info_issuer_chain, p_quote_collateral->tcb_info_issuer_chain_size) &&
-        IS_IN_ENCLAVE_POINTER(p_quote_collateral->tcb_info, p_quote_collateral->tcb_info_size) &&
-        IS_IN_ENCLAVE_POINTER(p_quote_collateral->qe_identity_issuer_chain, p_quote_collateral->qe_identity_issuer_chain_size) &&
-        IS_IN_ENCLAVE_POINTER(p_quote_collateral->qe_identity, p_quote_collateral->qe_identity_size) &&
-        sgx_is_within_enclave(p_quote_collateral->root_ca_crl, p_quote_collateral->root_ca_crl_size) &&
-        sgx_is_within_enclave(p_quote_collateral->pck_crl, p_quote_collateral->pck_crl_size)) {
-        return true;
-    }
-    else {
-        return false;
-    }
-}
 /**
  * Perform quote verification.
  *
@@ -1290,7 +1114,6 @@ bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_co
  * @param expiration_check_date[IN] - This is the date that the QvE will use to determine if any of the inputted collateral have expired.
  * @param p_collateral_expiration_status[OUT] - Address of the outputted expiration status.  This input must not be NULL.
  * @param p_quote_verification_result[OUT] - Address of the outputted quote verification result.
- * @param p_qve_report_info[IN/OUT] - This parameter is optional.  If not NULL, the QvE will generate a report with using the target_info provided in the sgx_ql_qe_report_info_t structure.
  * @param supplemental_data_size[IN] - Size of the buffer pointed to by p_supplemental_data (in bytes).
  * @param p_supplemental_data[IN/OUT] - The parameter is optional.  If it is NULL, supplemental_data_size must be 0.
  *
@@ -1303,14 +1126,13 @@ bool is_collateral_deep_copied(const struct _sgx_ql_qve_collateral_t *p_quote_co
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-quote3_error_t sgx_qvl_verify_quote(
+quote3_error_t qvl_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
     const time_t expiration_check_date,
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data
 #ifdef SERVTD_ATTEST
@@ -1324,24 +1146,19 @@ quote3_error_t sgx_qvl_verify_quote(
     ) {
 #endif
 
-    if (SGXSSL_init())
-        return SGX_QL_SERVICE_UNAVAILABLE;
-
     //validate result parameter pointers and set default values
     //in case of any invalid result parameter, set outputs_set = 0 and then return invalid (after setting
     //default values of valid result parameters)
     //
     bool outputs_set = 1;
-    if (p_collateral_expiration_status &&
-        sgx_is_within_enclave(p_collateral_expiration_status, sizeof(*p_collateral_expiration_status))) {
+    if (p_collateral_expiration_status) {
         *p_collateral_expiration_status = 1;
     }
     else {
         outputs_set = 0;
     }
 
-    if (p_quote_verification_result &&
-        sgx_is_within_enclave(p_quote_verification_result, sizeof(*p_quote_verification_result))) {
+    if (p_quote_verification_result) {
         *p_quote_verification_result = SGX_QL_QV_RESULT_UNSPECIFIED;
     }
     else {
@@ -1350,13 +1167,8 @@ quote3_error_t sgx_qvl_verify_quote(
 
     //check if supplemental data required, and validate its size matches sgx_ql_qv_supplemental_t struct. if so, set it to 0 before
     //
-    if (p_supplemental_data) {
-        if (supplemental_data_size == sizeof(sgx_ql_qv_supplemental_t) &&
-            sgx_is_within_enclave(p_supplemental_data, supplemental_data_size)) {
-        }
-        else {
-            outputs_set = 0;
-        }
+    if (p_supplemental_data && supplemental_data_size != sizeof(sgx_ql_qv_supplemental_t)) {
+        outputs_set = 0;
     }
     if (outputs_set == 0) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -1374,16 +1186,16 @@ quote3_error_t sgx_qvl_verify_quote(
     //
     if (p_quote == NULL ||
         quote_size < QUOTE_MIN_SIZE ||
-        !sgx_is_within_enclave(p_quote, quote_size) ||
         p_quote_collateral == NULL ||
-        !sgx_is_within_enclave(p_quote_collateral, sizeof(*p_quote_collateral)) ||
-        !is_collateral_deep_copied(p_quote_collateral) ||
         expiration_check_date <= 0 ||
-        (p_qve_report_info != NULL && !sgx_is_within_enclave(p_qve_report_info, sizeof(*p_qve_report_info))) ||
         (p_supplemental_data == NULL && supplemental_data_size != 0)) {
 
         //one or more invalid parameters
         //
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if (!is_collateral_well_formed(p_quote_collateral)) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 
@@ -1754,30 +1566,6 @@ quote3_error_t sgx_qvl_verify_quote(
         ret = SGX_QL_ERROR_UNEXPECTED;
     }
 
-    //check if report is required
-    //
-#ifndef SERVTD_ATTEST
-    if (p_qve_report_info != NULL && ret == SGX_QL_SUCCESS) {
-
-        quote3_error_t generate_report_ret = SGX_QL_ERROR_INVALID_PARAMETER;
-
-        //generate a report with the verification result and input collaterals
-        //
-        generate_report_ret = sgx_qve_generate_report(
-            p_quote,
-            quote_size,
-            expiration_check_date,
-            p_collateral_expiration_status,
-            p_quote_verification_result,
-            p_qve_report_info,
-            supplemental_data_size,
-            p_supplemental_data);
-        if (generate_report_ret != SGX_QL_SUCCESS) {
-            ret = generate_report_ret;
-            memset_s(&(p_qve_report_info->qe_report), sizeof(p_qve_report_info->qe_report), 0, sizeof(p_qve_report_info->qe_report));
-        }
-    }
-#endif // SERVTD_ATTEST
  #endif //SGX_TRUSTED
 
     //clear and free allocated memory

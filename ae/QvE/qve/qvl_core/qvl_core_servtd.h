@@ -20,7 +20,7 @@
  * #ifdefs.
  *
  * Differences from qvl_core.h:
- *   - sgx_qvl_verify_quote takes four extra trailing parameters: the caller
+ *   - qvl_verify_quote takes four extra trailing parameters: the caller
  *     supplies the root public key, and the TD report body is returned.
  *   - the supplemental data getters are not built in this flavour, so they are
  *     not declared here.
@@ -48,7 +48,7 @@ extern "C" {
 /**
  * Perform quote verification, Service TD flavour.
  *
- * As qvl_core.h's sgx_qvl_verify_quote, except that the root public key is
+ * As qvl_core.h's qvl_verify_quote, except that the root public key is
  * supplied by the caller rather than built in, and the TD report body is
  * returned to the caller.
  *
@@ -59,8 +59,6 @@ extern "C" {
  *        supplied collateral has expired.
  * @param p_collateral_expiration_status[OUT] - Outputted expiration status. Must not be NULL.
  * @param p_quote_verification_result[OUT] - Outputted quote verification result.
- * @param p_qve_report_info[IN/OUT] - Optional. If not NULL, a report is generated
- *        using the target_info provided in the sgx_ql_qe_report_info_t structure.
  * @param supplemental_data_size[IN] - Size of the buffer pointed to by
  *        p_supplemental_data (in bytes).
  * @param p_supplemental_data[IN/OUT] - Optional. If NULL, supplemental_data_size
@@ -83,14 +81,13 @@ extern "C" {
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  */
-quote3_error_t sgx_qvl_verify_quote(
+quote3_error_t qvl_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
     const time_t expiration_check_date,
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data,
     const uint8_t *root_pub_key,

@@ -54,7 +54,12 @@ quote3_error_t do_verify_quote_integrity(
         sgx_ql_qv_result_t quote_verification_result;
 
   // 3 report types supported, minimum size is TD_REPORT10_BYTE_LEN. The input size should be larger than the minimum size
-        if (p_td_report_body == NULL || root_pub_key == NULL || p_td_report_body_size == NULL || (*p_td_report_body_size) < TD_REPORT10_BYTE_LEN || root_pub_key_size <= 0)  {
+        // p_quote is mandatory here too, for symmetry with qve.cpp's glue --
+        // qvl_get_fmspc_ca_from_quote/qvl_verify_quote below would catch a NULL
+        // one anyway (their own contract check), but failing fast here matches
+        // the non-servtd glue instead of relying on that.
+        if (p_quote == NULL ||
+            p_td_report_body == NULL || root_pub_key == NULL || p_td_report_body_size == NULL || (*p_td_report_body_size) < TD_REPORT10_BYTE_LEN || root_pub_key_size <= 0)  {
                 return SGX_QL_ERROR_INVALID_PARAMETER;
         }
 
@@ -81,14 +86,13 @@ quote3_error_t do_verify_quote_integrity(
         collateral = fetched_collateral;
     }
 
-    quote3_error_t ret = sgx_qvl_verify_quote(
+    quote3_error_t ret = qvl_verify_quote(
             p_quote,
             quote_size,
             collateral,
             1, //expiration_check_date, just set to 1 to pass sanity check
             &collateral_expiration_status,
             &quote_verification_result,
-            NULL, // qve report
             0,    // supplemental data size
             NULL, // supplemental data
             root_pub_key,

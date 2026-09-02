@@ -34,30 +34,28 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_version(uint32_t *p_version)
     return SGX_QL_SUCCESS;
 }
 
-quote3_error_t sgx_qvl_verify_quote(
+quote3_error_t qvl_verify_quote(
     const uint8_t *a, uint32_t b,
     const struct _sgx_ql_qve_collateral_t *c,
     const time_t d,
     uint32_t *e, sgx_ql_qv_result_t *f,
-    sgx_ql_qe_report_info_t *g,
     uint32_t h, uint8_t *i)
 {
     if (g_qvl_mock) {
-        return g_qvl_mock->sgx_qvl_verify_quote(a, b, c, d, e, f, g, h, i);
+        return g_qvl_mock->qvl_verify_quote(a, b, c, d, e, f, h, i);
     }
     return SGX_QL_SUCCESS;
 }
 
-quote3_error_t tee_qvl_verify_quote_qvt(
+quote3_error_t qvl_verify_quote_qvt(
     const uint8_t *a, uint32_t b,
     time_t c,
     const struct _sgx_ql_qve_collateral_t *d,
-    sgx_ql_qe_report_info_t *e,
     const uint8_t *f, uint32_t g,
     uint32_t *h, uint8_t **i)
 {
     if (g_qvl_mock) {
-        return g_qvl_mock->tee_qvl_verify_quote_qvt(a, b, c, d, e, f, g, h, i);
+        return g_qvl_mock->qvl_verify_quote_qvt(a, b, c, d, f, g, h, i);
     }
     return SGX_QL_SUCCESS;
 }

@@ -8,47 +8,25 @@
  * L3 "QvlToken": the JWT / QVT result-token pathway, layered on the L2
  * supplemental data. Linux only - the whole body is #ifndef _MSC_VER.
  *
- * Owns the canonical tee_qvl_verify_quote_qvt entrypoint. qve.cpp wraps it
+ * Owns the canonical qvl_verify_quote_qvt entrypoint. qve.cpp wraps it
  * under the tee_qve_verify_quote_qvt ECALL name declared by qve.edl, and owns
  * copying the token out of the enclave.
  */
 
-#ifndef SERVTD_ATTEST
-#ifndef SGX_TRUSTED
-#include "sgx_dcap_qv_internal.h"
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#define sgx_is_within_enclave(a,b) (1)
-#else //SGX_TRUSTED
-#include "qve_t.h"
-#include <mbusafecrt.h>
-#include <sgx_tcrypto.h>
-#include <sgx_trts.h>
-#include <sgx_utils.h>
-#endif //SGX_TRUSTED
-#else //SERVTD_ATTEST
-#include "sgx_dcap_qv_internal.h"
-#include <sgx_quote_4.h>
-#include <sgx_quote_5.h>
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#endif //SERVTD_ATTEST
-
+// Not part of the Service TD build (no JWT/QVT concept there) -- fail loudly
+// if that ever changes instead of silently compiling the wrong thing.
 #ifdef SERVTD_ATTEST
-#ifndef SGX_TRUSTED
-#define SGX_TRUSTED
-#endif //SGX_TRUSTED
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wredundant-decls"  //FIXME(pre-existing): abort()/sgx_register_exception_handler()/mbsnrtowcs()/wcsnrtombs() decls are redundant and already coming from std headers. If OURS are to prevail, they should be included FIRST (ideally avoid redundant decls in the first place).
-#include "servtd_utils.h"
-#include "servtd_qve_utils.h"
-#include <string>  //Advance-include <string> within warning-silenced region, for the later include (few lines down) to be no-op.
-#pragma GCC diagnostic pop
-#include "tdx_verify.h"
-#include "servtd_com.h"
-#define EXPORT_API __attribute__ ((visibility("default")))
-#define SGX_TD_VERIFY_ERROR(x)              (0x000000FF&(x))
-#endif //SERVTD_ATTEST
+#error "qvl_token.cpp must not be compiled with SERVTD_ATTEST defined."
+#endif
+
+#ifdef SGX_TRUSTED
+// Real SGX enclave: use the tlibc-provided bounds-checked implementations.
+#include <mbusafecrt.h>
+#else
+// Untrusted build maps the *_s helpers onto plain mem*.
+#define memset_s(a,b,c,d) memset(a,c,d)
+#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
+#endif
 
 // Unconditional, but #undef first so the repeat in the carved files cannot warn.
 #undef __STDC_WANT_LIB_EXT1__
@@ -69,20 +47,13 @@
 #include "sgx_qve_def.h"
 #include "qve_logic.h"
 
-#include <openssl/provider.h>
-
-#ifdef SERVTD_ATTEST
-#include "qvl_core_servtd.h"
-#else
 #include "qvl_core.h"
-#endif
 #include "qvl_token.h"
 #include "qvl_utils.h"
 
 
 
 #ifndef _MSC_VER
-#ifndef SERVTD_ATTEST
 #include "jwt-cpp/jwt.h"
 #include "rapidjson/stringbuffer.h"
 #include "rapidjson/writer.h"
@@ -1175,40 +1146,33 @@ static quote3_error_t user_report_verify_internal(
     return TEE_SUCCESS;
 }
 
-quote3_error_t  tee_qvl_verify_quote_qvt(
+quote3_error_t  qvl_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
     time_t current_time,
     const sgx_ql_qve_collateral_t *p_quote_collateral,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *p_verification_result_token_buffer_size,
     uint8_t **p_verification_result_token
 )
 {
-    if (SGXSSL_init())
-        return SGX_QL_SERVICE_UNAVAILABLE;
-
+    // Contract checks only. Whether these pointers really are enclave memory is
+    // asked by the enclave glue, which is the only layer for which the question
+    // means anything.
     if( p_quote == NULL ||
         quote_size < QUOTE_MIN_SIZE ||
-        !sgx_is_within_enclave(p_quote, quote_size) ||
         p_quote_collateral == NULL ||
-        !sgx_is_within_enclave(p_quote_collateral, sizeof(*p_quote_collateral)) ||
-        !is_collateral_deep_copied(p_quote_collateral) ||
         current_time <= 0 ||
-        (p_qve_report_info != NULL && !sgx_is_within_enclave(p_qve_report_info, sizeof(*p_qve_report_info))) ||
         p_verification_result_token_buffer_size == NULL ||
-        !sgx_is_within_enclave(p_verification_result_token_buffer_size, sizeof(*p_verification_result_token_buffer_size)) ||
-        p_verification_result_token == NULL ||
-        !sgx_is_within_enclave(p_verification_result_token, sizeof(*p_verification_result_token)))
+        p_verification_result_token == NULL)
     {
         return TEE_ERROR_INVALID_PARAMETER;
     }
 
     quote3_error_t dcap_ret = TEE_ERROR_UNEXPECTED;
     if(p_user_data){
-        if (user_data_size == 0 || !sgx_is_within_enclave(p_user_data, user_data_size))
+        if (user_data_size == 0)
         {
             return TEE_ERROR_INVALID_PARAMETER;
         }
@@ -1262,14 +1226,13 @@ quote3_error_t  tee_qvl_verify_quote_qvt(
             return SGX_QL_ERROR_INVALID_PARAMETER;
         }
     }
-    dcap_ret =  sgx_qvl_verify_quote(
+    dcap_ret =  qvl_verify_quote(
     p_quote,
     quote_size,
     p_quote_collateral,
     current_time,
     &collateral_expiration_status,
     &quote_verification_result,
-    p_qve_report_info,
     supp_data.data_size,
     supp_data.p_data
     );
@@ -1405,5 +1368,4 @@ quote3_error_t  tee_qvl_verify_quote_qvt(
     return dcap_ret;
 }
 
-#endif
 #endif

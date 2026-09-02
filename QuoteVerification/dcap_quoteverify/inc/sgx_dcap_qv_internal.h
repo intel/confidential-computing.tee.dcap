@@ -72,14 +72,13 @@ extern sgx_enclave_id_t g_qve_eid;
 // body, so there the same entrypoint takes four extra parameters. The two forms
 // are mutually exclusive compile-time configurations, not overloads.
 #ifdef SERVTD_ATTEST
-quote3_error_t sgx_qvl_verify_quote(
+quote3_error_t qvl_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
     const time_t expiration_check_date,
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data,
     const uint8_t *root_pub_key,
@@ -89,24 +88,22 @@ quote3_error_t sgx_qvl_verify_quote(
     uint8_t *p_td_report_body,
     uint32_t *p_td_report_body_size);
 #else
-quote3_error_t sgx_qvl_verify_quote(
+quote3_error_t qvl_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
     const time_t expiration_check_date,
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data);
 #endif //SERVTD_ATTEST
 
-quote3_error_t  tee_qvl_verify_quote_qvt(
+quote3_error_t  qvl_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
     time_t current_time,
     const sgx_ql_qve_collateral_t *p_quote_collateral,
-    sgx_ql_qe_report_info_t *p_qve_report_info,
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *verification_result_token_buffer_size,

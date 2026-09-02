@@ -120,14 +120,17 @@ quote3_error_t sgx_qv::tee_verify_evidence(
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data) {
 
-    return sgx_qvl_verify_quote(
+    // No QvE report on the untrusted path; the parameter exists for the enclave
+    // override of this virtual.
+    (void)p_qve_report_info;
+
+    return qvl_verify_quote(
         p_quote,
         quote_size,
         p_quote_collateral,
         expiration_check_date,
         p_collateral_expiration_status,
         p_quote_verification_result,
-        p_qve_report_info,
         supplemental_data_size,
         p_supplemental_data);
 }
@@ -144,12 +147,15 @@ quote3_error_t sgx_qv::tee_get_verify_token(
     uint32_t *verification_result_token_buffer_size,
     uint8_t **p_verification_result_token) {
 
-    return tee_qvl_verify_quote_qvt(
+    // No QvE report on the untrusted path; the parameter exists for the enclave
+    // override of this virtual.
+    (void)p_qve_report_info;
+
+    return qvl_verify_quote_qvt(
         p_quote,
         quote_size,
         current_time,
         p_quote_collateral,
-        p_qve_report_info,
         p_user_data,
         user_data_size,
         verification_result_token_buffer_size,
