@@ -58,6 +58,13 @@ bool PerformBase::perform(const uint8_t *request, const uint32_t &requestSize, u
 
     do
     {
+        // reponseSize is an in/out parameter: on entry it is the response
+        // buffer capacity, on return the number of bytes received. The sender
+        // overwrites it (to 0 on a transient curl/HTTP failure), so re-arm it
+        // to the full capacity each iteration; otherwise a retry would advertise
+        // a zero-size buffer and be rejected as MP_INVALID_PARAMETER, silently
+        // disabling the retry loop.
+        reponseSize = MAX_RESPONSE_SIZE;
         res = sendBinaryRequst(request, requestSize, response, reponseSize, statusCode, errorCode);
         if (MP_SUCCESS != res) {
             agent_log_message(MP_REG_LOG_LEVEL_ERROR, "Failed to send request to server, error: %d\n", res);
