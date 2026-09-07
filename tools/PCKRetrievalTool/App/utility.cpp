@@ -438,7 +438,7 @@ uefi_status_t set_registration_status()
     }
 
     MpResult mpResult = MP_SUCCESS;
-    MpRegistrationStatus status;
+    MpRegistrationStatus status{};
     mpResult = p_mp_uefi_init(EFIVARS_FILE_SYSTEM_IN_OS, MP_REG_LOG_LEVEL_NONE);
     if (mpResult != MP_SUCCESS) {
         printf("Error: couldn't init uefi shared library.\n");

@@ -115,7 +115,7 @@ void RegistrationService::registerPlatformIfNeeded() {
         }
     }
 
-    MpRegistrationStatus status;
+    MpRegistrationStatus status{};
     res = m_uefi->getRegistrationStatus(status);
     if (MP_SUCCESS != res) {
         agent_log_message(MP_REG_LOG_LEVEL_ERROR, "Registration Flow - getRegistrationStatus failed, error: %d\n", res);
