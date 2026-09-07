@@ -106,7 +106,7 @@
       <CETCompat>true</CETCompat>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -132,7 +132,7 @@
       <CETCompat>true</CETCompat>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -161,7 +161,7 @@
       <CETCompat>true</CETCompat>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -190,7 +190,7 @@
       <CETCompat>true</CETCompat>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

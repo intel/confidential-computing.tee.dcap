@@ -112,8 +112,8 @@
       <AdditionalLibraryDirectories>$(OutDir);$(SGXSDKInstallPath)bin\$(Platform)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>"C:\Program Files (x86)\Windows Kits\10\bin\$(PlatformTarget)\apivalidator.exe"  -driverpackagepath:"$(TargetPath)" -SupportedApiXmlFiles:"C:\Program Files (x86)\Windows Kits\10\build\universalDDIs\$(PlatformTarget)\UniversalDDIs.xml" -ModuleWhiteListXmlFiles:"C:\Program Files (x86)\Windows Kits\10\build\universalDDIs\$(PlatformTarget)\ModuleWhiteList.xml" &gt;"$(OutDir)api_validator_log.txt"  2&gt;&amp;1</Command>
@@ -141,8 +141,8 @@
       <AdditionalLibraryDirectories>$(OutDir);$(SGXSDKInstallPath)bin\$(Platform)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
@@ -167,8 +167,8 @@
       <AdditionalLibraryDirectories>$(OutDir);$(SGXSDKInstallPath)bin\$(Platform)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
@@ -197,8 +197,8 @@
       <AdditionalLibraryDirectories>$(OutDir);$(SGXSDKInstallPath)bin\$(Platform)\$(Configuration)</AdditionalLibraryDirectories>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\tdqe\tdqe.edl --search-path ..\..\..\common\inc --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted </Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>"C:\Program Files (x86)\Windows Kits\10\bin\$(PlatformTarget)\apivalidator.exe"  -driverpackagepath:"$(TargetPath)" -SupportedApiXmlFiles:"C:\Program Files (x86)\Windows Kits\10\build\universalDDIs\$(PlatformTarget)\UniversalDDIs.xml" -ModuleWhiteListXmlFiles:"C:\Program Files (x86)\Windows Kits\10\build\universalDDIs\$(PlatformTarget)\ModuleWhiteList.xml" &gt;"$(OutDir)api_validator_log.txt"  2&gt;&amp;1</Command>

@@ -80,8 +80,8 @@
       <LinkLibraryDependencies>Yes\</LinkLibraryDependencies>
     </ProjectReference>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\id_enclave\id_enclave.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\id_enclave" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\id_enclave\id_enclave.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\id_enclave" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -113,8 +113,8 @@
       <Command>copy ..\network_setting.conf  $(OutDir)</Command>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted 
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\id_enclave\id_enclave.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\id_enclave" --untrusted </Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\dep\pce\pce.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\dep\pce" --untrusted 
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ..\..\..\ae\id_enclave\id_enclave.edl --search-path "$(SGXSDKInstallPath)\include; ..\..\..\ae\id_enclave" --untrusted </Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

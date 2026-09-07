@@ -253,16 +253,16 @@
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="..\..\..\ae\QvE\qve\qve.edl">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Creating untrusted proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Creating untrusted proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Creating untrusted proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Creating untrusted proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
     </CustomBuild>

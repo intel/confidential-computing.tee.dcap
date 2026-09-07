@@ -16,14 +16,14 @@ set openssl_out_dir=%sgxssl_dir%\openssl_source
 set openssl_ver_name=openssl-3.0.21
 set sgxssl_github_archive=https://github.com/intel/intel-sgx-ssl/archive
 
-set sgxssl_ver_name=3.0_Rev5.4
+set sgxssl_ver_name=85638d7d7e546b243f8384e8628f12a8cc56b4c9
 set sgxssl_ver=%sgxssl_ver_name%
 set build_script=%sgxssl_dir%\Windows\build_package.cmd
 
 set server_url_path=https://www.openssl.org/source/old/3.0
 
 set full_openssl_url=%server_url_path%/%openssl_ver_name%.tar.gz
-set sgxssl_chksum=e6891fa0e527de24d241343e593b7ccfb516bd44564415bfbee0228a82387e3e
+set sgxssl_chksum=deb30faf0f5e5fa660b4b6cddf5951c67711e1ac8c4b0e705abbad1e40db3d31
 set openssl_chksum=617e29af8e421f46649484a4937e48c685e47f46488167c982f88bc4ec1d522f
 
 if not exist %sgxssl_dir% (

@@ -110,8 +110,8 @@
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
     </PreBuildEvent>
     <ProjectReference>
       <LinkLibraryDependencies>true</LinkLibraryDependencies>
@@ -144,8 +144,8 @@
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
     </PreBuildEvent>
     <Lib>
       <AdditionalDependencies>sgx_urtsd.lib;sgx_pce_wrapper_static.lib;%(AdditionalDependencies)</AdditionalDependencies>
@@ -188,8 +188,8 @@
       <LinkLibraryDependencies>true</LinkLibraryDependencies>
     </ProjectReference>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -218,8 +218,8 @@
       <TreatLinkerWarningAsErrors>true</TreatLinkerWarningAsErrors>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
-"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\qe3\qe3.edl --search-path ..\..\..\common\inc --untrusted
+"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\..\..\..\ae\id_enclave\id_enclave.edl --search-path ..\..\..\common\inc --untrusted</Command>
     </PreBuildEvent>
     <Lib>
       <AdditionalDependencies>sgx_urts.lib;sgx_pce_wrapper_static.lib;%(AdditionalDependencies)</AdditionalDependencies>

@@ -157,7 +157,7 @@
       <AdditionalIncludeDirectories>..\..\..\common\inc\internal</AdditionalIncludeDirectories>
     </ResourceCompile>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>
@@ -199,7 +199,7 @@
       <AdditionalIncludeDirectories>..\..\..\common\inc\internal</AdditionalIncludeDirectories>
     </ResourceCompile>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>
@@ -241,7 +241,7 @@
       <AdditionalIncludeDirectories>..\..\..\common\inc\internal</AdditionalIncludeDirectories>
     </ResourceCompile>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>
@@ -278,7 +278,7 @@
       <NoEntryPoint>true</NoEntryPoint>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <ResourceCompile>
       <AdditionalIncludeDirectories>..\..\..\common\inc\internal</AdditionalIncludeDirectories>
@@ -319,7 +319,7 @@
       <AdditionalOptions>/PDBALTPATH:tdqe.pdb %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>
@@ -361,7 +361,7 @@
       <AdditionalIncludeDirectories>..\..\..\common\inc\internal</AdditionalIncludeDirectories>
     </ResourceCompile>
     <PreBuildEvent>
-      <Command>"$(SGXSDKInstallPath)\bin\win32\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
+      <Command>"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" ..\tdqe.edl  --trusted</Command>
     </PreBuildEvent>
     <PostBuildEvent>
       <Command>

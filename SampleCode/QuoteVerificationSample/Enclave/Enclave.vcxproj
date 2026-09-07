@@ -82,7 +82,7 @@
       <Message>generate the enclave signing material and sign the enclave</Message>
     </PostBuildEvent>
     <PreBuildEvent>
-      <Command>if not exist "$(SolutionDir)Enclave\win\Enclave_private_sample.pem" ("$(SGXSDKInstallPath)bin\win32\Release\ippRsaTool.exe" -genrsa "$(SolutionDir)Enclave\win\Enclave_private_sample.pem")</Command>
+      <Command>if not exist "$(SolutionDir)Enclave\win\Enclave_private_sample.pem" ("$(SGXSDKInstallPath)bin\x64\Release\ippRsaTool.exe" -genrsa "$(SolutionDir)Enclave\win\Enclave_private_sample.pem")</Command>
       <Message>Generate enclave test key</Message>
     </PreBuildEvent>
   </ItemDefinitionGroup>
@@ -122,16 +122,16 @@
     </PostBuildEvent>
     <PreBuildEvent>
       <Message>Generate enclave test key</Message>
-      <Command>if not exist "$(SolutionDir)Enclave\win\Enclave_private_sample.pem" ("$(SGXSDKInstallPath)bin\win32\Release\ippRsaTool.exe" -genrsa "$(SolutionDir)Enclave\win\Enclave_private_sample.pem")</Command>
+      <Command>if not exist "$(SolutionDir)Enclave\win\Enclave_private_sample.pem" ("$(SGXSDKInstallPath)bin\x64\Release\ippRsaTool.exe" -genrsa "$(SolutionDir)Enclave\win\Enclave_private_sample.pem")</Command>
     </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <CustomBuild Include="Enclave.edl">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(SGXSDKInstallPath)bin\win32\release\sgx_edger8r.exe" --trusted "Enclave.edl" --search-path "$(SGXSDKInstallPath)include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(SGXSDKInstallPath)bin\x64\release\sgx_edger8r.exe" --trusted "Enclave.edl" --search-path "$(SGXSDKInstallPath)include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Creating proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectName)_t.h;$(ProjectName)_t.c;%(Outputs)</Outputs>
       <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">win\Enclave.config.xml;%(AdditionalInputs)</AdditionalInputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"$(SGXSDKInstallPath)bin\win32\release\sgx_edger8r.exe" --trusted "Enclave.edl" --search-path "$(SGXSDKInstallPath)include"</Command>
+      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"$(SGXSDKInstallPath)bin\x64\release\sgx_edger8r.exe" --trusted "Enclave.edl" --search-path "$(SGXSDKInstallPath)include"</Command>
       <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Creating proxy/bridge routines</Message>
       <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectName)_t.h;$(ProjectName)_t.c;%(Outputs)</Outputs>
       <AdditionalInputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">win\Enclave.config.xml;%(AdditionalInputs)</AdditionalInputs>
