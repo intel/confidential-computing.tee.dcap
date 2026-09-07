@@ -290,6 +290,9 @@ sgx_qcnl_error_t qcnl_https_request(const char *url,
                                     uint32_t &resp_size,
                                     char **resp_header,
                                     uint32_t &header_size) {
+    if (!url || !resp_msg || !resp_header)
+        return SGX_QCNL_INVALID_PARAMETER;
+
     CURL *curl = NULL;
     CURLcode curl_ret = CURLE_OK;
     sgx_qcnl_error_t ret = SGX_QCNL_NETWORK_ERROR;
@@ -374,6 +377,15 @@ sgx_qcnl_error_t qcnl_https_request(const char *url,
         uint32_t retry_delay = QcnlConfig::Instance()->getRetryDelay();
         uint32_t current_delay_time = 1; // wait 1 second before first retry
         do {
+            // res_body/res_header are registered with curl once, outside this loop,
+            // and write_callback appends - so drop the previous attempt's data.
+            free(res_body.base);
+            res_body.base = NULL;
+            res_body.size = 0;
+            free(res_header.base);
+            res_header.base = NULL;
+            res_header.size = 0;
+
             // Perform request
             bool need_retry = false;
             long http_code = 0;
