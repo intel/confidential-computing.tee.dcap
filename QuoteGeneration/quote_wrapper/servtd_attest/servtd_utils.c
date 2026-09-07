@@ -72,6 +72,10 @@ int trim_EPC_pages(void* start_address, size_t page_count)
     return 0; 
 }
 
+/* Stack canary. Kept in the RELRO section like g_servtd_heap_base above: it is
+ * zero at load time and seeded with random bytes at runtime by init_heap()
+ * (see servtd_attest_wrapper.cpp), so the same -Wl,-z,norelro caveat noted
+ * above applies. */
 uintptr_t __stack_chk_guard __attribute__((section(RELRO_SECTION_NAME))) = 0;
 
 // add this func since rust-lld compiler_builtins didn't have this

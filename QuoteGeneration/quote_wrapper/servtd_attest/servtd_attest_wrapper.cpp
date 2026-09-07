@@ -6,10 +6,33 @@
 
 #include "../../../ae/QvE/Include/tdx_qve_verify.h"
 #include <stddef.h>
+#include <stdint.h>
 #include <sgx_quote_4.h>
 #include <unordered_map>
 #include "../tdx_attest/tdx_attest.h"
 #include "inc/servtd_attest.h"
+#include "sgx_trts.h"
+
+/*
+ * Stack-protector guard, defined (zero-initialised) in servtd_utils.c with C
+ * linkage. Declared once here at file scope with matching C linkage so every
+ * reference in this translation unit resolves to the single global guard
+ * symbol rather than a mangled C++ name.
+ */
+extern "C" uintptr_t __stack_chk_guard;
+
+/*
+ * NO_STACK_PROTECTOR marks a function so the compiler emits no stack-canary
+ * prologue/epilogue. It is applied to the guard-seeding entry point: that
+ * function must not snapshot the still-zero guard on entry and then compare it
+ * against the freshly-randomised value on return, which would spuriously trip
+ * __stack_chk_fail().
+ */
+#if defined(__has_attribute) && __has_attribute(no_stack_protector)
+#  define NO_STACK_PROTECTOR __attribute__((no_stack_protector))
+#else
+#  define NO_STACK_PROTECTOR __attribute__((optimize("no-stack-protector")))
+#endif
 
 static servtd_attest_error_t map_quote3_error_to_servtd_attest_error(quote3_error_t quote3_err)
 {
@@ -183,8 +206,28 @@ extern "C" int set_heap_base(const void *_heap_base, size_t _heap_size);
 // servtd_utils.c (the SDK's own heap_base is static/private for DOP hardening).
 extern "C" void *g_servtd_heap_base;
 
+NO_STACK_PROTECTOR
 servtd_attest_error_t init_heap(const void* p_td_heap_base, const uint32_t td_heap_size)
 {
+    // Seed the stack canary at the earliest point in the wrapper's init flow.
+    // __stack_chk_guard (the file-scope extern "C" declared above) is defined
+    // as zero in servtd_utils.c and must be randomised here because the
+    // freestanding environment has no libc/trts to do it during start-up.
+    //
+    // init_heap is built without the stack protector (NO_STACK_PROTECTOR) so it
+    // does not snapshot the still-zero guard on entry and then compare it
+    // against the freshly-seeded value on return (which would spuriously trip
+    // __stack_chk_fail()). Keeping the seeding entry point unprotected also
+    // makes the bootstrap robust if init_heap later gains protected locals.
+    //
+    // The seeding calls sgx_read_rand(); that path is not stack-protected in
+    // this environment, so the still-zero guard is never relied upon before it
+    // is set.
+    if (sgx_read_rand((unsigned char*)&__stack_chk_guard,
+                      sizeof(__stack_chk_guard)) != SGX_SUCCESS) {
+        return SERVTD_ATTEST_ERROR_UNEXPECTED;
+    }
+
     if (0 != set_heap_base(p_td_heap_base, td_heap_size)) {
         return SERVTD_ATTEST_ERROR_UNEXPECTED;
     }
