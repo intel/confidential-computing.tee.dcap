@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <cstdint>
 #include <cstddef>
+#include <cstring>
 #include <vector>
 
 #include "SgxEcdsaAttestation/QuoteVerification.h"
@@ -74,6 +75,37 @@ TEST(TcbStatusStringToQlQveResultTest, UnknownOrMiscasedReturnsUnspecified) {
     EXPECT_EQ(tcb_status_string_to_ql_qve_result(""), SGX_QL_QV_RESULT_UNSPECIFIED);
     EXPECT_EQ(tcb_status_string_to_ql_qve_result("uptodate"), SGX_QL_QV_RESULT_UNSPECIFIED); // case-sensitive
     EXPECT_EQ(tcb_status_string_to_ql_qve_result("NotAStatus"), SGX_QL_QV_RESULT_UNSPECIFIED);
+}
+
+TEST(ReportDataPaddingIsZeroTest, AcceptsHashFollowedByZeroPadding) {
+    uint8_t report_data[64];
+    std::memset(report_data, 0xAB, 48); // non-zero digest bytes (incl. all-non-zero)
+    std::memset(report_data + 48, 0x00, 16); // zero padding
+    EXPECT_TRUE(report_data_padding_is_zero(report_data, sizeof(report_data), 48));
+}
+
+TEST(ReportDataPaddingIsZeroTest, AcceptsAllZeroPaddingWithZeroBytesInDigest) {
+    uint8_t report_data[64] = {0};
+    report_data[0] = 0x01; // digest with embedded NULs is still fine
+    EXPECT_TRUE(report_data_padding_is_zero(report_data, sizeof(report_data), 48));
+}
+
+TEST(ReportDataPaddingIsZeroTest, RejectsNonZeroPaddingByte) {
+    uint8_t report_data[64] = {0};
+    report_data[48] = 0x01; // first padding byte non-zero
+    EXPECT_FALSE(report_data_padding_is_zero(report_data, sizeof(report_data), 48));
+}
+
+TEST(ReportDataPaddingIsZeroTest, RejectsNonZeroLastByte) {
+    uint8_t report_data[64];
+    std::memset(report_data, 0xFF, sizeof(report_data)); // all 64 bytes non-zero (strlen would overrun)
+    EXPECT_FALSE(report_data_padding_is_zero(report_data, sizeof(report_data), 48));
+}
+
+TEST(ReportDataPaddingIsZeroTest, RejectsNullAndOutOfRangeHashLen) {
+    uint8_t report_data[64] = {0};
+    EXPECT_FALSE(report_data_padding_is_zero(nullptr, sizeof(report_data), 48));
+    EXPECT_FALSE(report_data_padding_is_zero(report_data, 48, 64)); // hash_len > data_len
 }
 
 TEST(ParseBytesLETest, ParseUint16) {

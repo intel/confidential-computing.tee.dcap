@@ -191,6 +191,35 @@ inline sgx_ql_qv_result_t tcb_status_string_to_ql_qve_result(const char *tcb_sta
 }
 
 /**
+ * Check that the tail of a fixed-size report_data field is zero padding.
+ *
+ * report_data is a fixed-length binary field (no NUL terminator), so it must
+ * never be inspected with strlen() -- a fully non-zero field would read past
+ * the buffer. A QvE user-data binding stores a SHA-384 digest in the first
+ * hash_len bytes and requires every remaining byte in [hash_len, data_len) to
+ * be zero.
+ *
+ * @param report_data[IN] - Pointer to the report_data bytes.
+ * @param data_len[IN]    - Total size of the report_data field.
+ * @param hash_len[IN]    - Length of the leading digest; bytes after this must be zero.
+ *
+ * @return true  if report_data is non-null, hash_len <= data_len, and every
+ *               byte in [hash_len, data_len) is zero.
+ * @return false otherwise.
+ **/
+inline bool report_data_padding_is_zero(const uint8_t *report_data, size_t data_len, size_t hash_len) {
+    if (report_data == nullptr || hash_len > data_len) {
+        return false;
+    }
+    for (size_t i = hash_len; i < data_len; i++) {
+        if (report_data[i] != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
+/**
  * Helper function to return earliest & latest issue date and expiration date comparing all collaterals.
  * @param cert_chain_obj[IN] - CertificateChain object containing PCK Cert chain (for quote with cert type 5, this should be extracted from the quote).
  * @param tcb_info_obj[IN] - TcbInfo object.

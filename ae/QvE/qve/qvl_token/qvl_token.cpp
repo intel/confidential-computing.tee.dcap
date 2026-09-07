@@ -1092,7 +1092,11 @@ static quote3_error_t user_report_verify_internal(
         else {
             return TEE_ERROR_INVALID_PARAMETER;
         }
-        if(strlen(reinterpret_cast<const char*>(sgx_report.report_data.d)) > SHA384_LEN){
+        // report_data.d is a fixed 64-byte binary field with no NUL terminator,
+        // so it must not be scanned with strlen(). The QvE user-data binding
+        // stores SHA-384 in the first SHA384_LEN bytes; require the remainder to
+        // be zero padding instead of relying on an unbounded string scan.
+        if (!report_data_padding_is_zero(sgx_report.report_data.d, sizeof(sgx_report.report_data.d), SHA384_LEN)) {
             return TEE_ERROR_REPORT;
         }
         uint8_t data_hash[SHA384_LEN] = { 0 };
