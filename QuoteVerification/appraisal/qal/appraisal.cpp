@@ -80,20 +80,20 @@ quote3_error_t tee_appraise_verification_token(
             {
                 return ret;
             }
+
+            OPAEvaluateEngine instance;
+            if ((ret = instance.prepare_wasm()) != SGX_QL_SUCCESS)
+            {
+                return ret;
+            }
+            ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1), appraisal_check_date,
+                                      p_appraisal_result_token_buffer_size, p_appraisal_result_token);
+            return ret;
         }
         catch (...)
         {
-            return SGX_QL_ERROR_INVALID_PARAMETER;
+            return SGX_QL_ERROR_UNEXPECTED;
         }
-
-        OPAEvaluateEngine instance;
-        if ((ret = instance.prepare_wasm()) != SGX_QL_SUCCESS)
-        {
-            return ret;
-        }
-        ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1), appraisal_check_date,
-                                  p_appraisal_result_token_buffer_size, p_appraisal_result_token);
-        return ret;
     }
 }
 

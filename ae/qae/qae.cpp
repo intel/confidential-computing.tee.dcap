@@ -336,64 +336,57 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
             {
                 break;
             }
+
+            OPAEvaluateEngine instance;
+            ret = instance.prepare_wasm();
+            if (ret != SGX_QL_SUCCESS)
+            {
+                break;
+            }
+
+            ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1),
+                                      appraisal_check_date, &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token);
+            if (ret != SGX_QL_SUCCESS)
+            {
+                break;
+            }
+
+            // Generate QAE report based on the target info of application enclave
+            ret = generate_qae_report_for_appraisal(p_verification_result_token, tmp_qaps, qaps_count, appraisal_check_date,
+                                      reinterpret_cast<const char *>(tmp_appraisal_result_token), p_qae_report_info);
+            if (ret != SGX_QL_SUCCESS)
+            {
+                break;
+            }
+
+            // Allocate buf outside and copy the appraisal result outside
+            sgx_status_t sgx_ret = ocall_malloc(&res, &buf, tmp_appraisal_result_buf_size);
+            if (sgx_ret != SGX_SUCCESS)
+            {
+                ret = (sgx_ret == SGX_ERROR_OUT_OF_MEMORY) ? SGX_QL_ERROR_OUT_OF_MEMORY : SGX_QL_ERROR_UNEXPECTED;
+                break;
+            }
+            if (res != 1)
+            {
+                ret = SGX_QL_ERROR_OUT_OF_MEMORY;
+                break;
+            }
+            if (buf == NULL || tmp_appraisal_result_buf_size == 0 ||
+                !sgx_is_outside_enclave(buf, tmp_appraisal_result_buf_size))
+            {
+                ret = SGX_QL_ERROR_UNEXPECTED;
+                break;
+            }
+            memcpy(buf, tmp_appraisal_result_token, tmp_appraisal_result_buf_size);
+            *p_appraisal_result_token_buffer_size = tmp_appraisal_result_buf_size;
+            *p_appraisal_result_token = buf;
+            ret = SGX_QL_SUCCESS;
         }
         catch (...)
         {
             ret = SGX_QL_ERROR_UNEXPECTED;
             break;
         }
-        OPAEvaluateEngine instance;
-        ret = instance.prepare_wasm();
-        if (ret != SGX_QL_SUCCESS)
-        {
-            break;
-        }
-
-        ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1),
-                                  appraisal_check_date, &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token);
-        if (ret != SGX_QL_SUCCESS)
-        {
-            break;
-        }
-
-        // Generate QAE report based on the target info of application enclave
-        ret = generate_qae_report_for_appraisal(p_verification_result_token, tmp_qaps, qaps_count, appraisal_check_date,
-                                  reinterpret_cast<const char *>(tmp_appraisal_result_token), p_qae_report_info);
-        if (ret != SGX_QL_SUCCESS)
-        {
-            break;
-        }
-
-        // Allocate buf outside and copy the appraisal result outside
-        sgx_status_t sgx_ret = ocall_malloc(&res, &buf, tmp_appraisal_result_buf_size);
-        if (sgx_ret != SGX_SUCCESS)
-        {
-            ret = (sgx_ret == SGX_ERROR_OUT_OF_MEMORY) ? SGX_QL_ERROR_OUT_OF_MEMORY : SGX_QL_ERROR_UNEXPECTED;
-            break;
-        }
-        if (res != 1)
-        {
-            ret = SGX_QL_ERROR_OUT_OF_MEMORY;
-            break;
-        }
-        // Validate that ocall_malloc returned a pointer outside the EPC before
-        // using it as a memcpy destination; a malicious host could otherwise
-        // redirect the copy into enclave memory.
-        // Also reject a 0-byte allocation: sgx_is_outside_enclave with a
-        // 0-length range has implementation-defined behavior and could accept
-        // a bogus or in-EPC pointer, which would then be published to the host
-        // via *p_appraisal_result_token below. tmp_appraisal_result_buf_size
-        // comes from the in-enclave WASM eval so this is defense-in-depth.
-        if (buf == NULL || tmp_appraisal_result_buf_size == 0 ||
-            !sgx_is_outside_enclave(buf, tmp_appraisal_result_buf_size))
-        {
-            ret = SGX_QL_ERROR_UNEXPECTED;
-            break;
-        }
-        memcpy(buf, tmp_appraisal_result_token, tmp_appraisal_result_buf_size);
-        *p_appraisal_result_token_buffer_size = tmp_appraisal_result_buf_size;
-        *p_appraisal_result_token = buf;
-        ret = SGX_QL_SUCCESS;
 
     } while (0);
 
