@@ -19,8 +19,7 @@
 #endif
 
 #include "sgx_dcap_qv_internal.h"
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
+#include "qvl_compat_mem_s.h"
 
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wredundant-decls"  //FIXME(pre-existing): abort()/sgx_register_exception_handler()/mbsnrtowcs()/wcsnrtombs() decls are redundant and already coming from std headers. If OURS are to prevail, they should be included FIRST (ideally avoid redundant decls in the first place).

@@ -19,14 +19,9 @@
 #error "qvl_token.cpp must not be compiled with SERVTD_ATTEST defined."
 #endif
 
-#ifdef SGX_TRUSTED
-// Real SGX enclave: use the tlibc-provided bounds-checked implementations.
-#include <mbusafecrt.h>
-#else
-// Untrusted build maps the *_s helpers onto plain mem*.
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#endif
+// memset_s/memcpy_s: real tlibc implementations in the enclave, compat shims
+// elsewhere. See qvl_compat_mem_s.h.
+#include "qvl_compat_mem_s.h"
 
 // Unconditional, but #undef first so the repeat in the carved files cannot warn.
 #undef __STDC_WANT_LIB_EXT1__

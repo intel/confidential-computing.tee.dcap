@@ -33,16 +33,9 @@
 #define SGX_TD_VERIFY_ERROR(x)              (0x000000FF&(x))
 #endif //SERVTD_ATTEST
 
-#if defined(SGX_TRUSTED) && !defined(SERVTD_ATTEST)
-// Real SGX enclave: use the tlibc-provided bounds-checked implementations.
-#include <mbusafecrt.h>
-#else
-// Sets the CRT include guard first, so the macros below rewrite call sites only
-// and not the UCRT's own memcpy_s declaration.
-#include <cstring>
-#define memset_s(a,b,c,d) memset(a,c,d)
-#define memcpy_s(a,b,c,d) (memcpy(a,c,b) && 0)
-#endif
+// memset_s/memcpy_s: real tlibc implementations in the enclave, compat shims
+// elsewhere. See qvl_compat_mem_s.h.
+#include "qvl_compat_mem_s.h"
 
 // Unconditional, but #undef first so the repeat in the carved files cannot warn.
 #undef __STDC_WANT_LIB_EXT1__
@@ -840,14 +833,14 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
         // keeps this safe if either buffer size changes independently.
         // A plain constexpr ternary is used instead of std::min because MSVC
         // (C2131) does not reliably treat std::min as a constant expression here.
-        // Use std::memcpy (not the memcpy_s macro): in non-trusted builds
-        // memcpy_s is redefined to memcpy(dst, src, dstSize), which would
-        // ignore sa_list_copy_len and over-read launch_advisory_ids.
         constexpr size_t sa_list_copy_len =
             (static_cast<size_t>(MAX_SA_LIST_SIZE) < static_cast<size_t>(VER_COLLAT_ADVISORY_IDS_SIZE)
                  ? static_cast<size_t>(MAX_SA_LIST_SIZE)
                  : static_cast<size_t>(VER_COLLAT_ADVISORY_IDS_SIZE)) - 1;
-        std::memcpy(supplemental_data->sa_list, verCollatInfo.launch_advisory_ids, sa_list_copy_len);
+        // Return value unchecked: sa_list_copy_len is always < sizeof(sa_list), so
+        // this can't fail.
+        memcpy_s(supplemental_data->sa_list, sizeof(supplemental_data->sa_list),
+                 verCollatInfo.launch_advisory_ids, sa_list_copy_len);
         supplemental_data->sa_list[sa_list_copy_len] = '\0';
 
         // Supplemental data minor_version 5: "current" TCB endorsement values
@@ -855,7 +848,9 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
             supplemental_data->minor_version >= 5) {
             supplemental_data->tcb_date_current = verCollatInfo.current_tcb_date;
             supplemental_data->tcb_status_current = tcb_status_string_to_ql_qve_result(verCollatInfo.current_tcb_status);
-            std::memcpy(supplemental_data->sa_list_current, verCollatInfo.current_advisory_ids, sa_list_copy_len);
+            // Same invariant as the sa_list copy above -- can't fail.
+            memcpy_s(supplemental_data->sa_list_current, sizeof(supplemental_data->sa_list_current),
+                     verCollatInfo.current_advisory_ids, sa_list_copy_len);
             supplemental_data->sa_list_current[sa_list_copy_len] = '\0';
         }
 
@@ -1002,7 +997,7 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
                 //copy platform instance ID value into supplemental data buffer
                 //
-                if (memcpy_s(supplemental_data->platform_instance_id, 16,
+                if (memcpy_s(supplemental_data->platform_instance_id, sizeof(supplemental_data->platform_instance_id),
                     platform_instance_id.data(), platform_instance_id.size()) != 0) {
                     ret = SGX_QL_ERROR_UNEXPECTED;
                     break;
