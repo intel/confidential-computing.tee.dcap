@@ -16,8 +16,8 @@ QGS_INC = -I$(SGX_SDK)/include \
 		  -I$(TOP_DIR)/qpl/inc \
 		  -I$(TOP_DIR)/quote_wrapper/tdx_quote/inc \
 		  -I$(TOP_DIR)/quote_wrapper/qgs_msg_lib/inc
-QGS_CFLAGS = -g -MMD -Werror $(CFLAGS) $(QGS_INC)
-QGS_CXXFLAGS = -g -MMD -Werror $(CXXFLAGS) $(QGS_INC)
+QGS_CFLAGS = -g -MMD -Werror $(CFLAGS) $(EXEC_CFLAGS) $(QGS_INC)
+QGS_CXXFLAGS = -g -MMD -Werror $(CXXFLAGS) $(EXEC_CFLAGS) $(QGS_INC)
 ifeq ($(CC_NO_LESS_THAN_8), 1)
     QGS_CFLAGS += -fcf-protection=none
     QGS_CXXFLAGS += -fcf-protection=none
@@ -46,7 +46,7 @@ all: qgs test_client
 qgs: $(QGS_OBJS)
 	+$(MAKE) -C ../qgs_msg_lib/linux
 	+$(MAKE) -C ../tdx_quote/linux
-	$(CXX) -o $@ $^ $(COMMON_LDFLAGS) $(QGS_LFLAGS)
+	$(CXX) -o $@ $^ $(EXEC_LDFLAGS) $(QGS_LFLAGS)
 
 test_client: test_client.o
 	$(CC) -o $@ $^ -L../qgs_msg_lib/linux -lqgs_msg $(COVERAGE_LDFLAGS)

@@ -219,6 +219,13 @@ COMMON_LDFLAGS := -Wl,-z,relro,-z,now,-z,noexecstack
 
 COMMON_LDFLAGS += $(COVERAGE_LDFLAGS)
 
+# Hardening flags for host (non-enclave) executables. COMMON_LDFLAGS alone is
+# shared-object oriented and carries no PIE flags, so every executable target
+# must consume EXEC_CFLAGS/EXEC_LDFLAGS to link position-independent and keep
+# ASLR on toolchains that are not built --enable-default-pie.
+EXEC_CFLAGS   := -fPIE
+EXEC_LDFLAGS  := $(COMMON_LDFLAGS) -pie
+
 # Enable build static library
 GEN_STATIC ?= 0
 
