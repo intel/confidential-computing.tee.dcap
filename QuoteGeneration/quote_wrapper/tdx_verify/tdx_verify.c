@@ -39,7 +39,7 @@
 #include <unistd.h>
 #include <stdlib.h>
 #ifdef SERVTD_ATTEST
-#include <mbusafecrt.h>  //For strncpy_s 
+#include <mbusafecrt.h>  //For memcpy_s
 #endif
 
 tdx_verify_error_t tdx_att_get_collateral(
@@ -188,17 +188,23 @@ tdx_verify_error_t tdx_att_get_collateral(
         goto ret_point;
     }
 
-    // FIXME(pre-existing): strncpy_s(dest, size, src, size) with destsz==count is technically
-    // a C11 Annex K constraint violation (count should be destsz-1). In practice this is safe:
-    // QCNL allocate_and_copy() NUL-terminates all buffers and sizes include the NUL (the
-    // combined buffers use embedded '\0' separators which survive QPL split_buffer()). So
-    // strncpy_s hits the NUL before reaching count==destsz. Ideally should use memcpy_s.
-    // The (const char *) cast on p_* is benign — data originates as char* PEM/JSON in QPL,
-    // round-trips through QGS message layer as uint8_t*.
-    strncpy_s((*pp_verification_collateral)->pck_crl_issuer_chain,
+    // NOTE: in the SERVTD_ATTEST build the producer of these collateral
+    // buffers is the untrusted VMM (via TDG.VP.VMCALL<GetQuote>), not QCNL, so
+    // they cannot be assumed to be NUL-terminated C-strings. Each *_size is the
+    // exact byte count carried in the QGS GET_COLLATERAL_RESP message (the same
+    // value used for the malloc above and stored as the field's *_size); it is
+    // NOT assumed to include a trailing NUL. Treat each as an opaque byte range
+    // of exactly *_size bytes: use memcpy_s and propagate any failure instead of
+    // a string copy whose return value is discarded. Consumers must use *_size
+    // rather than strlen() on these buffers.
+    if (0 != memcpy_s((*pp_verification_collateral)->pck_crl_issuer_chain,
             pck_crl_issuer_chain_size,
-            (const char *)p_pck_crl_issuer_chain,
-            pck_crl_issuer_chain_size);
+            p_pck_crl_issuer_chain,
+            pck_crl_issuer_chain_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->pck_crl_issuer_chain_size = pck_crl_issuer_chain_size;
 
     // root_ca_crl
@@ -208,10 +214,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->root_ca_crl,
+    if (0 != memcpy_s((*pp_verification_collateral)->root_ca_crl,
             root_ca_crl_size,
-            (const char *)p_root_ca_crl,  // FIXME: <--Same strncpy_s caveat as above
-            root_ca_crl_size);
+            p_root_ca_crl,
+            root_ca_crl_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->root_ca_crl_size = root_ca_crl_size;
 
     // pck_crl
@@ -221,10 +231,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->pck_crl,
+    if (0 != memcpy_s((*pp_verification_collateral)->pck_crl,
             pck_crl_size,
-            (const char *)p_pck_crl,  // FIXME: <--Same strncpy_s caveat as above
-            pck_crl_size);
+            p_pck_crl,
+            pck_crl_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->pck_crl_size = pck_crl_size;
 
     // tcb_info_issuer_chain
@@ -234,10 +248,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->tcb_info_issuer_chain,
+    if (0 != memcpy_s((*pp_verification_collateral)->tcb_info_issuer_chain,
             tcb_info_issuer_chain_size,
-            (const char *)p_tcb_info_issuer_chain,  // FIXME: <--Same strncpy_s caveat as above
-            tcb_info_issuer_chain_size);
+            p_tcb_info_issuer_chain,
+            tcb_info_issuer_chain_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->tcb_info_issuer_chain_size = tcb_info_issuer_chain_size;
     
     // tcb_info
@@ -247,10 +265,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->tcb_info,
+    if (0 != memcpy_s((*pp_verification_collateral)->tcb_info,
             tcb_info_size,
-            (const char *)p_tcb_info,  // FIXME: <--Same strncpy_s caveat as above
-            tcb_info_size);
+            p_tcb_info,
+            tcb_info_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->tcb_info_size = tcb_info_size;
 
     // qe_identity_issuer_chain
@@ -260,10 +282,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->qe_identity_issuer_chain,
+    if (0 != memcpy_s((*pp_verification_collateral)->qe_identity_issuer_chain,
             qe_identity_issuer_chain_size,
-            (const char *)p_qe_identity_issuer_chain,  // FIXME: <--Same strncpy_s caveat as above
-            qe_identity_issuer_chain_size);
+            p_qe_identity_issuer_chain,
+            qe_identity_issuer_chain_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->qe_identity_issuer_chain_size = qe_identity_issuer_chain_size;
     
     // qe_identity
@@ -273,10 +299,14 @@ tdx_verify_error_t tdx_att_get_collateral(
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
     }
-    strncpy_s((*pp_verification_collateral)->qe_identity,
+    if (0 != memcpy_s((*pp_verification_collateral)->qe_identity,
             qe_identity_size,
-            (const char *)p_qe_identity,
-            qe_identity_size);
+            p_qe_identity,
+            qe_identity_size))
+    {
+        ret = TDX_VERIFY_ERROR_UNEXPECTED;
+        goto ret_point;
+    }
     (*pp_verification_collateral)->qe_identity_size = qe_identity_size;
 
     ret = TDX_VERIFY_SUCCESS;
