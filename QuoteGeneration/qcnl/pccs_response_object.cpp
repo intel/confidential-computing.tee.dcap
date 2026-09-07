@@ -56,14 +56,29 @@ PccsResponseObject &PccsResponseObject::set_raw_header(const char *header, uint3
     return *this;
 }
 PccsResponseObject &PccsResponseObject::set_raw_body(const char *body, uint32_t body_size) {
+    // Reset prior state so that calling set_raw_body() with a null/empty body
+    // clears the response rather than leaving the previous parse visible.
+    // is_body_json_ = false gates every access to body_json_, and Parse()
+    // resets the document root before parsing, so body_json_ needs no explicit
+    // SetNull() here.
+    body_raw_.clear();
+    is_body_json_ = false;
+
     // Set raw body
     if (body && body_size > 0) {
         body_raw_.assign(body, body_size);
-        // Parse response body
-        ParseResult ok = body_json_.Parse(body_raw_.c_str());
-        if (ok) {
-            is_body_json_ = true;
-        }
+        // Parse response body. Only treat the body as a JSON document when the
+        // root is an object: get_body_key_value() and other consumers call
+        // rapidjson HasMember()/operator[], both of which require IsObject()
+        // (RAPIDJSON_ASSERT is compiled out in release builds, so a non-object
+        // root would otherwise be reinterpreted via the value union, causing
+        // type confusion when a peer returns a scalar, array, or null body).
+        // Parse with an explicit length (not c_str()) so a body containing an
+        // embedded NUL is parsed in full rather than silently truncated at the
+        // first '\0', which could otherwise accept a different document than
+        // the one received.
+        ParseResult ok = body_json_.Parse(body_raw_.data(), body_raw_.size());
+        is_body_json_ = ok && body_json_.IsObject();
     }
 
     return *this;
