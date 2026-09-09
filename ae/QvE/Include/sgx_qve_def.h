@@ -32,10 +32,7 @@
 #ifndef _SGX_QVE_DEF_H_
 #define _SGX_QVE_DEF_H_
 
-#include <sgx_ql_quote.h>
-#include "sgx_report.h"
-#include "sgx_quote.h"
-
+#include <stdint.h>
 
 #ifndef DEBUG_MODE
 #define DEBUG_MODE 0
@@ -110,9 +107,11 @@ typedef enum _tee_qv_report_type_t{
 #define NULL_POINTER(x) x==NULL
 #define NULL_BREAK(x) if (x == NULL) {break;}
 #define BREAK_ERR(x) {if (x != STATUS_OK) break;}
-#define SGX_ERR_BREAK(x) {if (x != SGX_SUCCESS) break;}
+// 0 is SGX_SUCCESS, spelled numerically to keep this header free of SDK headers.
+#define SGX_ERR_BREAK(x) {if (x != 0) break;}
 #ifndef CLEAR_FREE_MEM
 #include <string.h>
+#include <stdlib.h>
 #define CLEAR_FREE_MEM(address, size) {             \
     if (address != NULL) {                          \
         if (size > 0) {                             \

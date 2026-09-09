@@ -29,7 +29,7 @@ QVE_DIR := qve
 QVE_CORE_DIR := $(QVE_DIR)/qvl_core
 QVE_TOKEN_DIR := $(QVE_DIR)/qvl_token
 ifndef SERVTD_ATTEST
-QVL_LIB_COMMON_OBJS := $(QVE_DIR)/sgx_base64.o $(QVE_TOKEN_DIR)/ec_key.o
+QVL_LIB_COMMON_OBJS := $(QVE_TOKEN_DIR)/ec_key.o
 endif
 
 ######## Enclave Settings ########
@@ -45,7 +45,7 @@ endif
 endif
 CRYPTO_LIB_NAME := sgx_tcrypto
 
-QVE_FILES := $(QVE_CORE_DIR)/qve_logic.cpp $(QVE_CORE_DIR)/qvl_core.cpp
+QVE_FILES := $(QVE_CORE_DIR)/qve_logic.cpp $(QVE_CORE_DIR)/qvl_core.cpp $(QVE_CORE_DIR)/qvl_utils.cpp
 ifdef SERVTD_ATTEST
 	# Service TD glue instead of the QvE ECALL glue; qvl_token.cpp is not part of
 	# the Service TD build at all.
@@ -54,7 +54,7 @@ ifdef SERVTD_ATTEST
 
 QVE_OBJS := $(QVE_FILES:.cpp=.o) $(QVE_C_FILES:.c=.o)
 else
-QVE_FILES += $(QVE_DIR)/qve.cpp $(QVE_TOKEN_DIR)/qvl_token.cpp
+QVE_FILES += $(QVE_DIR)/qve.cpp $(QVE_TOKEN_DIR)/qvl_token.cpp $(QVE_TOKEN_DIR)/qvl_token_utils.cpp
 QVE_OBJS := $(QVE_FILES:.cpp=.o)
 endif
 
@@ -161,9 +161,6 @@ install_lib: $(SIGNED_QVE_NAME) | $(BUILD_DIR)
 ######## Enclave Objects ########
 
 ifndef SERVTD_ATTEST
-$(QVE_DIR)/sgx_base64.o: $(DCAP_QPL_DIR)/sgx_base64.cpp
-	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
 $(QVE_TOKEN_DIR)/ec_key.o: $(QVE_TOKEN_DIR)/ec_key.cpp
 	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
 	@echo "CXX  <=  $<"

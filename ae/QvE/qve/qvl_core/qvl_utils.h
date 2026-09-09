@@ -29,7 +29,8 @@
  *
  * @param data[IN] - Pointer to the bytes to format.
  * @param len[IN] - Number of bytes to read from data.
- * @param big_endian[IN] - true to emit the bytes in order, false to reverse them.
+ * @param big_endian[IN] - true to reverse the bytes first, false to emit them in
+ *                         memory order.
  *
  * @return The formatted string, or an empty string if data is NULL or len is 0.
  */

@@ -51,6 +51,9 @@
     <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_utils.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

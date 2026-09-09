@@ -269,23 +269,6 @@ static bool check_hex_crl(char *crl, uint32_t size)
     return true;
 }
 
-/**
- * Convert char to hex string
- *
- **/
-std::string byte_to_hexstring(const uint8_t* data, size_t len, bool big_endian)
-{
-    if(data == NULL || len == 0){
-       return {};
-    }
-    std::vector<uint8_t> tmp_vec(data, data + len);
-    if(big_endian){
-        reverse(tmp_vec.begin(), tmp_vec.end());    //align the endian in the appraisal
-    }
-    return bytesToHexString(tmp_vec);
-
-}
-
 #ifdef SERVTD_ATTEST
 
 int getTdxModuleTcblevel(const json::TcbInfo* tcbInfo,

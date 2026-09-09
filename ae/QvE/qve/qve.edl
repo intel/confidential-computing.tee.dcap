@@ -75,6 +75,7 @@ struct _sgx_ql_qve_collateral_t
 
 
 
+	include "sgx_ql_quote.h"
 	include "sgx_qve_header.h"
 	include "sgx_qve_def.h"
 

@@ -528,6 +528,7 @@
     <ClCompile Include="qve.cpp" />
     <ClCompile Include="qvl_core\qve_logic.cpp" />
     <ClCompile Include="qvl_core\qvl_core.cpp" />
+    <ClCompile Include="qvl_core\qvl_utils.cpp" />
     <ClCompile Include="qve_t.c" />
   </ItemGroup>
   <ItemGroup>

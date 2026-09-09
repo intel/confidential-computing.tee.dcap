@@ -233,6 +233,7 @@
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_trace.c" />
     <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qve_logic.cpp" />
     <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.cpp" />
+    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_utils.cpp" />
     <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp" />
     <ClCompile Include="..\sgx_dcap_quoteverify.cpp" />
     <ClCompile Include="..\sgx_dcap_pcs_com.cpp" />

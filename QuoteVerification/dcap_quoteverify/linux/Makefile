@@ -33,8 +33,6 @@ QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
                    -I$(DCAP_QPL_DIR)/inc \
                    -I$(QAL_DIR)/common
 
-QPL_BASE64_CPP_DEP	:= $(DCAP_QPL_DIR)/sgx_base64.d
-
 SGX_COMMON_CFLAGS	+= $(CFLAGS) -g -fPIC -Wno-attributes -USGX_TRUSTED
 SGX_COMMON_CXXFLAGS	+= $(CXXFLAGS) -g -fPIC -USGX_TRUSTED
 
@@ -61,17 +59,21 @@ QVL_VERIFY_C_SRCS += qve_u.c
 QVL_VERIFY_CPP_OBJS := $(QVL_VERIFY_CPP_SRCS:.cpp=.o)
 QVL_VERIFY_CPP_OBJS_STATIC := $(QVL_VERIFY_CPP_SRCS:.cpp=_s.o)
 QVL_VERIFY_C_OBJS := $(QVL_VERIFY_C_SRCS:.c=.o)
-QVL_LIB_COMMON_OBJS := sgx_base64.o ec_key.o
+QVL_LIB_COMMON_OBJS := ec_key.o
 
 QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qve_logic.cpp
 QVE_LOGIC_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve_logic.o
 QVL_CORE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_core.cpp
 QVL_CORE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_core.o
+QVL_UTILS_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_utils.cpp
+QVL_UTILS_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_utils.o
 QVL_TOKEN_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token.cpp
 QVL_TOKEN_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token.o
+QVL_TOKEN_UTILS_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token_utils.cpp
+QVL_TOKEN_UTILS_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token_utils.o
 
 # qve.cpp is not here: it is the ECALL glue and builds only into the enclave.
-QVE_ALL_OBJS := $(QVE_LOGIC_CPP_OBJ) $(QVL_CORE_CPP_OBJ) $(QVL_TOKEN_CPP_OBJ)
+QVE_ALL_OBJS := $(QVE_LOGIC_CPP_OBJ) $(QVL_CORE_CPP_OBJ) $(QVL_UTILS_CPP_OBJ) $(QVL_TOKEN_CPP_OBJ) $(QVL_TOKEN_UTILS_CPP_OBJ)
 
 QVL_VERIFY_LIB_NAME := libsgx_dcap_quoteverify
 QVL_VERIFY_LIB_NAME_Dynamic := $(QVL_VERIFY_LIB_NAME).so
@@ -128,12 +130,6 @@ $(QVL_VERIFY_C_OBJS): %.o: %.c qve_u.c
 	@$(CC) $(SGX_COMMON_CFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
 	@echo "CC  <=  $<"
 
--include $(QPL_BASE64_CPP_DEP)
-
-sgx_base64.o: $(DCAP_QPL_DIR)/sgx_base64.cpp
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
-
 # Full ec_key: this untrusted lib links qal_auth/qal_json, which call convert_jwk_to_pem_str (absent from the slim QvE copy).
 ec_key.o: $(QAL_DIR)/common/ec_key.cpp
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
@@ -157,6 +153,14 @@ $(QVL_CORE_CPP_OBJ): $(QVL_CORE_CPP_SRC)
 
 $(QVL_TOKEN_CPP_OBJ): $(QVL_TOKEN_CPP_SRC)
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVL_TOKEN_CPP_OBJ)
+	@echo "CXX  <=  $<"
+
+$(QVL_UTILS_CPP_OBJ): $(QVL_UTILS_CPP_SRC)
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVL_UTILS_CPP_OBJ)
+	@echo "CXX  <=  $<"
+
+$(QVL_TOKEN_UTILS_CPP_OBJ): $(QVL_TOKEN_UTILS_CPP_SRC)
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $(QVL_TOKEN_UTILS_CPP_OBJ)
 	@echo "CXX  <=  $<"
 
 $(QVL_LIB_OBJS): %_untrusted.o: %.cpp
