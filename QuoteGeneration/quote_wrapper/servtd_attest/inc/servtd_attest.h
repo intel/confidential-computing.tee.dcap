@@ -39,6 +39,8 @@
 #define _SERVTD_ATTEST_H_
 
 #include <stdint.h>
+// tdx_ql_qv_collateral_t, used by verify_quote_integrity_ex below.
+#include <sgx_ql_lib_common.h>
 
 #define TDX_REPORT_SIZE 1024
 #define HEAP_PAGE_SIZE 0x1000
