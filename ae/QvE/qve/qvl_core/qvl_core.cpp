@@ -278,7 +278,7 @@ int getTdxModuleTcblevel(const json::TcbInfo* tcbInfo,
     const auto& tdxModuleIsvSvn = quote.getTeeTcbSvn()[0];
     tcbLevel = 0;
 
-    if (quote.getHeader().version > constants::QUOTE_VERSION_3 && tdxModuleVersion == 0)
+    if (quote.getHeader().version > intel::sgx::dcap::constants::QUOTE_VERSION_3 && tdxModuleVersion == 0)
     {
         return 0;
     }
@@ -582,7 +582,7 @@ static quote3_error_t servtd_set_quote_supplemental_data(
         sizeof(struct servtd_tdx_quote_suppl_data)) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    if (quote.getHeader().teeType != constants::TEE_TYPE_TDX) {
+    if (quote.getHeader().teeType != intel::sgx::dcap::constants::TEE_TYPE_TDX) {
         return status_error_to_quote3_error(STATUS_UNSUPPORTED_QUOTE_FORMAT);
     }
     struct servtd_tdx_quote_suppl_data *p_servtd_suppl_data =
@@ -596,7 +596,7 @@ static quote3_error_t servtd_set_quote_supplemental_data(
     if (memcpy_s(reinterpret_cast<uint8_t *>(p_servtd_suppl_data),
                  sizeof(sgx_report2_body_t),
                  reinterpret_cast<const uint8_t *>(&(quote.getTdReport10())),
-                 constants::TD_REPORT10_BYTE_LEN) != 0) {
+                 intel::sgx::dcap::constants::TD_REPORT10_BYTE_LEN) != 0) {
         return SGX_QL_ERROR_UNEXPECTED;
     }
 
