@@ -566,7 +566,7 @@ static quote3_error_t sgx_enclave_tcb_generator(
         if(quote_ver == QUOTE_VERSION_3)
         {
             const sgx_quote3_t *p_tmp_quote3 = reinterpret_cast<const sgx_quote3_t *> (p_quote);
-            memcpy(&sgx_report, (void *)&(p_tmp_quote3->report_body), sizeof(sgx_report_body_t));
+            memcpy(&sgx_report, &(p_tmp_quote3->report_body), sizeof(sgx_report_body_t));
         }
         else if(quote_ver == QUOTE_VERSION_5)
         {
@@ -809,7 +809,7 @@ static void tdx_td_report_generator(
         if(quote_ver == QUOTE_VERSION_4)
         {
             const sgx_quote4_t *tmp_quote4 = reinterpret_cast<const sgx_quote4_t *> (p_quote);
-            memcpy(&tmp_report, (void *)&(tmp_quote4->report_body), sizeof(sgx_report2_body_t));
+            memcpy(&tmp_report, &(tmp_quote4->report_body), sizeof(sgx_report2_body_t));
         }
         if(quote_ver == QUOTE_VERSION_5)
         {
@@ -1027,7 +1027,7 @@ static quote3_error_t user_report_verify_internal(
     tee_evidence_type_t tee_type = UNKNOWN_QUOTE_TYPE;
 
     // check quote type
-    uint32_t *p_type = (uint32_t *) (p_quote + sizeof(uint16_t) * 2);
+    const uint32_t *p_type = reinterpret_cast<const uint32_t *>(p_quote + sizeof(uint16_t) * 2);
     if (*p_type == SGX_QUOTE_TYPE)
         tee_type = SGX_EVIDENCE;
     else if (*p_type == TDX_QUOTE_TYPE)
@@ -1046,7 +1046,7 @@ static quote3_error_t user_report_verify_internal(
         if(quote_ver == QUOTE_VERSION_3)
         {
             const sgx_quote3_t *p_tmp_quote3 = reinterpret_cast<const sgx_quote3_t *> (p_quote);
-            memcpy(&sgx_report, (void *)&(p_tmp_quote3->report_body), sizeof(sgx_report_body_t));
+            memcpy(&sgx_report, &(p_tmp_quote3->report_body), sizeof(sgx_report_body_t));
         }
         else if(quote_ver == QUOTE_VERSION_5)
         {
@@ -1077,7 +1077,7 @@ static quote3_error_t user_report_verify_internal(
         if(quote_ver == QUOTE_VERSION_4)
         {
             const sgx_quote4_t *p_tmp_quote4 = reinterpret_cast<const sgx_quote4_t *> (p_quote);
-            memcpy(&tdx_report_data, (void *)&(p_tmp_quote4->report_body.report_data), sizeof(tee_report_data_t));
+            memcpy(&tdx_report_data, &(p_tmp_quote4->report_body.report_data), sizeof(tee_report_data_t));
         }
         else if(quote_ver == QUOTE_VERSION_5)
         {
@@ -1235,7 +1235,7 @@ quote3_error_t  qvl_verify_quote_qvt(
     tee_evidence_type_t tee_type = UNKNOWN_QUOTE_TYPE;
 
     // check quote type
-    uint32_t *p_type = (uint32_t *) (p_quote + sizeof(uint16_t) * 2);
+    const uint32_t *p_type = reinterpret_cast<const uint32_t *>(p_quote + sizeof(uint16_t) * 2);
     if (*p_type == SGX_QUOTE_TYPE)
         tee_type = SGX_EVIDENCE;
     else if (*p_type == TDX_QUOTE_TYPE)
@@ -1250,7 +1250,7 @@ quote3_error_t  qvl_verify_quote_qvt(
     const uint8_t *p_tmp_quote = p_quote;
     memcpy(&quote_ver, p_tmp_quote, sizeof(uint16_t));
     if(quote_ver == QUOTE_VERSION_4){
-        sgx_quote4_t *p_tmp_quote4 = (sgx_quote4_t *)p_tmp_quote;
+        const sgx_quote4_t *p_tmp_quote4 = reinterpret_cast<const sgx_quote4_t *>(p_tmp_quote);
         uint16_t major_ver = p_tmp_quote4->report_body.tee_tcb_svn.tcb_svn[1];
         switch (major_ver)
         {
@@ -1270,7 +1270,7 @@ quote3_error_t  qvl_verify_quote_qvt(
     }
     if(quote_ver == QUOTE_VERSION_5)
     {
-        sgx_quote5_t *p_tmp_quote_5 = (sgx_quote5_t *)p_tmp_quote;
+        const sgx_quote5_t *p_tmp_quote_5 = reinterpret_cast<const sgx_quote5_t *>(p_tmp_quote);
         report_type = p_tmp_quote_5->type;
     }
     uint8_t *tmp_result_token = NULL;
