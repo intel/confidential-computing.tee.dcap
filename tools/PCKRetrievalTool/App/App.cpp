@@ -36,6 +36,11 @@ uint32_t COMM_API sgx_tool_get_launch_token(
 #define VER_FILE_DESCRIPTION_STR    "Intel(R) Software Guard Extensions PCK Cert ID Retrieval Tool"
 #define VER_PRODUCTNAME_STR         "PCKIDRetrievalTool"
 
+enum ParseArgResult {
+    PARSE_ARG_OK = 0,
+    PARSE_ARG_HELP_REQUESTED = 1,
+    PARSE_ARG_ERROR = -1
+};
 
 void PrintHelp() {
     printf("Usage: %s [OPTION] \n", VER_PRODUCTNAME_STR);
@@ -113,17 +118,21 @@ bool non_enclave_mode = false;
 bool g_use_secure_cert = true;
 
 
-int parse_arg(int argc, const char *argv[])
+ParseArgResult parse_arg(int argc, const char *argv[])
 {
     if(argc == 1) {
         output_filename = "pckid_retrieval.csv";
     }
 
     for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-?") == 0 || strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "-help") == 0) {
+            return PARSE_ARG_HELP_REQUESTED;
+        }
+
         if (strncmp(argv[i], "-f", 2) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No file name is provided for -f\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 output_filename = argv[i + 1];
@@ -134,7 +143,7 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-url", 4) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No url provided for -url\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 server_url_string = argv[i + 1];
@@ -149,14 +158,14 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-proxy_type",11) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No proxy type provided for -proxy_type\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 proxy_type_string = argv[i + 1];
                 std::transform(proxy_type_string.begin(), proxy_type_string.end(), proxy_type_string.begin(), toUpper);
                 if (!is_valid_proxy_type(proxy_type_string)) {
                     fprintf(stderr, "Invalid proxy_type %s\n", proxy_type_string.c_str());
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
                 i++;
                 continue;
@@ -165,7 +174,7 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-proxy_url", 10) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No proxy url provided for -proxy_url\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 proxy_url_string = argv[i + 1];
@@ -176,7 +185,7 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-user_token", 11) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No user token is provided for -user_token\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 user_token_string = argv[i + 1];
@@ -187,14 +196,14 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-use_secure_cert", 16) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "Option is not provided for -use_secure_cert\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 use_secure_cert_string = argv[i + 1];
                 std::transform(use_secure_cert_string.begin(), use_secure_cert_string.end(), use_secure_cert_string.begin(),toUpper);
                 if (!is_valid_use_secure_cert(use_secure_cert_string)) {
                     fprintf(stderr, "Invalid user secure cert %s\n", use_secure_cert_string.c_str());
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
                 i++;
                 continue;
@@ -207,21 +216,20 @@ int parse_arg(int argc, const char *argv[])
                 char platform_id[MAX_PATH] = {0};
                 if (NULL == fgets(platform_id, MAX_PATH, stdin)) {
                     fprintf(stderr, "No platform id is provided for -platform_id\n");
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
                 platform_id_string = platform_id;
                 if (platform_id_string.length() > MAX_PATH) {
                     fprintf(stderr, "Error: the platform ID's length should not be more than 260 bytes.\n");
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
-                i++;
                 continue;
             }
             else {
                 platform_id_string = argv[i+1];
                 if (platform_id_string.length() > MAX_PATH) {
                     fprintf(stderr, "Error: the platform ID's length should not be more than 260 bytes.\n");
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
                 i++;
                 continue;
@@ -230,14 +238,14 @@ int parse_arg(int argc, const char *argv[])
         else if (strncmp(argv[i], "-tcb_update_type",16) == 0) {
             if (i == argc - 1 || argv[i+1][0] == '-') {
                 fprintf(stderr, "No tcb update type was provided for -tcb_update_type\n");
-                return -1;
+                return PARSE_ARG_ERROR;
             }
             else {
                 tcb_update_type_string = argv[i + 1];
                 std::transform(tcb_update_type_string.begin(), tcb_update_type_string.end(), tcb_update_type_string.begin(), toUpper);
                 if (!is_valid_tcb_update_type(tcb_update_type_string)) {
                     fprintf(stderr, "Invalid tcb_update_type: %s\n", tcb_update_type_string.c_str());
-                    return -1;
+                    return PARSE_ARG_ERROR;
                 }
                 i++;
                 continue;
@@ -245,10 +253,10 @@ int parse_arg(int argc, const char *argv[])
         }
         else {
             fprintf(stderr, "unknown option %s\n", argv[i]);
-            return -1;
-        }    
+            return PARSE_ARG_ERROR;
+        }
     }
-    return 0;
+    return PARSE_ARG_OK;
 }
 
 int send_collected_data_to_file(FILE* pFile, uint8_t* p_data_buffer, uint8_t* p_platform_manifest_buffer, uint32_t platform_manifest_buffer_size, std::string& platform_id)
@@ -418,9 +426,16 @@ int main(int argc, const char* argv[])
     printf("%s\n\n", STRPRODUCTVER);
 
     // parse the command options
-    if (parse_arg(argc, argv) != 0) {
-        PrintHelp();
-        return ret;
+    switch (parse_arg(argc, argv)) {
+        case PARSE_ARG_HELP_REQUESTED:
+            PrintHelp();
+            return 0;
+        case PARSE_ARG_OK:
+            break;
+        case PARSE_ARG_ERROR:
+        default:
+            PrintHelp();
+            return ret;
     }
 
 #ifdef _MSC_VER
