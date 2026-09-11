@@ -539,7 +539,7 @@
     <ClInclude Include="..\Include\sgx_qve_def.h" />
     <ClInclude Include="qvl_core\qve_logic.h" />
     <ClInclude Include="qvl_core\qvl_core.h" />
-    <ClInclude Include="qvl_core\qvl_core_servtd.h" />
+    <ClInclude Include="qvl_core\qvl_verify_details.h" />
     <ClInclude Include="qvl_core\qvl_utils.h" />
   </ItemGroup>
   <ItemGroup>

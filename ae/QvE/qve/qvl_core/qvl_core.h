@@ -62,10 +62,6 @@ extern "C" {
  *      - SGX_QL_UNABLE_TO_GENERATE_REPORT
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
- *
- * @note The SERVTD_ATTEST build flavour exposes a different API and is declared
- *       separately in qvl_core_servtd.h, so that this header stays free of
- *       preprocessor branches and can move into QVL on its own.
  */
 quote3_error_t qvl_verify_quote(
     const uint8_t *p_quote,

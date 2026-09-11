@@ -25,10 +25,6 @@
 // still unset, so its include guard is set before the canonical include - tlibc
 // then never declares memset_s for the macro below to rewrite into a clash.
 #include <cstring>
-// servtd_tdx_quote_suppl_data and its field-length constants, and via
-// wrapped_sgx_quote_5.h the sgx_report2_body_t used below. The only DCAP
-// header either component still needs, and only under SERVTD_ATTEST.
-#include "servtd_com.h"
 #define EXPORT_API __attribute__ ((visibility("default")))
 #define SGX_TD_VERIFY_ERROR(x)              (0x000000FF&(x))
 #endif //SERVTD_ATTEST
@@ -56,11 +52,8 @@
 #include "sgx_qve_def.h"
 #include "qve_logic.h"
 
-#ifdef SERVTD_ATTEST
-#include "qvl_core_servtd.h"
-#else
 #include "qvl_core.h"
-#endif
+#include "qvl_verify_details.h"
 #include "qvl_utils.h"
 
 
@@ -269,48 +262,6 @@ static bool check_hex_crl(char *crl, uint32_t size)
     return true;
 }
 
-#ifdef SERVTD_ATTEST
-
-int getTdxModuleTcblevel(const json::TcbInfo* tcbInfo,
-    const Quote& quote, uint8_t& tcbLevel)
-{
-    const auto& tdxModuleVersion = quote.getTeeTcbSvn()[1];
-    const auto& tdxModuleIsvSvn = quote.getTeeTcbSvn()[0];
-    tcbLevel = 0;
-
-    if (quote.getHeader().version > intel::sgx::dcap::constants::QUOTE_VERSION_3 && tdxModuleVersion == 0)
-    {
-        return 0;
-    }
-
-    const std::string tdxModuleIdentityId = "TDX_" + bytesToHexString({ tdxModuleVersion });
-
-    const auto& found = std::find_if(tcbInfo->getTdxModuleIdentities().begin(),
-        tcbInfo->getTdxModuleIdentities().end(),
-        [&](const auto& tdxModuleIdentity)
-        {
-            std::string id = tdxModuleIdentity.getId();
-            std::transform(id.begin(), id.end(), id.begin(),
-                ::toupper); // convert to uppercase
-            return (id == tdxModuleIdentityId);
-        });
-    if (found == std::end(tcbInfo->getTdxModuleIdentities())) {
-        return -1;
-    }
-    const auto& foundTdxModuleTcbLevel = std::find_if(found->getTcbLevels().begin(),
-        found->getTcbLevels().end(),
-        [&](const auto& tdxModuleTcbLevel)
-        {
-            return tdxModuleIsvSvn >= tdxModuleTcbLevel.getTcb().getIsvSvn();
-        });
-    if (foundTdxModuleTcbLevel == std::end(found->getTcbLevels()))
-    {
-        return -1;
-    }
-    tcbLevel = static_cast<uint8_t>(foundTdxModuleTcbLevel->getTcb().getIsvSvn());
-    return 0;
-}
-#endif //SERVTD_ATTEST
 
 /**
  * Given a quote with cert type 5, extract PCK Cert chain and return it.
@@ -496,208 +447,6 @@ quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quot
     return ret;
 }
 
-
-#ifdef SERVTD_ATTEST
-
-constexpr const char* tcbStatusToString(TcbStatus status)
-{
-    switch (status) {
-        case TcbStatus::UpToDate:                     return "UpToDate";
-        case TcbStatus::ConfigurationNeeded:          return "ConfigurationNeeded";
-        case TcbStatus::OutOfDate:                    return "OutOfDate";
-        case TcbStatus::OutOfDateConfigurationNeeded: return "OutOfDateConfigurationNeeded";
-        case TcbStatus::Revoked:                      return "Revoked";
-        default:                                      return "Unknown";
-    }
-}
-
-/**
-    * @brief Get the matching QE TCB level based on ISVSVN
-    * @param enclaveIdentity The QE identity
-    * @param quote The quote object containing ISVSVN information
-    * @return The matching TCB level object if found, otherwise throws an exception
-*/
-json::IdentityTcbLevel getMatchingQETcbLevel(const json::EnclaveIdentity &enclaveIdentity, const Quote& quote) {
-
-    // Get matching QE identity TCB levels.
-    const auto& qe_identity_tcb_levels = enclaveIdentity.getIdentityTcbLevels();
-
-    // Ensure the QE identity has at least one TCBLevel.
-    if (qe_identity_tcb_levels.empty()) {
-        throw SGX_QL_QEIDENTITY_UNSUPPORTED_FORMAT;  //FIXME(pre-existing): throws raw integer error code. Consider throwing a proper exception, descended from std::exception
-    }
-
-    const json::IdentityTcbLevel * matchingTCBLevel = nullptr;
-
-    // The premise of this code is that the server returns a sequence ordered from top to bottom, and
-    // we need to find the largest TCB level among the TCB Levels smaller than ours based on ISVSVN.
-    for (const auto& tcbLevel : qe_identity_tcb_levels) {
-        if (tcbLevel.getIsvsvn() <= quote.getQeReport().isvSvn) {
-            matchingTCBLevel = &tcbLevel;
-            break;
-        }
-    }
-    if (matchingTCBLevel){
-        return *matchingTCBLevel;
-    }
-
-    throw SGX_QL_TCBINFO_UNSUPPORTED_FORMAT;  //FIXME(pre-existing): throws raw integer error code. Consider throwing a proper exception, descended from std::exception
-}
-/**
- * @brief Return supplemental data for TD Migration
- *
- * @param quote [IN]  Pointer to quote buffer
- * @param pckCert [IN] Pointer to the platform certificate (PCK)
- * @param tcb_info_obj [IN] Pointer to TcbInfo object that contains the TCB
- * information for this quote generation request
- * @param p_fmspc [IN] Pointer to a buffer containing the FMSPC for this quote
- * generation request
- * @param p_fmspc_size [IN] Size of fmspc
- * @param qe_tcb_info [IN]  Pointer to a buffer containing qe tcb info
- * @param enclaveIdentity The QE identity
- * @param p_servtd_supplemental_data [IN/OUT] Pointer to a data buffer. Must be
- * allocated by caller
- * @param p_servtd_supplemental_data_size [IN/OUT] Pointer to size of buffer
- * @return Status code of the operation, one of:
- *      - SGX_QL_SUCCESS
- *      - SGX_QL_TCBINFO_UNSUPPORTED_FORMAT
- */
-static quote3_error_t servtd_set_quote_supplemental_data(
-    const Quote &quote, const x509::PckCertificate &pckCert,
-    const json::TcbInfo *tcb_info_obj, const uint8_t *p_fmspc, size_t p_fmspc_size,
-    const json::IdentityTcbLevel &qe_tcb_info, const json::EnclaveIdentity &enclaveIdentity, uint8_t *p_servtd_supplemental_data,
-    uint32_t *p_servtd_supplemental_data_size) {
-
-    if (tcb_info_obj == NULL) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    if (p_fmspc == NULL || p_fmspc_size != FMSPC_SIZE) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    if (p_servtd_supplemental_data == NULL ||
-        p_servtd_supplemental_data_size == NULL) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    if ((*p_servtd_supplemental_data_size) <
-        sizeof(struct servtd_tdx_quote_suppl_data)) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    if (quote.getHeader().teeType != intel::sgx::dcap::constants::TEE_TYPE_TDX) {
-        return status_error_to_quote3_error(STATUS_UNSUPPORTED_QUOTE_FORMAT);
-    }
-    struct servtd_tdx_quote_suppl_data *p_servtd_suppl_data =
-        reinterpret_cast<struct servtd_tdx_quote_suppl_data *>(
-            p_servtd_supplemental_data);
-
-    // Hint: Always return sgx_report2_body_t(584 bytes) per design
-    // For V4 quote return sgx_report2_body_t directly, for V5 quote return
-    // report body w/o mr_servicetd & tee_tcb_svn2
-
-    if (memcpy_s(reinterpret_cast<uint8_t *>(p_servtd_suppl_data),
-                 sizeof(sgx_report2_body_t),
-                 reinterpret_cast<const uint8_t *>(&(quote.getTdReport10())),
-                 intel::sgx::dcap::constants::TD_REPORT10_BYTE_LEN) != 0) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-
-    if (memcpy_s(p_servtd_suppl_data->fmspc, FMSPC_SIZE, p_fmspc,
-                 p_fmspc_size) != 0) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-    // get platform TCB date and TCB level in TCB Info
-    //
-    auto tcb = getMatchingTcbLevel(tcb_info_obj, pckCert, quote);
-    auto tdx_svn = tcb.getTdxTcbComponents();
-    if (tdx_svn.size() == SGX_CPUSVN_SIZE) {
-        for (size_t i = 0; i < SGX_CPUSVN_SIZE; i++) {
-            p_servtd_suppl_data->tdx_tcb_components[i] = tdx_svn[i].getSvn();
-        }
-    }
-    p_servtd_suppl_data->pce_svn = static_cast<uint16_t>(tcb.getPceSvn());
-    auto sgx_svn = tcb.getSgxTcbComponents();
-    if (sgx_svn.size() == SGX_CPUSVN_SIZE) {
-        for (size_t i = 0; i < SGX_CPUSVN_SIZE; i++) {
-            p_servtd_suppl_data->sgx_tcb_components[i] = sgx_svn[i].getSvn();
-        }
-    }
-
-    p_servtd_suppl_data->platform_tcb_date = tcb.getTcbDate();
-
-    auto st = tcb.getStatus();
-    size_t len = st.length();
-
-    if (len > TCB_STATUS_LEN - 1)
-        return SGX_QL_ERROR_UNEXPECTED;
-
-    std::copy_n(st.c_str(), len, p_servtd_suppl_data->tcb_status);
-    p_servtd_suppl_data->tcb_status[len] = '\0';
-
-    // Get QE TCB date and TCB status
-    p_servtd_suppl_data->qe_tcb_date = qe_tcb_info.getTcbDate();
-
-    auto qe_st = qe_tcb_info.getTcbStatus();
-    const char* qe_status_str = tcbStatusToString(qe_st);
-    size_t qe_status_len = strlen(qe_status_str);
-
-    if (qe_status_len > TCB_STATUS_LEN - 1) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-
-    std::copy_n(qe_status_str, qe_status_len, p_servtd_suppl_data->qe_tcb_status);
-
-    p_servtd_suppl_data->qe_tcb_status[qe_status_len] = '\0';
-
-    p_servtd_suppl_data->tcb_date = (p_servtd_suppl_data->platform_tcb_date < p_servtd_suppl_data->qe_tcb_date) ?
-                                    p_servtd_suppl_data->platform_tcb_date : p_servtd_suppl_data->qe_tcb_date;
-
-    // Get Tdx Module major version
-    p_servtd_suppl_data->tdx_module_major_ver = quote.getTeeTcbSvn()[1];
-    uint8_t matchedTcbLevel = 0;
-    auto ret = getTdxModuleTcblevel(tcb_info_obj, quote, matchedTcbLevel);
-    // For the quote with TDX module major is 0, fill svn with 0
-    if (ret == 0) {
-        p_servtd_suppl_data->tdx_module_svn = matchedTcbLevel;
-    }
-    else {
-        return SGX_QL_TDX_MODULE_MISMATCH;
-    }
-    auto qe_report = quote.getQeReport();
-    p_servtd_suppl_data->misc_select = qe_report.miscSelect;
-    auto misc_mask = enclaveIdentity.getMiscselectMask();
-    if(misc_mask.size() == MISCSELECTMASK_LEN) {
-        std::copy(misc_mask.begin(), misc_mask.end(), p_servtd_suppl_data->misc_select_mask);
-    }
-    if (memcpy_s(&(p_servtd_suppl_data->attributes),
-                 sizeof(p_servtd_suppl_data->attributes),
-                 qe_report.attributes.data(),
-                 sizeof(qe_report.attributes)) != 0) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-
-    auto attr_mask = enclaveIdentity.getAttributesMask();
-    if(attr_mask.size() == ATTRIBUTESELECTMASK_LEN) {
-        std::copy(attr_mask.begin(), attr_mask.end(), p_servtd_suppl_data->attributes_mask);
-    }
-
-    if (memcpy_s(p_servtd_suppl_data->mr_enclave.m,
-                 sizeof(p_servtd_suppl_data->mr_enclave.m),
-                 qe_report.mrEnclave.data(),
-                 sizeof(qe_report.mrEnclave)) != 0) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-    if (memcpy_s(p_servtd_suppl_data->mr_signer.m,
-                 sizeof(p_servtd_suppl_data->mr_signer.m),
-                 qe_report.mrSigner.data(), sizeof(qe_report.mrSigner)) != 0) {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-    p_servtd_suppl_data->isv_prod_id = qe_report.isvProdID;
-    p_servtd_suppl_data->isv_svn =
-        static_cast<uint16_t>(qe_tcb_info.getIsvsvn());
-    *p_servtd_supplemental_data_size =
-        sizeof(struct servtd_tdx_quote_suppl_data);
-    return SGX_QL_SUCCESS;
-}
-#endif
 
 /**
  * Setup supplemental data.
@@ -1104,7 +853,7 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-quote3_error_t qvl_verify_quote(
+quote3_error_t qvl_verify_quote_with_details(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -1112,17 +861,10 @@ quote3_error_t qvl_verify_quote(
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data
-#ifdef SERVTD_ATTEST
-    ,const uint8_t* root_pub_key,
+    uint8_t *p_supplemental_data,
+    const uint8_t *root_pub_key,
     uint32_t root_pub_key_size,
-    const uint8_t *p_fmspc,
-    uint32_t fmspc_size,
-    uint8_t *p_td_report_body,
-	uint32_t *p_td_report_body_size) {
-#else
-    ) {
-#endif
+    qvl_verification_details_t *p_details) {
 
     //validate result parameter pointers and set default values
     //in case of any invalid result parameter, set outputs_set = 0 and then return invalid (after setting
@@ -1151,14 +893,6 @@ quote3_error_t qvl_verify_quote(
     if (outputs_set == 0) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-#ifdef SERVTD_ATTEST
-   if (p_td_report_body == NULL || root_pub_key == NULL || p_td_report_body_size == NULL || (*p_td_report_body_size) < sizeof(servtd_tdx_quote_suppl_data) || root_pub_key_size <= 0)  {
-           return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    if (p_fmspc == NULL || fmspc_size != FMSPC_SIZE) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-#endif
 
     //validate parameters
     //
@@ -1306,11 +1040,12 @@ quote3_error_t qvl_verify_quote(
         }
 
         auto root_pub_key_from_cert = root_cert_x509.getPubKey();
-#ifdef SERVTD_ATTEST
-        std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(hardcode_root_pub_key));
-#else
-        std::copy(std::begin(INTEL_ROOT_PUB_KEY), std::end(INTEL_ROOT_PUB_KEY), std::back_inserter(hardcode_root_pub_key));
-#endif
+        if (root_pub_key != NULL) {
+            std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(hardcode_root_pub_key));
+        }
+        else {
+            std::copy(std::begin(INTEL_ROOT_PUB_KEY), std::end(INTEL_ROOT_PUB_KEY), std::back_inserter(hardcode_root_pub_key));
+        }
 
         //check root public key
         //
@@ -1505,32 +1240,27 @@ quote3_error_t qvl_verify_quote(
                 }
             }
 
-#ifdef SERVTD_ATTEST
-            memset(p_td_report_body, 0, *p_td_report_body_size);
-            try
-            {
-                // Get the TCB level matching the ISVSVN in the quote.
-                auto qe_tcb = getMatchingQETcbLevel(enclaveIdentity, quote);
-
-                auto chain_pck_cert = chain.getPckCert();
-                auto p_pckCert = chain_pck_cert.get();
-                ret = servtd_set_quote_supplemental_data(
-                    quote, *p_pckCert, &tcb_info_obj, p_fmspc,
-                    FMSPC_SIZE, qe_tcb, enclaveIdentity, p_td_report_body,
-                    p_td_report_body_size);
-
-                if (ret != SGX_QL_SUCCESS)
-                {
-                    memset(p_td_report_body, 0, *p_td_report_body_size);
+            // Hand back what we parsed, so a caller rendering the result in its
+            // own format does not have to parse the collateral a second time.
+            if (p_details != NULL) {
+                auto details_pck_cert = chain.getPckCert();
+                if (details_pck_cert == nullptr) {
+                    ret = SGX_QL_PCK_CERT_CHAIN_ERROR;
                     break;
                 }
+                // chain was parsed from this quote above, so the PCK cert already
+                // carries the FMSPc; re-extracting it would parse the chain twice.
+                const auto &details_fmspc = details_pck_cert->getFmspc();
+                if (details_fmspc.size() != FMSPC_SIZE) {
+                    ret = SGX_QL_PCK_CERT_CHAIN_ERROR;
+                    break;
+                }
+                std::copy(details_fmspc.begin(), details_fmspc.end(), p_details->fmspc);
+                p_details->quote = quote;
+                p_details->pck_cert = details_pck_cert;
+                p_details->tcb_info = tcb_info_obj;
+                p_details->qe_identity = enclaveIdentity;
             }
-            catch (...)  // FIXME(pre-existing): getMatchingQETcbLevel/getMatchingTcbLevel throw raw quote3_error_t, not std::exception
-            {
-                ret = SGX_QL_ERROR_UNEXPECTED;
-                break;
-            }
-#endif
         }
 
     } while (0);
@@ -1560,4 +1290,20 @@ quote3_error_t qvl_verify_quote(
     }
 
     return ret;
+}
+
+quote3_error_t qvl_verify_quote(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    uint32_t supplemental_data_size,
+    uint8_t *p_supplemental_data) {
+    return qvl_verify_quote_with_details(p_quote, quote_size, p_quote_collateral,
+        expiration_check_date, p_collateral_expiration_status,
+        p_quote_verification_result,
+        supplemental_data_size, p_supplemental_data,
+        NULL, 0, NULL);
 }
