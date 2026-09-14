@@ -10,8 +10,6 @@ permissions:
   actions: read
   checks: read
   contents: read
-  issues: write
-  pull-requests: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -158,6 +156,7 @@ jobs:
       with:
         submodules: recursive
         token: ${{ secrets.ALL_REPO_CONTENTS_READ_PAT || github.token }}
+        persist-credentials: false
 
     - name: Install dependencies
       shell: bash
