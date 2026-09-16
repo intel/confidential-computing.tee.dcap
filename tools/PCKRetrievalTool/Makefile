@@ -103,13 +103,13 @@ all: $(App_Name)
 
 ######## App Objects ########
 
-App/pce_u.c: 
+App/pce_u.c App/pce_u.h: 
 	cd App && $(SGX_EDGER8R) --untrusted ../../../ae/dep/pce/pce.edl 
-	@echo "GEN  =>  $@"
+	@echo "GEN  =>  App/pce_u.c"
 
-App/id_enclave_u.c: 
+App/id_enclave_u.c App/id_enclave_u.h: 
 	cd App && $(SGX_EDGER8R) --untrusted ../../../ae/id_enclave/id_enclave.edl
-	echo "GEN  =>  $@"
+	echo "GEN  =>  App/id_enclave_u.c"
 
 App/id_enclave_u.o: App/id_enclave_u.c
 	@$(CC) $(App_C_Flags) -c $< -o $@
@@ -118,6 +118,8 @@ App/id_enclave_u.o: App/id_enclave_u.c
 App/pce_u.o: App/pce_u.c
 	@$(CC) $(App_C_Flags) -c $< -o $@
 	@echo "CC   <=  $<"
+
+App/utility.o: App/id_enclave_u.h App/pce_u.h
 
 App/%.o: App/%.cpp
 	$(CXX) $(App_Cpp_Flags) -c $< -o $@
