@@ -36,11 +36,6 @@ QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
 SGX_COMMON_CFLAGS	+= $(CFLAGS) -g -fPIC -Wno-attributes -USGX_TRUSTED
 SGX_COMMON_CXXFLAGS	+= $(CXXFLAGS) -g -fPIC -USGX_TRUSTED
 
-ifeq ($(CC_NO_LESS_THAN_8), 1)
-    SGX_COMMON_CFLAGS += -fcf-protection=none
-    SGX_COMMON_CXXFLAGS += -fcf-protection=none
-endif
-
 QVL_LIB_OBJS := $(QVL_LIB_FILES:.cpp=_untrusted.o)
 QVL_PARSER_OBJS := $(QVL_PARSER_FILES:.cpp=_untrusted.o)
 
