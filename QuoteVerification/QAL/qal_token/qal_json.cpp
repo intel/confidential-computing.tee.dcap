@@ -117,7 +117,7 @@ std::string get_info_from_jwt(const char *p_jwt_str,
             auto jwk_str = jwk_json.to_str();
             if (convert_jwk_to_pem_str(jwk_str, pub_key) == false)
             {
-                SE_TRACE(SE_TRACE_DEBUG, "Fail to convert jwk to pem\n");
+                QAL_TRACE(QAL_LOG_DEBUG, "Fail to convert jwk to pem\n");
                 return "";
             }
             auto verifier =
@@ -129,7 +129,7 @@ std::string get_info_from_jwt(const char *p_jwt_str,
             }
             catch (...)
             {
-                SE_TRACE(SE_TRACE_DEBUG, "Fail to verify the JWT: \n%s\n\n", jwt_str.c_str());
+                QAL_TRACE(QAL_LOG_DEBUG, "Fail to verify the JWT: \n%s\n\n", jwt_str.c_str());
                 return "";
             }
 
@@ -170,7 +170,7 @@ std::string get_info_from_jwt(const char *p_jwt_str,
     }
     catch (...)
     {
-        SE_TRACE(SE_TRACE_DEBUG, "Fail to verify the JWT: \n%s\n\n", jwt_str.c_str());
+        QAL_TRACE(QAL_LOG_DEBUG, "Fail to verify the JWT: \n%s\n\n", jwt_str.c_str());
     }
     // Don't support other alg/types
     return "";
@@ -187,7 +187,7 @@ static quote3_error_t get_default_platform_policy_from_pccs(const uint8_t *fmspc
     ret = tee_dcap_get_default_platform_policy(fmspc, fmspc_size, pp_default_platform_policy, p_default_platform_policy_size);
     if (SGX_QL_SUCCESS != ret)
     {
-        se_trace(SE_TRACE_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
+        qal_trace(QAL_LOG_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
     }
 #else
     uint8_t *p_tmp_platform_policy = NULL;
@@ -256,7 +256,7 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
             report_array[index]["environment"].HasMember("class_id") == false ||
             report_array[index]["environment"]["class_id"].IsString() == false)
         {
-            se_trace(SE_TRACE_ERROR, "The input QVL result is not correct.\n");
+            qal_trace(QAL_LOG_ERROR, "The input QVL result is not correct.\n");
             return SGX_QL_ERROR_INVALID_PARAMETER;
         }
         std::string class_id = report_array[index]["environment"]["class_id"].GetString();
@@ -270,7 +270,7 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
                 {
                     return ret;
                 }
-                se_trace(SE_TRACE_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
+                qal_trace(QAL_LOG_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
             }
             break;
         }
@@ -386,7 +386,7 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
         }
         if(finish_set == false)
         {
-            se_trace(SE_TRACE_ERROR, "The policies from PCCS are unacceptable. Will use the strict default policies.\n");
+            qal_trace(QAL_LOG_ERROR, "The policies from PCCS are unacceptable. Will use the strict default policies.\n");
         }
     }
     if (p_platform_policy != NULL)
@@ -533,7 +533,7 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
                report_array[j]["environment"].HasMember("class_id") == false ||
                report_array[j]["environment"]["class_id"].IsString() == false)
             {
-                se_trace(SE_TRACE_ERROR, "The input QVL result is not correct.\n");
+                qal_trace(QAL_LOG_ERROR, "The input QVL result is not correct.\n");
                 return SGX_QL_ERROR_INVALID_PARAMETER;
             }
             std::string class_id = report_array[j]["environment"]["class_id"].GetString();
@@ -550,7 +550,7 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
                         const char *tmp_str = report_array[j]["measurement"]["fmspc"].GetString();
                         if (strlen(tmp_str) != FMSPC_SIZE * 2)
                         {
-                            se_trace(SE_TRACE_ERROR, "The input QVL result is not correct.\n");
+                            qal_trace(QAL_LOG_ERROR, "The input QVL result is not correct.\n");
                             return SGX_QL_ERROR_INVALID_PARAMETER;
                         }
                         for (uint32_t z = 0; z < strlen(tmp_str) / 2; z++)
@@ -572,13 +572,13 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
                     policy_array[z]["environment"].HasMember("class_id") == false ||
                     policy_array[z]["environment"]["class_id"].IsString() == false)
                 {
-                    se_trace(SE_TRACE_ERROR, "The policy format is not correct. Item: %d, policy:\n%s\n", i, p_qaps[i]);
+                    qal_trace(QAL_LOG_ERROR, "The policy format is not correct. Item: %d, policy:\n%s\n", i, p_qaps[i]);
                     return SGX_QL_ERROR_INVALID_PARAMETER;
                 }
                 std::string class_id_p = policy_array[z]["environment"]["class_id"].GetString();
                 if(std::find(desired_id_vec.begin(), desired_id_vec.end(), class_id_p) == desired_id_vec.end())
                 {
-                    se_trace(SE_TRACE_ERROR, "The policy format is not correct. Item: %d, policy:\n%s\n", i, p_qaps[i]);
+                    qal_trace(QAL_LOG_ERROR, "The policy format is not correct. Item: %d, policy:\n%s\n", i, p_qaps[i]);
                     return SGX_QL_ERROR_INVALID_PARAMETER;
                 }
                 if (class_id_p == class_id)
@@ -611,7 +611,7 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
                     }
                     else
                     {
-                        se_trace(SE_TRACE_ERROR, "The input policies are not correct. Repeatedly entering numerous policies with the same class_id is prohibited.\n");
+                        qal_trace(QAL_LOG_ERROR, "The input policies are not correct. Repeatedly entering numerous policies with the same class_id is prohibited.\n");
                         return SGX_QL_ERROR_INVALID_PARAMETER;
                     }
                 }
@@ -653,13 +653,13 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
     rapidjson::Writer<rapidjson::StringBuffer, rapidjson::Document::EncodingType, rapidjson::ASCII<>> writer(buffer);
     json_doc.Accept(writer);
 
-    SE_TRACE(SE_TRACE_DEBUG, "\nWhole json: \n %s\n", buffer.GetString());
+    QAL_TRACE(QAL_LOG_DEBUG, "\nWhole json: \n %s\n", buffer.GetString());
     {
         rapidjson::Document doc;
         doc.SetObject();
         if (doc.Parse<rapidjson::kParseStopWhenDoneFlag | rapidjson::kParseCommentsFlag>(buffer.GetString()).HasParseError())
         {
-            SE_TRACE(SE_TRACE_DEBUG, "error with offset %lu, %d\n", doc.GetErrorOffset(), doc.GetParseError());
+            QAL_TRACE(QAL_LOG_DEBUG, "error with offset %lu, %d\n", doc.GetErrorOffset(), doc.GetParseError());
             return SGX_QL_ERROR_INVALID_PARAMETER;
         }
     }

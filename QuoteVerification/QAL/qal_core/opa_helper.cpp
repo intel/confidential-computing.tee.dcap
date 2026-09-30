@@ -40,7 +40,7 @@ int opa_builtins(wasm_module_inst_t module_inst,  wasm_exec_env_t exec_env)
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "builtins"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for builtins\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for builtins\n");
 	    return 0;
     }
 
@@ -48,7 +48,7 @@ int opa_builtins(wasm_module_inst_t module_inst,  wasm_exec_env_t exec_env)
     wasm_val_t args[1];
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 0, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for builtins\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for builtins\n");
         return 0;
     }
 
@@ -62,7 +62,7 @@ int opa_eval_ctx_new(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env)
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_eval_ctx_new"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_new\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_new\n");
 	    return 0;
     }
 
@@ -70,7 +70,7 @@ int opa_eval_ctx_new(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env)
     wasm_val_t args[1];
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 0, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_new\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_new\n");
         return 0;
     }
     return rets[0].of.i32;
@@ -83,7 +83,7 @@ void opa_eval_ctx_set_input(wasm_module_inst_t module_inst, wasm_exec_env_t exec
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_eval_ctx_set_input"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_set_input\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_set_input\n");
 	    return;
     }
 
@@ -96,7 +96,7 @@ void opa_eval_ctx_set_input(wasm_module_inst_t module_inst, wasm_exec_env_t exec
 
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 0, rets, 2, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_set_input\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_set_input\n");
         return;
     }
 
@@ -121,7 +121,7 @@ int eval(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int ctx)
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "eval"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for eval\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for eval\n");
 	    return -1;
     }
 
@@ -131,7 +131,7 @@ int eval(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int ctx)
     args[0].of.i32 = ctx;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for eval\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for eval\n");
         return -1;
     }
     // eval's return value is reserved. So we will directly return 0 instead of rets.
@@ -144,7 +144,7 @@ int opa_eval_ctx_get_result(wasm_module_inst_t module_inst, wasm_exec_env_t exec
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_eval_ctx_get_result"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_get_result\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_eval_ctx_get_result\n");
 	    return 0;
     }
 
@@ -154,7 +154,7 @@ int opa_eval_ctx_get_result(wasm_module_inst_t module_inst, wasm_exec_env_t exec
     args[0].of.i32 = ctx;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_get_result\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_eval_ctx_get_result\n");
         return 0;
     }
 
@@ -168,7 +168,7 @@ int opa_malloc(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, uint32_
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_malloc"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_malloc\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_malloc\n");
 	    return 0;
     }
 
@@ -178,7 +178,7 @@ int opa_malloc(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, uint32_
     args[0].of.i32 = (int)size;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_malloc\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_malloc\n");
         return 0;
     }
 
@@ -191,7 +191,7 @@ void opa_free(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int addr
    wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_free"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_free\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_free\n");
 	    return;
     }
     
@@ -200,7 +200,7 @@ void opa_free(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int addr
     args[0].of.i32 = addr;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 0, NULL, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_free\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_free\n");
         return;
     }
 
@@ -213,7 +213,7 @@ int opa_json_parse(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_json_parse"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_json_parse\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_json_parse\n");
 	    return 0;
     }
 
@@ -226,7 +226,7 @@ int opa_json_parse(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int
 
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 2, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_json_parse\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_json_parse\n");
         return 0;
     }
 
@@ -241,7 +241,7 @@ int opa_json_dump(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int 
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_json_dump"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_json_dump\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_json_dump\n");
 	    return 0;
     }
 
@@ -251,7 +251,7 @@ int opa_json_dump(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, int 
     args[0].of.i32 = v;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_json_dump\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_json_dump\n");
         return 0;
     }
 
@@ -265,7 +265,7 @@ int opa_heap_ptr_get(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env)
     wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_heap_ptr_get"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_heap_ptr_get\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_heap_ptr_get\n");
 	    return 0;
     }
 
@@ -273,7 +273,7 @@ int opa_heap_ptr_get(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env)
 
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 1, rets, 0, NULL)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_heap_ptr_get\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_heap_ptr_get\n");
         return 0;
     }
 
@@ -286,7 +286,7 @@ void opa_heap_ptr_set(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, 
        wasm_function_inst_t func = NULL;
 
     if(!(func = wasm_runtime_lookup_function(module_inst, "opa_heap_ptr_set"))){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_lookup_function for opa_heap_ptr_set\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_lookup_function for opa_heap_ptr_set\n");
 	    return;
     }
 
@@ -295,7 +295,7 @@ void opa_heap_ptr_set(wasm_module_inst_t module_inst, wasm_exec_env_t exec_env, 
     args[0].of.i32 = addr;
 
     if(!wasm_runtime_call_wasm_a(exec_env, func, 0, NULL, 1, args)){
-        SE_TRACE(SE_TRACE_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_heap_ptr_set\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed in wasm_runtime_call_wasm_a for opa_heap_ptr_set\n");
         return;
     }
 
@@ -333,7 +333,7 @@ int opa_builtin0(wasm_exec_env_t exec_env, int builtin_id, void *ctx)
 
             void *json_buffer = wasm_runtime_addr_app_to_native(wasm_inst, input_buffer);
             memset(json_buffer, 0, s.length()+1);
-            memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
+            qal_memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
             int memory = opa_json_parse(wasm_inst, exec_env, input_buffer, (uint32_t)s.length());
             if(memory == 0)
             {
@@ -343,7 +343,7 @@ int opa_builtin0(wasm_exec_env_t exec_env, int builtin_id, void *ctx)
         }
         else
         {
-            SE_TRACE(SE_TRACE_DEBUG, "\n Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
+            QAL_TRACE(QAL_LOG_DEBUG, "\n Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
             abort();
         }
     }
@@ -380,7 +380,7 @@ int opa_builtin1(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value*
 
             void *json_buffer = wasm_runtime_addr_app_to_native(wasm_inst, input_buffer);
             memset(json_buffer, 0, s.length()+1);
-            memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
+            qal_memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
             int memory = opa_json_parse(wasm_inst, exec_env, input_buffer, (uint32_t)s.length());
             if(memory == 0)
             {
@@ -390,7 +390,7 @@ int opa_builtin1(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value*
         }
         else
         {
-            SE_TRACE(SE_TRACE_DEBUG, "Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
+            QAL_TRACE(QAL_LOG_DEBUG, "Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
             abort();
         }
     }
@@ -431,7 +431,7 @@ int opa_builtin2(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value 
 
             void *json_buffer = wasm_runtime_addr_app_to_native(wasm_inst, input_buffer);
             memset(json_buffer, 0, s.length()+1);
-            memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
+            qal_memcpy_s((void *)json_buffer, s.length(), s.c_str(), s.length());
             int memory = opa_json_parse(wasm_inst, exec_env, input_buffer, (uint32_t)s.length());
             if (memory == 0)
             {
@@ -441,7 +441,7 @@ int opa_builtin2(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value 
         }
         else
         {
-            SE_TRACE(SE_TRACE_DEBUG, "Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
+            QAL_TRACE(QAL_LOG_DEBUG, "Didn't find the function - builtID: %d, function_name: %s\n", builtin_id, str.c_str());
             abort();
         }
     }
@@ -458,7 +458,7 @@ int opa_builtin3(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value*
     UNUSED(a2);
     UNUSED(a3);
     
-    SE_TRACE(SE_TRACE_DEBUG, "opa_builtin3\n");
+    QAL_TRACE(QAL_LOG_DEBUG, "opa_builtin3\n");
     return 0;
 }
 //opa_value *opa_builtin4(wasm_exec_env_t exec_env, int, void *, opa_value *, opa_value *, opa_value *, opa_value *)
@@ -472,7 +472,7 @@ int opa_builtin4(wasm_exec_env_t exec_env, int builtin_id, void *ctx, opa_value*
     UNUSED(a3);
     UNUSED(a4);
 
-    SE_TRACE(SE_TRACE_DEBUG, "opa_builtin4\n");
+    QAL_TRACE(QAL_LOG_DEBUG, "opa_builtin4\n");
     return 0;
 }
 
@@ -482,6 +482,6 @@ void opa_abort(wasm_exec_env_t exec_env, const char *msg)
     int addr = wasm_runtime_addr_native_to_app(wasm_inst, (void *)msg);
     int arg = opa_json_dump(wasm_inst, exec_env, addr);
     char *json_arg = (char *)wasm_runtime_addr_app_to_native(wasm_inst, arg);
-    se_trace(SE_TRACE_ERROR, "abort message = %s\n", json_arg);
+    qal_trace(QAL_LOG_ERROR, "abort message = %s\n", json_arg);
     abort();
 }

@@ -32,10 +32,8 @@
 #include "qal_common.h"
 #ifndef BUILD_QAE
 #include <cpuid.h>
-#include "se_trace.h"
 #else
 #include "sgx_error.h"
-#include "qae_t.h"
 #include "sgx_trts.h"
 #endif
 
@@ -52,7 +50,7 @@ uint64_t get_ns_since_epoch(std::string str)
     memset(&tm, 0, sizeof(tm));
     if (strptime(str.c_str(), "\"%Y-%m-%dT%H:%M:%SZ\"", &tm) == NULL)
     {
-        se_trace(SE_TRACE_ERROR, "\033[0;31mERROR:\033[0m The format of \"%s\" is not correct. It should be UCT with format \"YYYY-MM-DDThh:mm:ssZ\"\n", str.c_str());
+        qal_trace(QAL_LOG_ERROR, "\033[0;31mERROR:\033[0m The format of \"%s\" is not correct. It should be UCT with format \"YYYY-MM-DDThh:mm:ssZ\"\n", str.c_str());
         return UINT64_MAX;
     }
     time_t t = mktime(&tm);
@@ -111,7 +109,7 @@ uint64_t get_rand_n(std::string str, uint64_t n)
     }
     else
     {
-        se_trace(SE_TRACE_ERROR, "\033[0;31mERROR:\033[0m RDRAND instruction is required to be supported...\n");
+        qal_trace(QAL_LOG_ERROR, "\033[0;31mERROR:\033[0m RDRAND instruction is required to be supported...\n");
         abort();
     }
 }

@@ -80,7 +80,7 @@ static int init_wasm_runtime_once()
                 // Initialize runtime environment
                 if (!wasm_runtime_full_init(&init_args))
                 {
-                    se_trace(SE_TRACE_ERROR, "Init runtime environment failed.\n");
+                    qal_trace(QAL_LOG_ERROR, "Init runtime environment failed.\n");
                     g_wasm_init = -1;
                     break;
                 }
@@ -89,14 +89,14 @@ static int init_wasm_runtime_once()
                 if (!(g_wasm_module = wasm_runtime_load(g_wasm_buf, (uint32_t)g_wasm_size,
                                                         error_buf, sizeof(error_buf))))
                 {
-                    se_trace(SE_TRACE_ERROR, "Read WASM file failed.\n");
+                    qal_trace(QAL_LOG_ERROR, "Read WASM file failed.\n");
                     wasm_runtime_destroy();
                     g_wasm_init = -1;
                     break;
                 }
                 else
                 {
-                    SE_TRACE(SE_TRACE_DEBUG, "Init runtime environment successfully.\n");
+                    QAL_TRACE(QAL_LOG_DEBUG, "Init runtime environment successfully.\n");
                     g_wasm_init = 1;
                 }
             } while (0);
@@ -124,13 +124,13 @@ static int prepare_builtin_once(const char *json_buffer_builtins)
             picojson::parse(v, json_buffer_builtins, json_buffer_builtins + strlen(json_buffer_builtins), &err);
             if (!err.empty())
             {
-                SE_TRACE(SE_TRACE_DEBUG, "%s\n", err.c_str());
+                QAL_TRACE(QAL_LOG_DEBUG, "%s\n", err.c_str());
                 pthread_mutex_unlock(&g_wasm_mutex);
                 return -1;
             }
             if (!v.is<picojson::object>())
             {
-                SE_TRACE(SE_TRACE_DEBUG, "JSON is not an object\n");
+                QAL_TRACE(QAL_LOG_DEBUG, "JSON is not an object\n");
                 pthread_mutex_unlock(&g_wasm_mutex);
                 return -1;
             }
@@ -146,7 +146,7 @@ static int prepare_builtin_once(const char *json_buffer_builtins)
                     g_builtin_func_map.insert(std::pair<std::string, void *>("rand.intn", (void *)get_rand_n));
                 else
                 {
-                    SE_TRACE(SE_TRACE_DEBUG, "Warning: No implementation is provided for the builtin function %s.\n", i->first.c_str());
+                    QAL_TRACE(QAL_LOG_DEBUG, "Warning: No implementation is provided for the builtin function %s.\n", i->first.c_str());
                 }
             }
             g_builtin_prepared = true;
@@ -184,13 +184,13 @@ quote3_error_t OPAEvaluateEngine::prepare_wasm(uint32_t stack_size, uint32_t hea
 
     if (init_wasm_runtime_once() != 1)
     {
-        se_trace(SE_TRACE_ERROR, "Failed to initialize the wasm global environment.\n");
+        qal_trace(QAL_LOG_ERROR, "Failed to initialize the wasm global environment.\n");
         return SGX_QL_ERROR_UNEXPECTED;
     }
 
     if (wasm_runtime_init_thread_env() == false)
     {
-        SE_TRACE(SE_TRACE_DEBUG, "Failed to initialize the wasm thread environment.\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed to initialize the wasm thread environment.\n");
         return SGX_QL_ERROR_UNEXPECTED;
     }
 
@@ -198,12 +198,12 @@ quote3_error_t OPAEvaluateEngine::prepare_wasm(uint32_t stack_size, uint32_t hea
     if (!(m_wasm_module_inst = wasm_runtime_instantiate(g_wasm_module, m_stack_size, m_heap_size,
                                                         error_buf, sizeof(error_buf))))
     {
-        SE_TRACE(SE_TRACE_DEBUG, "%s\n", error_buf);
+        QAL_TRACE(QAL_LOG_DEBUG, "%s\n", error_buf);
         return SGX_QL_ERROR_UNEXPECTED;
     }
     if (!(m_exec_env = wasm_runtime_create_exec_env(m_wasm_module_inst, m_stack_size)))
     {
-        SE_TRACE(SE_TRACE_DEBUG, "Failed to create wasm execution environment.\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "Failed to create wasm execution environment.\n");
         return SGX_QL_ERROR_UNEXPECTED;
     }
     int builtins = opa_builtins(m_wasm_module_inst, m_exec_env);
@@ -235,7 +235,7 @@ quote3_error_t OPAEvaluateEngine::start_eval(const uint8_t *input_json_buf, uint
     void *json_buffer = wasm_runtime_addr_app_to_native(m_wasm_module_inst, input_buffer);
     memset(json_buffer, 0, json_size);
 
-    memcpy_s((void *)json_buffer, json_size, input_json_buf, json_size);
+    qal_memcpy_s((void *)json_buffer, json_size, input_json_buf, json_size);
 
     int input = opa_json_parse(m_wasm_module_inst, m_exec_env, input_buffer, json_size);
     CHECK_OPA_RET(input);
@@ -245,7 +245,7 @@ quote3_error_t OPAEvaluateEngine::start_eval(const uint8_t *input_json_buf, uint
     int ret = eval(m_wasm_module_inst, m_exec_env, ctx);
     if (ret != 0)
     {
-        SE_TRACE(SE_TRACE_DEBUG, "OPA eval() returns failure\n");
+        QAL_TRACE(QAL_LOG_DEBUG, "OPA eval() returns failure\n");
         return SGX_QL_ERROR_UNEXPECTED;
     }
 
@@ -255,7 +255,7 @@ quote3_error_t OPAEvaluateEngine::start_eval(const uint8_t *input_json_buf, uint
     CHECK_OPA_RET(json_result);
 
     char *json_buffer_result = (char *)wasm_runtime_addr_app_to_native(m_wasm_module_inst, json_result);
-    se_trace(SE_TRACE_NOTICE, "eval result is: %s\n", (char *)json_buffer_result);
+    qal_trace(QAL_LOG_NOTICE, "eval result is: %s\n", (char *)json_buffer_result);
     opa_free(m_wasm_module_inst, m_exec_env, input_buffer);
 
     std::string str(json_buffer_result);
@@ -266,7 +266,7 @@ quote3_error_t OPAEvaluateEngine::start_eval(const uint8_t *input_json_buf, uint
                      .set_issuer("quote appraisal entity")
                      .set_payload_claim("appraisal_result", jwt::claim(str))
                      .sign(jwt::algorithm::none{});
-    se_trace(SE_TRACE_NOTICE, "Unsigned token: %s\n", token.c_str());
+    qal_trace(QAL_LOG_NOTICE, "Unsigned token: %s\n", token.c_str());
 #else
     std::string jwk, priv_key;
     if (generate_ec384_keys(jwk, priv_key) != 0)
@@ -291,7 +291,7 @@ quote3_error_t OPAEvaluateEngine::start_eval(const uint8_t *input_json_buf, uint
     {
         return SGX_QL_ERROR_OUT_OF_MEMORY;
     }
-    memcpy_s(result_token_buf, token.length(), token.c_str(), token.length());
+    qal_memcpy_s(result_token_buf, token.length(), token.c_str(), token.length());
     result_token_buf[token.length()] = 0;
     *p_appraisal_result_token = result_token_buf;
     *p_appraisal_result_token_buffer_size = (uint32_t)token.length() + 1;

@@ -66,6 +66,17 @@ quote3_error_t construct_complete_json(const uint8_t *a, uint8_t **b,
         : SGX_QL_ERROR_UNEXPECTED;
 }
 
+// ---- qal_trace.h -----------------------------------------------------------
+void qal_set_logging_callback(qal_logging_callback_t, int)
+{
+}
+
+// Always off: these tests exercise the mocked engine, not its diagnostics.
+int qal_trace_enabled(int)
+{
+    return 0;
+}
+
 // ---- qal_auth.h ------------------------------------------------------------
 quote3_error_t authenticate_appraisal_result_internal(
     const uint8_t *a, uint32_t b, const char *c,

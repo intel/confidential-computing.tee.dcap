@@ -21,6 +21,19 @@
 
 #define INVALID_AUTH_STATUS -2
 
+// QAL reports diagnostics through its own callback; forward them into the shared
+// DCAP trace so an installed sgx_ql_set_logging_callback still sees them.
+static void qal_trace_to_se_trace(int level, const char *message)
+{
+    // message already carries the caller's newline.
+    se_trace_internal(level + 1, "%s", message);
+}
+
+static void sync_qal_logging(void)
+{
+    qal_set_logging_callback(qal_trace_to_se_trace, (int)sgx_trace_loglevel);
+}
+
 quote3_error_t tee_appraise_verification_token(
     const uint8_t *p_verification_result_token,
     uint8_t **p_qaps,
@@ -32,6 +45,8 @@ quote3_error_t tee_appraise_verification_token(
 {
     quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
     sgx_enclave_id_t qae_id = 0;
+
+    sync_qal_logging();
 
     if (p_verification_result_token == NULL ||
         appraisal_check_date == 0)
@@ -119,6 +134,8 @@ quote3_error_t tee_authenticate_appraisal_result_ex(const uint8_t *p_quote,
                                                     tee_policy_auth_result_t *result,
                                                     sgx_ql_qe_report_info_t *p_qae_report_info)
 {
+    sync_qal_logging();
+
     if (p_appraisal_result_token == NULL || p_policies == NULL || result == NULL || p_td_identity != NULL || p_td_tcb_mapping_table != NULL)
     {
         return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -196,6 +213,8 @@ quote3_error_t tee_authenticate_policy_owner(const uint8_t *p_quote,
                                              tee_policy_auth_result_t *result,
                                              sgx_ql_qe_report_info_t *p_qae_report_info)
 {
+    sync_qal_logging();
+
     if (p_appraisal_result_token == NULL || result == NULL)
     {
         return TEE_ERROR_INVALID_PARAMETER;

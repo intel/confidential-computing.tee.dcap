@@ -29,10 +29,21 @@
 #pragma once
 
 #include "sgx_error.h"
-#include "se_memcpy.h"
+#include "qal_trace.h"
 #include <string>
 #include <cstdint>
 #include <cstddef>
+#include <string.h>
+
+// Distinct name so a consumer may also pull in a platform memcpy_s in the same
+// translation unit.
+static inline int qal_memcpy_s(void *dest, size_t numberOfElements, const void *src, size_t count)
+{
+    if(numberOfElements<count)
+        return -1;
+    memcpy(dest, src, count);
+    return 0;
+}
 
 #define UNUSED(val) (void)(val)
 
@@ -41,7 +52,6 @@
 #define MAX_KEY_SIZE 4096
 
 #ifndef  BUILD_QAE
-#include "se_trace.h"
 #include <sgx_ql_lib_common.h>
 #include "sgx_report.h"
 
@@ -60,9 +70,6 @@ quote3_error_t tee_qae_get_target_info(sgx_target_info_t *p_target_info);
 #include <stdio.h>
 #include <string.h>
 
-#define SE_TRACE(debug_level, fmt, ...)
-
-#define se_trace(debug_level, fmt, ...)
 
 #endif
 

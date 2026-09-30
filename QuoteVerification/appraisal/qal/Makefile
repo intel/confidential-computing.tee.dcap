@@ -52,7 +52,7 @@ endif
 
 QAL_Cpp_Files := $(wildcard *.cpp)
 QAL_CXX_Obj_Files := $(QAL_Cpp_Files:.cpp=.o)
-QAL_CXX_Common_Objs := ec_key.o
+QAL_CXX_Common_Objs := ec_key.o qal_trace.o
 
 QAL_CORE_DIR := $(QAL_DIR)/qal_core
 QAL_CORE_Obj_Files := opa_wasm.o opa_helper.o opa_builtins.o
@@ -127,6 +127,9 @@ $(QAL_C_Common_Objs): %.o:$(COMMON_DIR)/src/%.c
 	$(CC) $(QAL_C_Flags) -c $< -o $@
 
 ec_key.o: $(QAL_DIR)/common/ec_key.cpp
+	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
+
+qal_trace.o: $(QAL_DIR)/common/qal_trace.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
 
 wasm_lib:

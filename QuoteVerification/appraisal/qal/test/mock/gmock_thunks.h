@@ -11,6 +11,7 @@
 #include "qae_wrapper.h"
 #include "qal_json.h"
 #include "qal_auth.h"
+#include "qal_trace.h"
 #include "opa_wasm.h"
 
 namespace dcap_qal_test {

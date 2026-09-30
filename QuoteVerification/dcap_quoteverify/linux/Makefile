@@ -54,7 +54,7 @@ QVL_VERIFY_C_SRCS += qve_u.c
 QVL_VERIFY_CPP_OBJS := $(QVL_VERIFY_CPP_SRCS:.cpp=.o)
 QVL_VERIFY_CPP_OBJS_STATIC := $(QVL_VERIFY_CPP_SRCS:.cpp=_s.o)
 QVL_VERIFY_C_OBJS := $(QVL_VERIFY_C_SRCS:.c=.o)
-QVL_LIB_COMMON_OBJS := ec_key.o
+QVL_LIB_COMMON_OBJS := ec_key.o qal_trace.o
 
 QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qve_logic.cpp
 QVE_LOGIC_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve_logic.o
@@ -127,6 +127,10 @@ $(QVL_VERIFY_C_OBJS): %.o: %.c qve_u.c
 
 # Full ec_key: this untrusted lib links qal_auth/qal_json, which call convert_jwk_to_pem_str (absent from the slim QvE copy).
 ec_key.o: $(QAL_DIR)/common/ec_key.cpp
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
+	@echo "CXX  <=  $<"
+
+qal_trace.o: $(QAL_DIR)/common/qal_trace.cpp
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(QVL_VERIFY_INC) -c $< -o $@
 	@echo "CXX  <=  $<"
 
