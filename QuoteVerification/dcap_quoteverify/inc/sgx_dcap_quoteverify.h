@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -40,6 +40,7 @@
 
 #include <sgx_qve_header.h>
 #include <sgx_ql_quote.h>
+#include <sgx_quote_4.h>
 
 #if defined(__cplusplus)
 extern "C" {
@@ -373,7 +374,72 @@ quote3_error_t tee_verify_quote(
  */
 quote3_error_t tee_get_fmspc_from_quote(const uint8_t* p_quote, uint32_t quote_size,
     uint8_t* p_fmspc_from_quote, uint32_t fmspc_from_quote_size);
-    
+
+/**
+ * tee_tcb_level_type_t is an enumeration to specify the TCB level type
+ */
+typedef enum _tee_tcb_level_type_t {
+    TD_TCB_LEVEL = 0,
+    TD_SGX_ATTESTATION_TCB_LEVEL,
+    TD_DICE_ATTESTATION_TCB_LEVEL
+} tee_tcb_level_type_t;
+
+#ifndef MODEL_SIZE
+#define MODEL_SIZE 25 // model size string is 24 + 1 byte for null
+#endif
+typedef uint8_t tee_fmspc_t[MODEL_SIZE];
+
+/**
+ * tee_platform_tcb_info_t is a structure to specify the platform TCB information
+ */
+typedef struct _tee_platform_tcb_info_t
+{
+    tee_tcb_level_type_t type;
+    tee_fmspc_t model;
+    tee_cpu_svn_t platform_cpusvn;
+    tee_tcb_svn_t platform_tdx_tcb_svn;
+    sgx_isv_svn_t sgx_pce_svn; // 0’ed in case type != TD_SGX_ATTESTATION_TCB_LEVEL
+    sgx_isv_svn_t sgx_tdqe_svn; // 0’ed in case type != TD_SGX_ATTESTATION_TCB_LEVEL
+} tee_platform_tcb_info_t;
+
+#ifndef TEE_ATTESTATION_ENV_T_DEFINED
+#define TEE_ATTESTATION_ENV_T_DEFINED
+typedef enum _tee_attestation_env_t
+{
+    TEE_ATT_ENV_LIV = 0,
+    TEE_ATT_ENV_SBX = 1,
+    TEE_ATT_ENV_VAL = 2
+} tee_attestation_env_t;
+#endif
+
+/**
+ * tee_evaluate_tcb is a new API to evaluate TCB status for both SGX and TDX
+ *
+ * @param p_platform_tcb_info [IN] - Pointer to tee_platform_tcb_info_t structure
+ * @param p_tcb_level_collateral [IN] - Pointer to sgx_ql_qve_collateral_t structure
+ * @param p_environment [IN] - Pointer to PCS service environment
+ * @param expiration_check_date [IN] - Date to check for expiration
+ * @param p_collateral_expiration_status [OUT] - Pointer to collateral expiration status
+ * @param p_tcb_date [OUT] - Pointer to TCB date
+ * @param p_tcb_status [OUT] - Pointer to TCB status
+ * @param advisory_id_list [OUT] - Pointer to advisory ID list
+ * @return Status code of the operation, one of:
+ *      - TEE_SUCCESS
+ *      - TEE_ERROR_INVALID_PARAMETER
+ *      - TEE_ERROR_UNEXPECTED
+ *      - TEE_ERROR_PCK_CERT_CHAIN_ERROR
+ *      - TEE_ERROR_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
+ */
+quote3_error_t tee_evaluate_tcb (
+    const tee_platform_tcb_info_t *p_platform_tcb_info,
+    const uint8_t *p_tcb_level_collateral,
+    const tee_attestation_env_t *p_environment,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_tcb_status,
+    time_t *p_tcb_date,
+    char advisory_id_list[MAX_SA_LIST_SIZE]);
+
 #if defined(__cplusplus)
 }
 #endif

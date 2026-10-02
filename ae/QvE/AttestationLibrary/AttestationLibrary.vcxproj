@@ -331,6 +331,7 @@
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\OpensslHelpers\DigestUtils.cpp" />
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification\QuoteStructures.cpp" />
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Utils\MapModelToFmspc.cpp" />
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Utils\StatusPrinter.cpp" />
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\EvaluateTcb.cpp" />
     <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TcbLevelCheck.cpp" />

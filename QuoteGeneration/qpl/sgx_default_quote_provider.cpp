@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -182,7 +182,7 @@ quote3_error_t ql_get_quote_verification_collateral_internal(sgx_prod_type_t pro
                                                              const void* custom_param,
                                                              const uint16_t custom_param_length,
                                                              sgx_ql_qve_collateral_t **pp_quote_collateral) {
-    if (fmspc == NULL || fmspc_size != FMSPC_SIZE || pck_ca == NULL || pp_quote_collateral == NULL ||
+    if (fmspc == NULL || fmspc_size != FMSPC_SIZE || pp_quote_collateral == NULL ||
         (custom_param != NULL && custom_param_length == 0) ||
         (custom_param == NULL && custom_param_length != 0)) {
         qpl_log(SGX_QL_LOG_ERROR, "[QPL] Invalid parameter.\n");
@@ -225,19 +225,22 @@ quote3_error_t ql_get_quote_verification_collateral_internal(sgx_prod_type_t pro
             break;
         }
 
-        // Set PCK CRL and certchain
-        qcnl_ret = sgx_qcnl_get_pck_crl_chain(pck_ca, (uint16_t)strnlen(pck_ca, USHRT_MAX), base64_string, &p_pck_crl_chain, &pck_crl_chain_size);
-        if (qcnl_ret != SGX_QCNL_SUCCESS) {
-            qpl_log(SGX_QL_LOG_ERROR, "[QPL] Failed to get PCK CRL and certchain : 0x%04x\n", qcnl_ret);
-            ret = qcnl_error_to_ql_error(qcnl_ret);
-            break;
-        }
+        if (pck_ca != NULL)
+        {
+            // Set PCK CRL and certchain
+            qcnl_ret = sgx_qcnl_get_pck_crl_chain(pck_ca, (uint16_t)strnlen(pck_ca, USHRT_MAX), base64_string, &p_pck_crl_chain, &pck_crl_chain_size);
+            if (qcnl_ret != SGX_QCNL_SUCCESS) {
+                qpl_log(SGX_QL_LOG_ERROR, "[QPL] Failed to get PCK CRL and certchain : 0x%04x\n", qcnl_ret);
+                ret = qcnl_error_to_ql_error(qcnl_ret);
+                break;
+            }
 
-        ret = split_buffer(p_pck_crl_chain, pck_crl_chain_size, &(*pp_quote_collateral)->pck_crl, &(*pp_quote_collateral)->pck_crl_size,
-                           &(*pp_quote_collateral)->pck_crl_issuer_chain, &(*pp_quote_collateral)->pck_crl_issuer_chain_size);
-        if (ret != SGX_QL_SUCCESS) {
-            qpl_log(SGX_QL_LOG_ERROR, "[QPL] Failed to process PCK CRL.\n");
-            break;
+            ret = split_buffer(p_pck_crl_chain, pck_crl_chain_size, &(*pp_quote_collateral)->pck_crl, &(*pp_quote_collateral)->pck_crl_size,
+                               &(*pp_quote_collateral)->pck_crl_issuer_chain, &(*pp_quote_collateral)->pck_crl_issuer_chain_size);
+            if (ret != SGX_QL_SUCCESS) {
+                qpl_log(SGX_QL_LOG_ERROR, "[QPL] Failed to process PCK CRL.\n");
+                break;
+            }
         }
 
         // Set TCBInfo and certchain

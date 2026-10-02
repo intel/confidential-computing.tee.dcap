@@ -42,6 +42,7 @@
 #include <algorithm>
 #include <type_traits>
 #include <vector>
+#include <map>
 #include "QuoteVerification/Quote.h"
 #include "PckParser/CrlStore.h"
 #include "CertVerification/CertificateChain.h"
@@ -64,7 +65,7 @@ using namespace intel::sgx::dcap::constants;
 
 //Intel Root Public Key
 //
-const uint8_t INTEL_ROOT_PUB_KEY[] = {
+const uint8_t INTEL_ROOT_PUB_KEY_LIV[] = {
     0x04, 0x0b, 0xa9, 0xc4, 0xc0, 0xc0, 0xc8, 0x61, 0x93, 0xa3, 0xfe, 0x23, 0xd6, 0xb0, 0x2c,
     0xda, 0x10, 0xa8, 0xbb, 0xd4, 0xe8, 0x8e, 0x48, 0xb4, 0x45, 0x85, 0x61, 0xa3, 0x6e, 0x70,
     0x55, 0x25, 0xf5, 0x67, 0x91, 0x8e, 0x2e, 0xdc, 0x88, 0xe4, 0x0d, 0x86, 0x0b, 0xd0, 0xcc,
@@ -72,6 +73,25 @@ const uint8_t INTEL_ROOT_PUB_KEY[] = {
     0x09, 0x04, 0xae, 0x73, 0x94
 };
 
+//Intel SandBox Root Public Key
+//
+const uint8_t INTEL_ROOT_PUB_KEY_SBX[] = {
+    0x04, 0x4f, 0xfa, 0x0f, 0xfd, 0x56, 0x1c, 0xda, 0xd6, 0xc0, 0xf9, 0x8d, 0x30, 0x8c, 0x81,
+    0x28, 0xc5, 0xb9, 0x27, 0xa2, 0x73, 0x32, 0xc8, 0xe8, 0xeb, 0x13, 0xf6, 0xbe, 0x42, 0xb5,
+    0x71, 0xd6, 0x46, 0x6f, 0x53, 0xc6, 0x44, 0xff, 0xc2, 0xff, 0xc1, 0x02, 0x82, 0x20, 0xe4,
+    0x9a, 0x49, 0x66, 0xcf, 0x02, 0xf3, 0x2e, 0x2f, 0xb4, 0xd3, 0x49, 0xbb, 0x2c, 0xba, 0xed,
+    0x28, 0x90, 0x37, 0xa0, 0x2d
+};
+
+//Intel Validation/VAL Root Public Key
+//
+const uint8_t INTEL_ROOT_PUB_KEY_VAL[] = {
+    0x04, 0x22, 0x9E, 0xB2, 0x65, 0x5A, 0xFA, 0x2D, 0xEE, 0xFB, 0x9D, 0xB0, 0xFB, 0x56, 0xEF,
+    0x3E, 0x95, 0x88, 0x59, 0x99, 0x58, 0x0E, 0x1F, 0x2F, 0xE3, 0x43, 0x37, 0xF7, 0xC1, 0x64,
+    0x5F, 0x0C, 0xD2, 0xBA, 0x08, 0xA6, 0x3A, 0xEB, 0x48, 0x18, 0xA7, 0x6C, 0x76, 0x51, 0x11,
+    0x3A, 0x18, 0xB5, 0x93, 0xE7, 0x91, 0x61, 0xDA, 0xD5, 0xAC, 0x9F, 0xA5, 0x92, 0x64, 0x43,
+    0x5B, 0x3C, 0xBB, 0x68, 0x04
+};
 
 /**
  * Map Status error code to quote3_error_t error code.
@@ -90,7 +110,7 @@ static quote3_error_t status_error_to_quote3_error(Status status_err) {
     case STATUS_TCB_TD_RELAUNCH_ADVISED_CONFIGURATION_NEEDED:
         return SGX_QL_SUCCESS;
     case STATUS_MISSING_PARAMETERS:
-    case STATUS_INVALID_PARAMETER:
+    case STATUS_INVALID_PARAM:
         return SGX_QL_ERROR_INVALID_PARAMETER;
     case STATUS_UNSUPPORTED_QUOTE_FORMAT:
         return SGX_QL_QUOTE_FORMAT_UNSUPPORTED;
@@ -1044,7 +1064,7 @@ quote3_error_t qvl_verify_quote_with_details(
             std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(hardcode_root_pub_key));
         }
         else {
-            std::copy(std::begin(INTEL_ROOT_PUB_KEY), std::end(INTEL_ROOT_PUB_KEY), std::back_inserter(hardcode_root_pub_key));
+            std::copy(std::begin(INTEL_ROOT_PUB_KEY_LIV), std::end(INTEL_ROOT_PUB_KEY_LIV), std::back_inserter(hardcode_root_pub_key));
         }
 
         //check root public key
@@ -1138,7 +1158,6 @@ quote3_error_t qvl_verify_quote_with_details(
         }
 
         //parse and verify TCB info
-        //
         collateral_verification_res = sgxAttestationVerifyTCBInfo(p_quote_collateral->tcb_info, p_quote_collateral->tcb_info_issuer_chain, crls[0], root_cert_str.c_str(), &expiration_check_date);
         if (collateral_verification_res != STATUS_OK) {
             if (is_expiration_error(collateral_verification_res)) {
@@ -1306,4 +1325,231 @@ quote3_error_t qvl_verify_quote(
         p_quote_verification_result,
         supplemental_data_size, p_supplemental_data,
         NULL, 0, NULL);
+}
+
+quote3_error_t qvl_map_model_to_fmspc(
+    const char* model,
+    const tee_attestation_env_t* p_environment,
+    char* fmspc)
+{
+    Status res = STATUS_MISSING_PARAMETERS;
+    quote3_error_t ret = TEE_ERROR_UNEXPECTED;
+
+    res = mapModelToFmspc(model, p_environment, fmspc);
+    if (res != STATUS_OK) {
+        ret = status_error_to_quote3_error(res);
+    }
+    else
+    {
+        ret = TEE_SUCCESS;
+    }
+    return ret;
+}
+
+static const std::map<tee_attestation_env_t, std::pair<const uint8_t*, size_t>> INTEL_ROOT_PUB_KEY_TABLE = {
+    { TEE_ATT_ENV_LIV, { INTEL_ROOT_PUB_KEY_LIV, sizeof(INTEL_ROOT_PUB_KEY_LIV) } },
+    { TEE_ATT_ENV_SBX, { INTEL_ROOT_PUB_KEY_SBX, sizeof(INTEL_ROOT_PUB_KEY_SBX) } },
+    { TEE_ATT_ENV_VAL, { INTEL_ROOT_PUB_KEY_VAL, sizeof(INTEL_ROOT_PUB_KEY_VAL) } }
+};
+
+quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+                                      const time_t expiration_check_date,
+                                      const tee_attestation_env_t *p_environment,
+                                      const char fmspc[FMSPC_SIZE],
+                                      uint32_t *p_collateral_expiration_status)
+{
+    Status res = STATUS_MISSING_PARAMETERS;
+    quote3_error_t ret = TEE_ERROR_UNEXPECTED;
+    std::vector<uint8_t> hardcode_root_pub_key;
+    bool early_expiry_detected = false;
+    std::array<const char*, 2> crls;
+    std::string root_crl;
+    std::string root_cert_str;
+    CertificateChain chain;
+    constexpr int EXPECTED_NUMBER_OF_CERTS_IN_QE_IDENTITY_CHAIN = 2;
+    std::vector<uint8_t> tcb_fmspc;
+    json::TcbInfo tcb_info;
+    json::EnclaveIdentity qe_identity;
+    time_t tcb_info_next_update;
+    time_t qe_identity_next_update;
+
+    //validate parameters
+    //
+    if (p_collateral == NULL ||
+        p_collateral_expiration_status == NULL ||
+        fmspc == NULL) {
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    *p_collateral_expiration_status = 1;
+    do {
+        //if user provide DER encoding Root CA CRL, try to convert it to hex encoding
+        //
+        if (!check_pem_crl(p_collateral->root_ca_crl, p_collateral->root_ca_crl_size)) {
+            if (!check_hex_crl(p_collateral->root_ca_crl, p_collateral->root_ca_crl_size)) {
+                root_crl = byte_to_hexstring(reinterpret_cast<const uint8_t*>(p_collateral->root_ca_crl), p_collateral->root_ca_crl_size, false);
+
+                if (root_crl.empty())
+                    break;
+            }
+        }
+
+        if (!root_crl.empty())
+            crls[0] = root_crl.c_str();
+        else
+            crls[0] = p_collateral->root_ca_crl;
+
+        //parse QE Identity issuer chain into CertificateChain object. return error in case of failure
+        //
+        if (chain.parse(p_collateral->qe_identity_issuer_chain) != STATUS_OK ||
+            chain.length() != EXPECTED_NUMBER_OF_CERTS_IN_QE_IDENTITY_CHAIN) {
+            ret = TEE_PCK_CERT_CHAIN_ERROR;
+            break;
+        }
+
+        //extract root CA from provided chain
+        auto root_cert = chain.getRootCert();
+        x509::Certificate root_cert_x509;
+
+        //compare to nullptr (C++ way of comparing pointers to NULL), otherwise gcc will report a compilation warning
+        //
+        if (root_cert == nullptr) {
+            ret = TEE_PCK_CERT_CHAIN_ERROR;
+            break;
+        }
+
+        try
+        {
+            root_cert_x509 = x509::Certificate(*root_cert);
+        }
+        catch (...)
+        {
+            ret = TEE_PCK_CERT_UNSUPPORTED_FORMAT;
+            break;
+        }
+
+        auto root_pub_key_from_cert = root_cert_x509.getPubKey();
+
+        tee_attestation_env_t env = TEE_ATT_ENV_LIV; // Default to LIV if p_environment is NULL
+        if(p_environment)
+            env = *p_environment;
+
+        const auto it = INTEL_ROOT_PUB_KEY_TABLE.find(env);
+        if (it == INTEL_ROOT_PUB_KEY_TABLE.end()) {
+            return TEE_CERTS_UNAVAILABLE;
+        }
+
+        if (it->second.first != NULL) {
+            std::copy(it->second.first, it->second.first + it->second.second, std::back_inserter(hardcode_root_pub_key));
+        }
+
+        //check root public key
+        //
+        if (hardcode_root_pub_key != root_pub_key_from_cert) {
+            ret = TEE_ERROR_PUB_KEY_ID_MISMATCH; // TEE_ROOT_KEY_ID_MISMATCH
+            break;
+        }
+
+        root_cert_str = root_cert_x509.getPem();
+
+        //use LL QVL sgxAttestationVerifyTCBInfo to parse and verify TCB Info
+        res = sgxAttestationVerifyTCBInfo(p_collateral->tcb_info, p_collateral->tcb_info_issuer_chain, crls[0], root_cert_str.c_str(), &expiration_check_date);
+        if (res != STATUS_OK) {
+            if (is_expiration_error(res)) {
+                *p_collateral_expiration_status = 1;
+                early_expiry_detected = true;
+            }
+            else {
+                ret = status_error_to_quote3_error(res); // TEE_INVALID_TD_TCBINFO and TEE_RESULT_INVALID_SIGNATURE
+                break;
+            }
+        }
+
+        //use LL QVL sgxAttestationVerifyEnclaveIdentitty to parse and verify QE Identity
+        res = sgxAttestationVerifyEnclaveIdentity(p_collateral->qe_identity, p_collateral->qe_identity_issuer_chain, crls[0], root_cert_str.c_str(), &expiration_check_date);
+        if (res != STATUS_OK) {
+            if (is_expiration_error(res)) {
+                *p_collateral_expiration_status = 1;
+                early_expiry_detected = true;
+            }
+            else {
+                ret = status_error_to_quote3_error(res); // TEE_INVALID_TD_TCBINFO and TEE_RESULT_INVALID_SIGNATURE
+                break;
+            }
+        }
+
+        ret = TEE_SUCCESS;
+    } while (0);
+
+    if (p_collateral->tcb_info == NULL ||
+        p_collateral->tcb_info_size == 0 ||
+        memchr(p_collateral->tcb_info, '\0', p_collateral->tcb_info_size) != p_collateral->tcb_info +
+                    p_collateral->tcb_info_size - 1)
+    {
+        // Invalid TCB Info collateral
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    try {
+
+        tcb_info = json::TcbInfo::parse(p_collateral->tcb_info);
+        qe_identity = json::EnclaveIdentity::parse(p_collateral->qe_identity);
+        tcb_fmspc = tcb_info.getFmspc();
+        tcb_info_next_update = tcb_info.getNextUpdate();
+        qe_identity_next_update = qe_identity.getNextUpdate();
+    }
+    catch (...)
+    {
+        // Invalid TCB Info format
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+    if (tcb_fmspc.size() != FMSPC_SIZE ||
+        memcmp(tcb_fmspc.data(), fmspc, FMSPC_SIZE) != 0) {
+        // FMSPC from TCB Info does not match mapped FMSPC
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    //update collateral expiration status
+    // *p_collateral_expiration_status starts at 1 (safe conservative default).
+    // *p_collateral_expiration_status = 0 if none of the collaterals has expired (compared to the inputted expiration_check_date)
+    // *p_collateral_expiration_status = 1 if one or more of the collaterals has expired (compared to the inputted expiration_check_date)
+    if (tcb_info_next_update <= expiration_check_date || qe_identity_next_update <= expiration_check_date) {
+        *p_collateral_expiration_status = 1;
+    }
+    else if (!early_expiry_detected)
+    {
+        // No early sub-check fired and collateral check is fresh
+        *p_collateral_expiration_status = 0;
+    }
+    // else: early_expiry_detected == true and collateral check is fresh;
+    // preserve the 1 already latched — do not overwrite with 0.
+    return ret;
+}
+
+quote3_error_t qvl_tdx_evaluate_tcb(const uint8_t tcbComponents[],
+                                  uint32_t pceSvn,
+                                  uint16_t qeSvn,
+                                  const uint8_t teeTcbSvns[],
+                                  const char* tcbInfo,
+                                  const char* qeIdentity,   /* optional, NULL allowed */
+                                  sgx_ql_qv_result_t* tcbStatus,
+                                  time_t* tcbDate,
+                                  char advisoryIds[]) // comma-separated list
+{
+    Status res = STATUS_MISSING_PARAMETERS;
+    quote3_error_t ret = TEE_ERROR_UNEXPECTED;
+    Status internalTcbStatus = STATUS_MISSING_PARAMETERS;
+
+    do {
+        res = tdxEvaluateTCB(tcbComponents, pceSvn, qeSvn, teeTcbSvns, tcbInfo, qeIdentity, &internalTcbStatus, tcbDate, advisoryIds);
+
+        if (res != STATUS_OK) {
+            ret = status_error_to_quote3_error(res);
+            break;
+        }
+        *tcbStatus = status_error_to_ql_qve_result(internalTcbStatus);
+        ret = TEE_SUCCESS;
+    } while (0);
+
+    return ret;
 }

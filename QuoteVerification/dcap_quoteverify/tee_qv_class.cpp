@@ -1,5 +1,5 @@
 /*
- * Copyright(c) 2011-2025 Intel Corporation
+ * Copyright(c) 2011-2026 Intel Corporation
  * SPDX-License-Identifier: BSD-3-Clause
  */
  /**
@@ -9,6 +9,7 @@
   */
 
 #include "tee_qv_class.h"
+#include "qvl_core.h"
 #include "sgx_dcap_qv_internal.h"
 #include "sgx_dcap_pcs_com.h"
 #include "se_trace.h"
@@ -237,6 +238,33 @@ quote3_error_t sgx_qv::tee_free_qve_identity(
         p_root_ca_crl);
 }
 
+quote3_error_t sgx_qv::tee_map_model_to_fmspc(const char* model, const tee_attestation_env_t* p_environment, char fmspc[])
+{
+    return qvl_map_model_to_fmspc(model, p_environment, fmspc);
+}
+
+quote3_error_t sgx_qv::tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
+                                      uint32_t pceSvn,
+                                      uint16_t qeSvn,
+                                      const uint8_t teeTcbSvns[],
+                                      const char* tcbInfo,
+                                      const char* qeIdentity,   /* optional, NULL allowed */
+                                      sgx_ql_qv_result_t* tcbStatus,
+                                      time_t* tcbDate,
+                                      char advisoryIds[]) // comma-separated list
+{
+    return qvl_tdx_evaluate_tcb(tcbComponents, pceSvn, qeSvn, teeTcbSvns, tcbInfo, qeIdentity, tcbStatus, tcbDate, advisoryIds);
+}
+
+quote3_error_t sgx_qv::tee_verify_collaterals(
+    const struct _sgx_ql_qve_collateral_t *p_collateral,
+    const time_t expiration_check_date,
+    const tee_attestation_env_t *p_environment,
+    const char fmspc[FMSPC_SIZE],
+    uint32_t *p_collateral_expiration_status)
+{
+    return qvl_verify_collaterals(p_collateral, expiration_check_date, p_environment, fmspc, p_collateral_expiration_status);
+}
 
 //SGX trusted quote verification
 //

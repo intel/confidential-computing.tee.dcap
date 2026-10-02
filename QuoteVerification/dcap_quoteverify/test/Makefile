@@ -37,9 +37,19 @@ INCLUDE = -I$(INC_PATH) -I$(SRC_PATH) -I$(LINUX_PATH) \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal/linux \
           -I$(ROOT_PATH)/QuoteGeneration/quote_wrapper/common/inc \
+          -I$(ROOT_PATH)/QuoteVerification/QVL/Src/AttestationParsers/include \
+          -I$(ROOT_PATH)/QuoteVerification/QVL/Src/AttestationLibrary/include \
+          -I$(ROOT_PATH)/ae/QvE/qve/qvl_core \
           -isystem$(SGX_SDK)/include
 
 TEST_CXXFLAGS := -USGX_TRUSTED -UGEN_STATIC
-TEST_LDFLAGS  := -lpthread -Wl,--wrap=sgx_dcap_load_qpl
+TEST_LDFLAGS  := -L$(LINUX_PATH) -lsgx_dcap_qvl_parser -lsgx_dcap_qvl_attestation \
+                 -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto \
+                 $(if $(filter 1,$(DEBUG)),-fsanitize=undefined) -lpthread -Wl,--wrap=sgx_dcap_load_qpl
 
 include $(ROOT_PATH)/unittest.mk
+
+$(BIN_PATH)/UnitTests: $(LINUX_PATH)/libsgx_dcap_qvl_parser.a $(LINUX_PATH)/libsgx_dcap_qvl_attestation.a
+
+$(LINUX_PATH)/libsgx_dcap_qvl_parser.a $(LINUX_PATH)/libsgx_dcap_qvl_attestation.a:
+	+$(MAKE) -C $(LINUX_PATH) $(notdir $@)

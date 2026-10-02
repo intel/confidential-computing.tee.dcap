@@ -85,6 +85,9 @@
     <ClInclude Include="..\inc\tee_qv_class.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="sgx_dcap_quoteverify.rc">
@@ -92,8 +95,6 @@
     </ResourceCompile>
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="..\..\QvE\Enclave\qve.edl">
-      <Filter>Source Files</Filter>
-    </CustomBuild>
+    <CustomBuild Include="..\..\..\ae\QvE\qve\qve.edl" />
   </ItemGroup>
 </Project>

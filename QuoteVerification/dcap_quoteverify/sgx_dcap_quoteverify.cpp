@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -35,16 +35,17 @@
   */
 
 #include "sgx_dcap_quoteverify.h"
+#include "tee_qv_class.h"
 #include "sgx_dcap_pcs_com.h"
 #include "sgx_dcap_qv_internal.h"
 #include "sgx_qve_def.h"
-#include "tee_qv_class.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <new>
 #include <memory>
 #include <mutex>
+#include <vector>
 #include "se_trace.h"
 #include "se_thread.h"
 #include "se_memcpy.h"
@@ -888,6 +889,234 @@ quote3_error_t tee_get_fmspc_from_quote(const uint8_t *p_quote,
         CA_SIZE);
 }
 
+static quote3_error_t tee_evaluate_tcb_internal(
+    const tee_platform_tcb_info_t *p_platform_tcb_info,
+    const uint8_t *p_tcb_level_collateral,
+    const tee_attestation_env_t *p_environment,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_tcb_status,
+    time_t *p_tcb_date,
+    char advisory_id_list[MAX_SA_LIST_SIZE],
+    std::shared_ptr<tee_qv_base> p_qv)
+{
+    quote3_error_t qve_ret = TEE_ERROR_UNEXPECTED;
+    sgx_status_t sgx_ret = SGX_SUCCESS;
+    struct _sgx_ql_qve_collateral_t* qve_collaterals_from_qp = NULL;
+    uint32_t pceSvn = p_platform_tcb_info->sgx_pce_svn;
+    uint16_t tdqeSvn = p_platform_tcb_info->sgx_tdqe_svn;
+
+    if (p_platform_tcb_info->type < TD_TCB_LEVEL || p_platform_tcb_info->type > TD_DICE_ATTESTATION_TCB_LEVEL) {
+        SE_TRACE(SE_TRACE_ERROR, "Error: Invalid platform_tcb_info type: 0x%04x\n", p_platform_tcb_info->type);
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    if (!p_qv)
+        return TEE_ERROR_UNEXPECTED;
+
+    do
+    {
+        char fmspc[FMSPC_SIZE] = {0};
+
+        // Map model to fmspc
+        qve_ret = p_qv->tee_map_model_to_fmspc((const char*)p_platform_tcb_info->model, p_environment, fmspc);
+        if (qve_ret == TEE_SUCCESS) {
+            SE_TRACE(SE_TRACE_NOTICE, "Info: map_model_to_fmspc successfully returned.\n");
+        }
+        else {
+            SE_TRACE(SE_TRACE_ERROR, "Error: map_model_to_fmspc failed: 0x%04x\n", qve_ret);
+            break;
+        }
+
+        //In case input collateral is NULL, dynamically load and call QPL to retrieve verification collateral
+        //Retrieve TCB Info for that FMSPC using QPL and use LL QVL sgxAttestationVerifyTCBInfo to verify it
+        //Retrieve TDQE Identity using QPL and use LL QVL sgxAttestationVerifyEnclaveIdentitty to verify it
+        if (NULL_POINTER(p_tcb_level_collateral))
+        {
+            //retrieve verification collateral using QPL
+            //
+            qve_ret = p_qv->tee_get_verification_endorsement(
+                (const char *)fmspc,
+                FMSPC_SIZE,
+                (const char *)NULL, //ca_from_quote is not used to get just TCB info and QE identity
+                &qve_collaterals_from_qp);
+            if (qve_ret == TEE_SUCCESS) {
+                SE_TRACE(SE_TRACE_NOTICE, "Info: dcap_retrieve_verification_collateral successfully returned.\n");
+            }
+            else {
+                SE_TRACE(SE_TRACE_ERROR, "Error: dcap_retrieve_verification_collateral failed: 0x%04x\n", qve_ret);
+                break;
+            }
+        }
+        else
+        {
+            qve_collaterals_from_qp = (_sgx_ql_qve_collateral_t *)p_tcb_level_collateral;
+        }
+        //use tee_verify_collaterals to call LL QVL sgxAttestationVerifyTCBInfo to verify it TCB Info and
+        //                                   LL QVL sgxAttestationVerifyEnclaveIdentitty to verify iQE Identity
+        qve_ret = p_qv->tee_verify_collaterals(qve_collaterals_from_qp,
+                                               expiration_check_date,
+                                               p_environment,
+                                               fmspc,
+                                               p_collateral_expiration_status);
+        if (qve_ret == TEE_SUCCESS) {
+            SE_TRACE(SE_TRACE_NOTICE, "Info: tee_verify_collaterals successfully returned.\n");
+        }
+        else {
+            SE_TRACE(SE_TRACE_ERROR, "Error: tee_verify_collaterals failed: 0x%04x\n", qve_ret);
+            //if verification of TCB Info or QE Identity fails, return TEE_NO_QUOTE_COLLATERAL_DATA
+            qve_ret = TEE_NO_QUOTE_COLLATERAL_DATA;
+            break;
+        }
+
+        if (p_platform_tcb_info->type == TD_SGX_ATTESTATION_TCB_LEVEL)
+        {
+            if(qve_collaterals_from_qp->qe_identity == NULL || qve_collaterals_from_qp->qe_identity_size == 0) {
+               SE_TRACE(SE_TRACE_ERROR, "Error: Invalid init qe identity");
+               qve_ret = TEE_NO_QUOTE_COLLATERAL_DATA;
+               break;
+            }
+        }
+        else
+        {
+            if (p_platform_tcb_info->sgx_pce_svn != 0 || p_platform_tcb_info->sgx_tdqe_svn != 0) {
+                SE_TRACE(SE_TRACE_ERROR, "Error: Invalid provided sgx_pce_svn or sgx_tdqe_svn");
+                qve_ret = TEE_ERROR_INVALID_PARAMETER;
+                break;
+            }
+            // set svns to max value to indicate that they should be ignored
+            pceSvn = 0xFFFF;
+            tdqeSvn = 0xFFFF;
+        }
+
+        // Call LL QVL function tdxEvaluateTCB and process the output
+        qve_ret = p_qv->tee_tdx_evaluate_tcb(p_platform_tcb_info->platform_cpusvn.svn,
+                                             pceSvn,
+                                             tdqeSvn,
+                                             p_platform_tcb_info->platform_tdx_tcb_svn.tcb_svn,
+                                             qve_collaterals_from_qp->tcb_info,
+                                             qve_collaterals_from_qp->qe_identity,
+                                             p_tcb_status,
+                                             p_tcb_date,
+                                             advisory_id_list);
+        if (qve_ret == TEE_SUCCESS) {
+            SE_TRACE(SE_TRACE_NOTICE, "Info: tee_tdx_evaluate_tcb successfully returned.\n");
+            if (p_tcb_date == NULL) {
+                SE_TRACE(SE_TRACE_ERROR, "Error: p_tcb_date not set");
+                qve_ret = TEE_ERROR_INVALID_PARAMETER;
+                break;
+            }
+            // Successfully returned results of tdx_evaluate_tcb can be returned in p_tcb_status, p_tcb_date and advisory_id_list
+        }
+        else {
+            SE_TRACE(SE_TRACE_ERROR, "Error: tee_tdx_evaluate_tcb failed: 0x%04x\n", qve_ret);
+            qve_ret = TEE_TCB_NOT_SUPPORTED;
+            break;
+        }
+    } while (0);
+
+    //free verification collateral using QPL
+    //
+    if (qve_collaterals_from_qp && p_tcb_level_collateral == NULL) {
+        p_qv->tee_free_verification_endorsement(qve_collaterals_from_qp);
+    }
+
+    //unload QvE if set policy to ephemeral
+    //
+    if (g_qve_policy == SGX_QL_EPHEMERAL ||
+        g_qve_policy == SGX_QL_EPHEMERAL_QVE_MULTI_THREAD) {
+
+        sgx_ret = p_qv->unload_qve();
+        g_qve_eid = 0;
+
+        if (sgx_ret != SGX_SUCCESS) {
+            qve_ret = sgx_error_to_quote3_error(sgx_ret);
+        }
+    }
+    if (qve_ret != TEE_SUCCESS)
+    {
+        SE_TRACE(SE_TRACE_ERROR, "Error: tee_evaluate_tcb_internal failed: 0x%04x\n", qve_ret);
+        *p_tcb_date = 0;
+        *p_tcb_status = TEE_QV_RESULT_UNSPECIFIED; // TEE_RESULT_UNSPECIFIED;
+        *p_collateral_expiration_status = 1;
+        advisory_id_list[0] = '\0';
+    }
+    return qve_ret;
+}
+
+/**
+ * tee_evaluate_tcb is a wrapper function to call tdxEvaluateTCB to evaluate TCB status for TDX.
+ *
+ * @param p_platform_tcb_info[IN] - Pointer to a tee_platform_tcb_info_t structure.
+ * @param p_tcb_level_collateral[IN] - Pointer to a sgx_ql_qve_collateral_t structure.
+ * @param p_environment[IN] - Pointer to enum with PCS environment
+ * @param expiration_check_date[IN] - The date to check for expiration.
+ * @param p_collateral_expiration_status[OUT] - Pointer to a uint32_t
+ * @param p_tcb_date[OUT] - Pointer to a time_t
+ * @param p_tcb_status[OUT] - Pointer to a sgx_ql_qv_result_t
+ * @param advisory_id_list[OUT] - Pointer to a advisory ID list
+ * @return Status code of the operation, one of:
+ *      - TEE_SUCCESS
+ *      - TEE_ERROR_INVALID_PARAMETER
+ *      - TEE_ERROR_UNEXPECTED
+ */
+quote3_error_t tee_evaluate_tcb(const tee_platform_tcb_info_t *p_platform_tcb_info,
+                                 const uint8_t *p_tcb_level_collateral,
+                                 const tee_attestation_env_t *p_environment,
+                                 const time_t expiration_check_date,
+                                 uint32_t *p_collateral_expiration_status,
+                                 sgx_ql_qv_result_t *p_tcb_status,
+                                 time_t *p_tcb_date,
+                                 char advisory_id_list[MAX_SA_LIST_SIZE])
+{
+    // Validate parameters
+    if (CHECK_MANDATORY_PARAMS(p_platform_tcb_info, sizeof(tee_platform_tcb_info_t)) ||
+        expiration_check_date <= 0 ||
+        memchr(p_platform_tcb_info->model, '\0', MODEL_SIZE) == NULL ||
+        NULL_POINTER(p_collateral_expiration_status) ||
+        NULL_POINTER(p_tcb_date) ||
+        NULL_POINTER(p_tcb_status) ||
+        NULL_POINTER(advisory_id_list)) {
+        //one or more invalid parameters
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+    *p_tcb_date = 0;
+    *p_tcb_status = TEE_QV_RESULT_UNSPECIFIED; // TEE_RESULT_UNSPECIFIED;
+    *p_collateral_expiration_status = 1;
+    advisory_id_list[0] = '\0';
+
+    // Call mapModelToFmspc function from LL QVL
+    quote3_error_t qve_ret = TEE_ERROR_UNEXPECTED;
+    tee_class_type_t class_type = CLASS_TDX_QVL;
+
+    if (p_tee_qv && class_type != current_class_type) {
+        //reset the object if the type change in next thread
+        p_tee_qv.reset();
+    }
+
+    if (!p_tee_qv) {
+        p_tee_qv = create_instance(class_type);
+        if (p_tee_qv == nullptr) {
+            SE_TRACE(SE_TRACE_ERROR, "Error: cannot create tee qv instance.\n");
+            goto end;
+        }
+    }
+
+    current_class_type = class_type;
+    qve_ret = tee_evaluate_tcb_internal (
+        p_platform_tcb_info,
+        p_tcb_level_collateral,
+        p_environment,
+        expiration_check_date,
+        p_collateral_expiration_status,
+        p_tcb_status,
+        p_tcb_date,
+        advisory_id_list,
+        p_tee_qv);
+end:
+    return qve_ret;
+}
+
 #ifndef _MSC_VER
 #include "qal_common.h"
 
@@ -988,7 +1217,7 @@ static quote3_error_t tee_verify_quote_qvt_internal(
             qve_ret = tee_qae_get_target_info(&tmp_report_info.app_enclave_target_info);
             if(qve_ret != SGX_QL_SUCCESS)
             {
-                SE_TRACE(SE_TRACE_DEBUG,"\Error: tee_qae_get_target_info failed: 0x%04x\n", qve_ret);
+                SE_TRACE(SE_TRACE_DEBUG,"Error: tee_qae_get_target_info failed: 0x%04x\n", qve_ret);
                 break;
             }
         }

@@ -45,13 +45,9 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <CustomBuild Include="..\enclave\qe3.edl">
-      <Filter>Source Files</Filter>
-    </CustomBuild>
+    <CustomBuild Include="..\..\..\..\ae\qe3\qe3.edl" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\id_enclave\id_enclave.edl">
-      <Filter>Source Files</Filter>
-    </None>
+    <None Include="..\..\..\..\ae\id_enclave\id_enclave.edl" />
   </ItemGroup>
 </Project>

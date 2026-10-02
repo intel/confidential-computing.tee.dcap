@@ -28,6 +28,7 @@
 // shed; see the layering work for the intended end state.
 #include <sgx_qve_header.h>
 #include <sgx_ql_quote.h>
+#include "SgxEcdsaAttestation/QuoteVerification.h"
 
 #if defined(__cplusplus)
 extern "C" {
@@ -136,6 +137,75 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
 quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_size,
     unsigned char* p_fmsp_from_quote, uint32_t fmsp_from_quote_size,
     unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size);
+
+/**
+    * Map a model string to an FMSPC and environment.
+    *
+    * @param model[IN] - Model string to map.
+    * @param environment[IN] - Environment to map.
+    * @param fmspc[OUT] - Buffer receiving the mapped FMSPC.
+    *
+    * @return Status code of the operation, one of:
+    *      - TEE_SUCCESS
+    *      - TEE_ERROR_INVALID_PARAMETER
+    *      - TEE_ERROR_UNEXPECTED
+    */
+quote3_error_t qvl_map_model_to_fmspc(const char* model,
+                                      const tee_attestation_env_t* environment,
+                                      char* fmspc);
+
+/**
+ * Evaluate the TCB status of a TDX platform.
+ *
+ * @param tcbComponents[IN] - The TCB components of the platform.
+ * @param pceSvn[IN] - The PCE SVN of the platform.
+ * @param qeSvn[IN] - The QE SVN of the platform.
+ * @param teeTcbSvns[IN] - The TEE TCB SVNs of the platform.
+ * @param tcbInfo[IN] - The TCB info JSON string.
+ * @param qeIdentity[IN] - Optional. The QE identity JSON string. NULL allowed.
+ * @param tcbStatus[OUT] - Receives the evaluated TCB status.
+ * @param tcbDate[OUT] - Receives the date of the evaluated TCB status.
+ * @param advisoryIds[OUT] - Receives a comma-separated list of advisory IDs, if any.
+ *
+ * @return Status code of the operation, one of:
+ *      - TEE_SUCCESS
+ *      - TEE_ERROR_INVALID_PARAMETER
+ *      - TEE_TCBINFO_UNSUPPORTED_FORMAT
+ *      - TEE_PCK_CERT_CHAIN_ERROR
+ *      - TEE_ATT_KEY_CERT_DATA_INVALID
+ *      - TEE_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
+ *      - TEE_ERROR_UNEXPECTED
+ */
+quote3_error_t qvl_tdx_evaluate_tcb(const uint8_t tcbComponents[],
+                                    uint32_t pceSvn,
+                                    uint16_t qeSvn,
+                                    const uint8_t teeTcbSvns[],
+                                    const char* tcbInfo,
+                                    const char* qeIdentity,   /* optional, NULL allowed */
+                                    sgx_ql_qv_result_t* tcbStatus,
+                                    time_t* tcbDate,
+                                    char advisoryIds[]); // comma-separated list
+
+/**
+ * Verify the provided collaterals.
+ *
+ * @param p_collateral[IN] - Pointer to the collaterals to verify.
+ * @param expiration_check_date[IN] - Date used to determine whether any of the
+ *        supplied collateral has expired.
+ * @param p_environment[IN] - The attestation environment (LIV, SBX, VAL).
+ * @param fmspc[IN] - The FMSPC from mapping to compare against value from TCB Info value.
+ * @param p_collateral_expiration_status[OUT] - Outputted expiration status. Must not be NULL.
+ *
+ * @return Status code of the operation, one of:
+ *      - TEE_SUCCESS
+ *      - TEE_ERROR_INVALID_PARAMETER
+ *      - TEE_ERROR_UNEXPECTED
+ */
+quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+                                      const time_t expiration_check_date,
+                                      const tee_attestation_env_t *p_environment,
+                                      const char fmspc[FMSPC_SIZE],
+                                      uint32_t *p_collateral_expiration_status);
 
 #if defined(__cplusplus)
 } //extern "C"

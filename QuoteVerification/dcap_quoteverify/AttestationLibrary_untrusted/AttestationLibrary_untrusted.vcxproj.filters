@@ -105,5 +105,8 @@
     <ClCompile Include="..\..\QVL\Src\AttestationCommons\src\Utils\ByteOperands.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Utils\MapModelToFmspc.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
 </Project>

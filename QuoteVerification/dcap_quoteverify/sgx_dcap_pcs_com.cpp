@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -263,7 +263,7 @@ quote3_error_t tdx_dcap_retrieve_verification_collateral(
     struct _sgx_ql_qve_collateral_t **pp_quote_collateral)
 {
 
-    if (fmspc == NULL || pck_ca == NULL || pp_quote_collateral == NULL || *pp_quote_collateral != NULL) {
+    if (fmspc == NULL || pp_quote_collateral == NULL || *pp_quote_collateral != NULL) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 

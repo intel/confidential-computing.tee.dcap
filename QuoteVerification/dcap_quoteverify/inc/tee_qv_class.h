@@ -1,5 +1,5 @@
 /*
- * Copyright(c) 2011-2025 Intel Corporation
+ * Copyright(c) 2011-2026 Intel Corporation
  *
  * SPDX-License-Identifier: BSD-3-Clause
  */
@@ -9,6 +9,7 @@
 
 #include <sgx_ql_quote.h>
 #include <sgx_qve_header.h>
+#include "sgx_dcap_quoteverify.h"
 #include "sgx_qve_def.h"
 #include "sgx_urts.h"
 
@@ -50,6 +51,24 @@ public:
     virtual quote3_error_t tee_get_supplemental_data_size(uint32_t *p_data_size) = 0;
 
     virtual quote3_error_t tee_get_supplemental_data_version(uint32_t *p_version) = 0;
+
+    virtual quote3_error_t tee_map_model_to_fmspc(const char *model, const tee_attestation_env_t *p_environment, char fmspc[]) = 0;
+
+    virtual quote3_error_t tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
+                                                uint32_t pceSvn,
+                                                uint16_t qeSvn,
+                                                const uint8_t teeTcbSvns[],
+                                                const char* tcbInfo,
+                                                const char* qeIdentity,   /* optional, NULL allowed */
+                                                sgx_ql_qv_result_t* tcbStatus,
+                                                time_t* tcbDate,
+                                                char advisoryIds[]) = 0; // comma-separated list
+
+    virtual quote3_error_t tee_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+                                                  const time_t expiration_check_date,
+                                                  const tee_attestation_env_t *p_environment,
+                                                  const char fmspc[FMSPC_SIZE],
+                                                  uint32_t *p_collateral_expiration_status) = 0;
 
     virtual quote3_error_t tee_get_fmspc_ca_from_quote(
         const uint8_t* p_quote,
@@ -160,6 +179,24 @@ public:
     virtual sgx_status_t unload_qve() { return SGX_SUCCESS; };
 
     virtual void set_eid(sgx_enclave_id_t eid) { (void)eid; };
+
+    virtual quote3_error_t tee_map_model_to_fmspc(const char* model, const tee_attestation_env_t* p_environment, char fmspc[]);
+
+    virtual quote3_error_t tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
+                                                uint32_t pceSvn,
+                                                uint16_t qeSvn,
+                                                const uint8_t teeTcbSvns[],
+                                                const char* tcbInfo,
+                                                const char* qeIdentity,   /* optional, NULL allowed */
+                                                sgx_ql_qv_result_t* tcbStatus,
+                                                time_t* tcbDate,
+                                                char advisoryIds[]); // comma-separated list
+
+    virtual quote3_error_t tee_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+                                                  const time_t expiration_check_date,
+                                                  const tee_attestation_env_t *p_environment,
+                                                  const char *fmspc,
+                                                  uint32_t *p_collateral_expiration_status);
 };
 
 class sgx_qv_trusted : public sgx_qv {

@@ -18,96 +18,98 @@
     </Filter>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\src\Utils\ByteOperands.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\Quote.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\src\Utils\GMTime.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\OpensslHelpers\KeyUtils.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\src\Utils\TimeUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\OpensslHelpers\SignatureVerification.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\OpensslHelpers\DigestUtils.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification\Quote.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\TCBSigningChain.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\OpensslHelpers\KeyUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\PckCertVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\OpensslHelpers\SignatureVerification.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\CommonVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\OpensslHelpers\DigestUtils.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\PckCrlVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification\QuoteStructures.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\EnclaveReportVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\QuoteVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Utils\StatusPrinter.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\TCBInfoVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\EvaluateTcb.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\BaseVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TcbLevelCheck.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\EnclaveIdentityVerifier.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TDRelaunchCheck.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\CertVerification\X509Constants.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TdxModuleCheck.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\CertVerification\CertificateChain.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\TCBSigningChain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Utils\JsonParser.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\PckCertVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\PckParser\CrlStore.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\CommonVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\PckParser\PckParser.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\PckCrlVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\PckParser\PckParserUtils.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\EnclaveReportVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationCommons\src\Utils\GMTime.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\QuoteVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationCommons\src\Utils\TimeUtils.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\TCBInfoVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\QuoteStructures.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\BaseVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\Checks\EvaluateTcb.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Verifiers\EnclaveIdentityVerifier.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TcbLevelCheck.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\CertVerification\X509Constants.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TDRelaunchCheck.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\CertVerification\CertificateChain.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Verifiers\Checks\TdxModuleCheck.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Utils\JsonParser.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\PckParser\CrlStore.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\Utils\StatusPrinter.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\PckParser\PckParser.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\QVL\Src\AttestationCommons\src\Utils\ByteOperands.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\PckParser\PckParserUtils.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationLibrary\src\Utils\MapModelToFmspc.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
-
 </Project>
