@@ -29,6 +29,8 @@
 #include "rapidjson/writer.h"
 #include "rapidjson/stringbuffer.h"
 #include <iostream>
+#include <new>
+#include <memory>
 #include <openssl/param_build.h>
 #include <openssl/core_names.h>
 #include <sstream>
@@ -38,12 +40,6 @@
 #include "ec_key.h"
 #include "wrapped_sgx_dcap_qal.h"
 
-#ifndef BUILD_QAE
-#include "sgx_dcap_pcs_com.h" // For default policy from pccs
-#else 
-#include "qae_t.h"
-#include "sgx_trts.h"
-#endif
 #include "default_policies.h"
 
 
@@ -176,72 +172,14 @@ std::string get_info_from_jwt(const char *p_jwt_str,
     return "";
 }
 
-static quote3_error_t get_default_platform_policy_from_pccs(const uint8_t *fmspc,
-                                                   uint32_t fmspc_size,
-                                                   uint8_t **pp_default_platform_policy,
-                                                   uint32_t *p_default_platform_policy_size)
-{
-    quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
-
-#ifndef BUILD_QAE
-    ret = tee_dcap_get_default_platform_policy(fmspc, fmspc_size, pp_default_platform_policy, p_default_platform_policy_size);
-    if (SGX_QL_SUCCESS != ret)
-    {
-        qal_trace(QAL_LOG_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
-    }
-#else
-    uint8_t *p_tmp_platform_policy = NULL;
-    uint8_t **pp_tmp_platform_policy = &p_tmp_platform_policy;
-    uint32_t tmp_platform_policy_size = 0;
-    sgx_status_t sgx_ret = ocall_get_default_platform_policy(&ret, fmspc, fmspc_size, pp_tmp_platform_policy, &tmp_platform_policy_size);
-    if(sgx_ret != SGX_SUCCESS || ret != SGX_QL_SUCCESS)
-    {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-    if(tmp_platform_policy_size == 0 || p_tmp_platform_policy == NULL ||
-      !sgx_is_outside_enclave(p_tmp_platform_policy, tmp_platform_policy_size))
-    {
-        if(p_tmp_platform_policy)
-        {
-            ocall_free_default_platform_policy(&ret, p_tmp_platform_policy, tmp_platform_policy_size);
-        }
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-
-    *pp_default_platform_policy = (uint8_t *)malloc(tmp_platform_policy_size);
-    if(*pp_default_platform_policy == NULL)
-    {
-        ocall_free_default_platform_policy(&ret, p_tmp_platform_policy, tmp_platform_policy_size);
-        return SGX_QL_ERROR_OUT_OF_MEMORY;
-    }
-    memcpy(*pp_default_platform_policy, p_tmp_platform_policy, tmp_platform_policy_size);
-    sgx_ret = ocall_free_default_platform_policy(&ret, p_tmp_platform_policy, tmp_platform_policy_size);
-    if(sgx_ret != SGX_SUCCESS || ret != SGX_QL_SUCCESS)
-    {
-        return SGX_QL_ERROR_UNEXPECTED;
-    }
-    *p_default_platform_policy_size = tmp_platform_policy_size;
-#endif
-    return ret;
-}
-
-static quote3_error_t free_default_platform_policy_from_pccs(uint8_t *p_default_platform_policy)
-{
-#ifndef BUILD_QAE
-    return tee_dcap_free_platform_policy(p_default_platform_policy);
-#else
-    free(p_default_platform_policy);
-    return SGX_QL_SUCCESS;
-#endif
-}
-
-static quote3_error_t set_default_policies(std::map<std::string, std::string> &id_map,
+// noinline keeps this out-of-line, matching the original layout (otherwise it inlines into emit_stage).
+static quote3_error_t __attribute__((noinline)) set_default_policies(std::map<std::string, std::string> &id_map,
                                  rapidjson::Value &report_array,
-                                 uint8_t *fmspc, uint16_t fmspc_size)
+                                 const uint8_t *p_blob, uint32_t blob_size)
 {
-    quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
-    uint8_t *p_platform_policy = NULL;
-    uint32_t platform_policy_size = 0;
+    // p_blob (caller-supplied) may be NULL -> fall back to the strict policy below.
+    uint8_t *p_platform_policy = const_cast<uint8_t *>(p_blob);
+    uint32_t platform_policy_size = blob_size;
     // Check if we need to use default policies
     uint32_t index = 0;
     for (; index < report_array.Size(); index++)
@@ -261,17 +199,9 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
         }
         std::string class_id = report_array[index]["environment"]["class_id"].GetString();
         if (id_map.count(class_id) == 0 && g_default_policy_map.count(class_id) != 0)
-        {  
-            ret = get_default_platform_policy_from_pccs(fmspc, fmspc_size, &p_platform_policy, &platform_policy_size);
-            if (SGX_QL_SUCCESS != ret || p_platform_policy == NULL)
-            {
-                // Only return the error case of out of memory
-                if(ret == SGX_QL_ERROR_OUT_OF_MEMORY)
-                {
-                    return ret;
-                }
-                qal_trace(QAL_LOG_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
-            }
+        {
+            // A default platform policy is needed here; the caller has already
+            // supplied it via p_blob (or NULL to use the strict fallback below).
             break;
         }
     }
@@ -389,10 +319,6 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
             qal_trace(QAL_LOG_ERROR, "The policies from PCCS are unacceptable. Will use the strict default policies.\n");
         }
     }
-    if (p_platform_policy != NULL)
-    {
-        free_default_platform_policy_from_pccs(p_platform_policy);
-    }
     if (finish_set)
     {
         return SGX_QL_SUCCESS;
@@ -420,15 +346,15 @@ static quote3_error_t set_default_policies(std::map<std::string, std::string> &i
     return SGX_QL_SUCCESS;
 }
 
-quote3_error_t construct_complete_json(const uint8_t *p_verification_result_token,
+// Steps 1-2: parse the token + QAPs and build id_map/fmspc into caller-owned state.
+static quote3_error_t parse_stage(const uint8_t *p_verification_result_token,
                                        uint8_t **p_qaps, uint8_t qaps_count,
-                                       std::string &output_json)
+                                       rapidjson::Document &qvl_doc, rapidjson::Document &sub_doc,
+                                       rapidjson::Value **pp_report_array,
+                                       std::map<std::string, std::string> &id_map,
+                                       uint8_t fmspc[FMSPC_SIZE])
 {
     assert(p_verification_result_token != NULL && p_qaps != NULL && qaps_count != 0);
-
-    rapidjson::Document json_doc, qvl_doc, sub_doc;
-    json_doc.SetObject();
-    std::map<std::string, std::string> id_map;
 
     // 1: qvl_result
     std::string qvl_result = "";
@@ -471,7 +397,6 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
     std::string jwk[qaps_count];
     std::vector<std::string> desired_id_vec = {TENANT_ENCLAVE_CLASS_ID, TENANT_TDX10_CLASS_ID, TENANT_TDX15_CLASS_ID, SGX_PLATFORM_CLASS_ID,
                                               TDX15_PLATFORM_CLASS_ID, TDX10_PLATFORM_CLASS_ID, TDX_TDQE_CLASS_ID};
-    uint8_t fmspc[FMSPC_SIZE] = {0};
     bool fmspc_parsed = false;
     for (uint32_t i = 0; i < qaps_count; i++)
     {
@@ -619,8 +544,23 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
         }
     }
 
+    *pp_report_array = &report_array;
+    return SGX_QL_SUCCESS;
+}
+
+// Steps 3-4: merge the optional default platform policy and emit the JSON.
+static quote3_error_t emit_stage(rapidjson::Document &qvl_doc,
+                                       rapidjson::Value &report_array,
+                                       std::map<std::string, std::string> &id_map,
+                                       const uint8_t *p_default_platform_policy,
+                                       uint32_t default_platform_policy_size,
+                                       std::string &output_json)
+{
+    rapidjson::Document json_doc;
+    json_doc.SetObject();
+
     // 3: Set default policies in case we need to do so
-    quote3_error_t ret = set_default_policies(id_map, report_array, fmspc, FMSPC_SIZE);
+    quote3_error_t ret = set_default_policies(id_map, report_array, p_default_platform_policy, default_platform_policy_size);
     if(ret != SGX_QL_SUCCESS)
     {
         return ret;
@@ -666,4 +606,100 @@ quote3_error_t construct_complete_json(const uint8_t *p_verification_result_toke
     output_json = buffer.GetString();
 
     return SGX_QL_SUCCESS;
+}
+
+// Opaque parse context (forward-declared in qal_json.h). Carries the parsed
+// state from construct_complete_json_parse to construct_complete_json_finalize.
+struct construct_json_ctx
+{
+    rapidjson::Document qvl_doc;
+    rapidjson::Document sub_doc;
+    std::map<std::string, std::string> id_map;
+    rapidjson::Value *p_report_array = nullptr;
+    uint8_t fmspc[FMSPC_SIZE] = {0};
+};
+
+quote3_error_t construct_complete_json_parse(const uint8_t *p_verification_result_token,
+                                             uint8_t **p_qaps, uint8_t qaps_count,
+                                             construct_json_ctx **pp_ctx,
+                                             uint8_t fmspc[FMSPC_SIZE],
+                                             bool *p_need_default_platform_policy)
+{
+    if (pp_ctx == NULL)
+    {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+    *pp_ctx = NULL;
+    // Own the context so it is released on every early-return / exception path.
+    std::unique_ptr<construct_json_ctx> ctx_owner(new (std::nothrow) construct_json_ctx());
+    if (!ctx_owner)
+    {
+        return SGX_QL_ERROR_OUT_OF_MEMORY;
+    }
+    construct_json_ctx &ctx = *ctx_owner;
+    quote3_error_t ret = parse_stage(p_verification_result_token, p_qaps, qaps_count,
+                                     ctx.qvl_doc, ctx.sub_doc, &ctx.p_report_array,
+                                     ctx.id_map, ctx.fmspc);
+    if (ret != SGX_QL_SUCCESS)
+    {
+        return ret;
+    }
+    if (fmspc != NULL)
+    {
+        memcpy(fmspc, ctx.fmspc, FMSPC_SIZE);
+    }
+    if (p_need_default_platform_policy != NULL)
+    {
+        *p_need_default_platform_policy = false;
+        rapidjson::Value &report_array = *ctx.p_report_array;
+        for (uint32_t i = 0; i < report_array.Size(); i++)
+        {
+            if (report_array[i].IsObject() == false || report_array[i].HasMember("environment") == false)
+                continue;
+            rapidjson::Value &env = report_array[i]["environment"];
+            if (env.IsObject() == false || env.HasMember("class_id") == false || env["class_id"].IsString() == false)
+                continue;
+            std::string cid = env["class_id"].GetString();
+            if (ctx.id_map.count(cid) == 0 && g_default_policy_map.count(cid) != 0)
+            {
+                *p_need_default_platform_policy = true;
+                break;
+            }
+        }
+    }
+    *pp_ctx = ctx_owner.release();
+    return SGX_QL_SUCCESS;
+}
+
+quote3_error_t construct_complete_json_finalize(construct_json_ctx *p_ctx,
+                                                const uint8_t *p_default_platform_policy,
+                                                uint32_t default_platform_policy_size,
+                                                std::string &output_json)
+{
+    // Take ownership so p_ctx is released on every path, including if emit_stage throws.
+    std::unique_ptr<construct_json_ctx> ctx_owner(p_ctx);
+    if (p_ctx == NULL || p_ctx->p_report_array == NULL)
+    {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+    return emit_stage(p_ctx->qvl_doc, *p_ctx->p_report_array, p_ctx->id_map,
+                      p_default_platform_policy, default_platform_policy_size, output_json);
+}
+
+quote3_error_t construct_complete_json(const uint8_t *p_verification_result_token,
+                                       uint8_t **p_qaps, uint8_t qaps_count,
+                                       const uint8_t *p_default_platform_policy,
+                                       uint32_t default_platform_policy_size,
+                                       std::string &output_json)
+{
+    construct_json_ctx ctx;
+    quote3_error_t ret = parse_stage(p_verification_result_token, p_qaps, qaps_count,
+                                     ctx.qvl_doc, ctx.sub_doc, &ctx.p_report_array,
+                                     ctx.id_map, ctx.fmspc);
+    if (ret != SGX_QL_SUCCESS)
+    {
+        return ret;
+    }
+    return emit_stage(ctx.qvl_doc, *ctx.p_report_array, ctx.id_map,
+                      p_default_platform_policy, default_platform_policy_size, output_json);
 }

@@ -32,6 +32,37 @@
 /* Per-call policy-key cap; value chosen to keep list_size * sizeof(pointer)
  * multiplications overflow-safe. */
 
+// Retrieves the default platform TCB policy for the given fmspc from the host
+// and returns an enclave-owned copy; the caller frees it.
+static quote3_error_t qae_fetch_default_platform_policy(const uint8_t *fmspc,
+                                                        uint8_t **pp_policy, uint32_t *p_policy_size)
+{
+    quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
+    uint8_t *p_tmp = NULL;
+    uint32_t tmp_size = 0;
+    sgx_status_t sgx_ret = ocall_get_default_platform_policy(&ret, fmspc, FMSPC_SIZE, &p_tmp, &tmp_size);
+    if (sgx_ret != SGX_SUCCESS || ret != SGX_QL_SUCCESS)
+        return SGX_QL_ERROR_UNEXPECTED;
+    if (tmp_size == 0 || p_tmp == NULL || !sgx_is_outside_enclave(p_tmp, tmp_size))
+    {
+        if (p_tmp)
+            ocall_free_default_platform_policy(&ret, p_tmp, tmp_size);
+        return SGX_QL_ERROR_UNEXPECTED;
+    }
+    *pp_policy = (uint8_t *)malloc(tmp_size);
+    if (*pp_policy == NULL)
+    {
+        ocall_free_default_platform_policy(&ret, p_tmp, tmp_size);
+        return SGX_QL_ERROR_OUT_OF_MEMORY;
+    }
+    memcpy(*pp_policy, p_tmp, tmp_size);
+    sgx_ret = ocall_free_default_platform_policy(&ret, p_tmp, tmp_size);
+    if (sgx_ret != SGX_SUCCESS || ret != SGX_QL_SUCCESS)
+        return SGX_QL_ERROR_UNEXPECTED;
+    *p_policy_size = tmp_size;
+    return SGX_QL_SUCCESS;
+}
+
 static quote3_error_t verify_qve_report_and_identity(const char *p_verification_result_token, sgx_ql_qe_report_info_t *p_qae_report_info)
 {
     if (p_qae_report_info == NULL)
@@ -330,8 +361,32 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
         }
         try
         {
-            ret = construct_complete_json(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, json_str);
-
+            uint8_t fmspc[FMSPC_SIZE] = {0};
+            bool need_policy = false;
+            construct_json_ctx *ctx = NULL;
+            ret = construct_complete_json_parse(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            if (ret != SGX_QL_SUCCESS)
+            {
+                break;
+            }
+            uint8_t *p_platform_policy = NULL;
+            uint32_t platform_policy_size = 0;
+            quote3_error_t fetch_ret = SGX_QL_SUCCESS;
+            if (need_policy)
+            {
+                // OOM is fatal; any other fetch failure -> NULL -> strict fallback.
+                fetch_ret = qae_fetch_default_platform_policy(fmspc, &p_platform_policy, &platform_policy_size);
+            }
+            // finalize consumes ctx (frees it even on error).
+            ret = construct_complete_json_finalize(ctx, p_platform_policy, platform_policy_size, json_str);
+            if (p_platform_policy != NULL)
+            {
+                free(p_platform_policy);
+            }
+            if (fetch_ret == SGX_QL_ERROR_OUT_OF_MEMORY)
+            {
+                ret = fetch_ret;
+            }
             if (ret != SGX_QL_SUCCESS)
             {
                 break;

@@ -8,12 +8,14 @@ QaeMock       *g_qae_mock        = nullptr;
 QalJsonMock   *g_qal_json_mock   = nullptr;
 QalAuthMock   *g_qal_auth_mock   = nullptr;
 OpaEngineMock *g_opa_engine_mock = nullptr;
+QplMock       *g_qpl_mock        = nullptr;
 }  // namespace dcap_qal_test
 
 using dcap_qal_test::g_qae_mock;
 using dcap_qal_test::g_qal_json_mock;
 using dcap_qal_test::g_qal_auth_mock;
 using dcap_qal_test::g_opa_engine_mock;
+using dcap_qal_test::g_qpl_mock;
 
 // ---- qae_wrapper.h ---------------------------------------------------------
 extern "C" quote3_error_t load_enclave(sgx_enclave_id_t *eid,
@@ -58,11 +60,21 @@ extern "C" quote3_error_t ecall_authenticate_policy_owner(
 }
 
 // ---- qal_json.h ------------------------------------------------------------
-quote3_error_t construct_complete_json(const uint8_t *a, uint8_t **b,
-                                       uint8_t c, std::string &d)
+quote3_error_t construct_complete_json_parse(const uint8_t *a, uint8_t **b,
+                                             uint8_t c, construct_json_ctx **d,
+                                             uint8_t *e, bool *f)
 {
     return g_qal_json_mock
-        ? g_qal_json_mock->construct_complete_json(a, b, c, d)
+        ? g_qal_json_mock->construct_complete_json_parse(a, b, c, d, e, f)
+        : SGX_QL_ERROR_UNEXPECTED;
+}
+
+quote3_error_t construct_complete_json_finalize(construct_json_ctx *a,
+                                                const uint8_t *b, uint32_t c,
+                                                std::string &d)
+{
+    return g_qal_json_mock
+        ? g_qal_json_mock->construct_complete_json_finalize(a, b, c, d)
         : SGX_QL_ERROR_UNEXPECTED;
 }
 
@@ -75,6 +87,25 @@ void qal_set_logging_callback(qal_logging_callback_t, int)
 int qal_trace_enabled(int)
 {
     return 0;
+}
+
+// ---- sgx_dcap_pcs_com.h (untrusted QPL) ------------------------------------
+quote3_error_t tee_dcap_get_default_platform_policy(const uint8_t *a,
+                                                    const uint16_t b,
+                                                    uint8_t **c, uint32_t *d)
+{
+    return g_qpl_mock
+        ? g_qpl_mock->tee_dcap_get_default_platform_policy(a, b, c, d)
+        : SGX_QL_ERROR_UNEXPECTED;
+}
+
+quote3_error_t tee_dcap_free_platform_policy(uint8_t *a)
+{
+    // Mirror the real implementation, which rejects NULL.
+    if (a == NULL)
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    return g_qpl_mock ? g_qpl_mock->tee_dcap_free_platform_policy(a)
+                      : SGX_QL_SUCCESS;
 }
 
 // ---- qal_auth.h ------------------------------------------------------------

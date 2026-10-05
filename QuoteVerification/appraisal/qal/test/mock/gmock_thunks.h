@@ -13,6 +13,7 @@
 #include "qal_auth.h"
 #include "qal_trace.h"
 #include "opa_wasm.h"
+#include "sgx_dcap_pcs_com.h"
 
 namespace dcap_qal_test {
 
@@ -39,8 +40,20 @@ public:
 class QalJsonMock {
 public:
     virtual ~QalJsonMock() = default;
-    MOCK_METHOD(quote3_error_t, construct_complete_json,
-                (const uint8_t*, uint8_t**, uint8_t, std::string&));
+    MOCK_METHOD(quote3_error_t, construct_complete_json_parse,
+                (const uint8_t*, uint8_t**, uint8_t, construct_json_ctx**,
+                 uint8_t*, bool*));
+    MOCK_METHOD(quote3_error_t, construct_complete_json_finalize,
+                (construct_json_ctx*, const uint8_t*, uint32_t, std::string&));
+};
+
+// Untrusted QPL default-platform-policy fetch, consumed by appraisal.cpp.
+class QplMock {
+public:
+    virtual ~QplMock() = default;
+    MOCK_METHOD(quote3_error_t, tee_dcap_get_default_platform_policy,
+                (const uint8_t*, uint16_t, uint8_t**, uint32_t*));
+    MOCK_METHOD(quote3_error_t, tee_dcap_free_platform_policy, (uint8_t*));
 };
 
 class QalAuthMock {
@@ -66,6 +79,7 @@ extern QaeMock       *g_qae_mock;
 extern QalJsonMock   *g_qal_json_mock;
 extern QalAuthMock   *g_qal_auth_mock;
 extern OpaEngineMock *g_opa_engine_mock;
+extern QplMock       *g_qpl_mock;
 
 template <typename Mock, Mock *&Slot>
 class MockScope {
@@ -82,6 +96,7 @@ using QaeMockScope       = MockScope<QaeMock,       g_qae_mock>;
 using QalJsonMockScope   = MockScope<QalJsonMock,   g_qal_json_mock>;
 using QalAuthMockScope   = MockScope<QalAuthMock,   g_qal_auth_mock>;
 using OpaEngineMockScope = MockScope<OpaEngineMock, g_opa_engine_mock>;
+using QplMockScope       = MockScope<QplMock,       g_qpl_mock>;
 
 }  // namespace dcap_qal_test
 

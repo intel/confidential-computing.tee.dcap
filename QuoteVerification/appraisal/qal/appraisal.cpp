@@ -34,6 +34,16 @@ static void sync_qal_logging(void)
     qal_set_logging_callback(qal_trace_to_se_trace, (int)sgx_trace_loglevel);
 }
 
+// Untrusted default-platform-policy fetch: delegate to the QPL (PCCS).
+static quote3_error_t appraisal_fetch_default_platform_policy(const uint8_t *fmspc,
+                                                             uint8_t **pp_policy, uint32_t *p_policy_size)
+{
+    quote3_error_t ret = tee_dcap_get_default_platform_policy(fmspc, static_cast<uint16_t>(FMSPC_SIZE), pp_policy, p_policy_size);
+    if (ret != SGX_QL_SUCCESS)
+        se_trace(SE_TRACE_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
+    return ret;
+}
+
 quote3_error_t tee_appraise_verification_token(
     const uint8_t *p_verification_result_token,
     uint8_t **p_qaps,
@@ -90,7 +100,32 @@ quote3_error_t tee_appraise_verification_token(
         std::string json_str = "";
         try
         {
-            ret = construct_complete_json(p_verification_result_token, p_qaps, qaps_count, json_str);
+            uint8_t fmspc[FMSPC_SIZE] = {0};
+            bool need_policy = false;
+            construct_json_ctx *ctx = NULL;
+            ret = construct_complete_json_parse(p_verification_result_token, p_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            if (ret != SGX_QL_SUCCESS)
+            {
+                return ret;
+            }
+            uint8_t *p_platform_policy = NULL;
+            uint32_t platform_policy_size = 0;
+            quote3_error_t fetch_ret = SGX_QL_SUCCESS;
+            if (need_policy)
+            {
+                // OOM is fatal; any other fetch failure -> NULL -> strict fallback.
+                fetch_ret = appraisal_fetch_default_platform_policy(fmspc, &p_platform_policy, &platform_policy_size);
+            }
+            // finalize consumes ctx (frees it even on error).
+            ret = construct_complete_json_finalize(ctx, p_platform_policy, platform_policy_size, json_str);
+            if (p_platform_policy != NULL)
+            {
+                tee_dcap_free_platform_policy(p_platform_policy);
+            }
+            if (fetch_ret == SGX_QL_ERROR_OUT_OF_MEMORY)
+            {
+                ret = fetch_ret;
+            }
             if (ret != SGX_QL_SUCCESS)
             {
                 return ret;

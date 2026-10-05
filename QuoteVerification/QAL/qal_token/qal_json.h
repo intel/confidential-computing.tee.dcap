@@ -46,9 +46,28 @@ typedef struct __policy_t
 
 extern const std::map<std::string, policy_t> g_default_policy_map;
 
+// Opaque parse context; defined in qal_json.cpp. Callers hold only a pointer.
+struct construct_json_ctx;
+
 quote3_error_t construct_complete_json(const uint8_t *p_verification_result_token,
                                        uint8_t **p_qaps, uint8_t qaps_count,
+                                       const uint8_t *p_default_platform_policy,
+                                       uint32_t default_platform_policy_size,
                                        std::string &output_json);
+
+// construct_complete_json split so the caller can fetch a default platform
+// policy (keyed by fmspc) between the phases, without the engine fetching or
+// re-parsing the input. finalize consumes p_ctx (frees it even on error).
+quote3_error_t construct_complete_json_parse(const uint8_t *p_verification_result_token,
+                                             uint8_t **p_qaps, uint8_t qaps_count,
+                                             construct_json_ctx **pp_ctx,
+                                             uint8_t fmspc[FMSPC_SIZE],
+                                             bool *p_need_default_platform_policy);
+
+quote3_error_t construct_complete_json_finalize(construct_json_ctx *p_ctx,
+                                                const uint8_t *p_default_platform_policy,
+                                                uint32_t default_platform_policy_size,
+                                                std::string &output_json);
 
 std::string get_info_from_jwt(const char *p_jwt_str,
                               const char *claim_name,
