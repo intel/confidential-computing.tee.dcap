@@ -609,26 +609,34 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
         // Supplemental data minor_version 6: "Mig TD" values
         if (supplemental_data->major_version == 3 &&
-            supplemental_data->minor_version >= 6 &&
-            quote.getHeader().teeType == TEE_TYPE_TDX)
+            supplemental_data->minor_version >= 6)
         {
-            supplemental_data->sgx_tdqe_svn = quote.getQeReport().isvSvn;
+            supplemental_data->tee_report_type = UNKNOWN_REPORT_TYPE;
             supplemental_data->tee_type = quote.getHeader().teeType;
-
-            if (quote.getHeader().version == QUOTE_VERSION_5 && quote.getBody().bodyType == TDX15EX_REPORT)
+            if (quote.getHeader().teeType == TEE_TYPE_SGX)
             {
-                // TDX 1.5 EX required for TCB evaluation
-                memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
-                memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
-                memcpy(supplemental_data->tdx_init_tee_fmspc, quote.getTdReport15Ex().initTeeFmspc.data(), sizeof(supplemental_data->tdx_init_tee_fmspc));
+                supplemental_data->tee_report_type = SGX_REPORT;
+            }
+            supplemental_data->sgx_tdqe_svn = quote.getQeReport().isvSvn;
 
-                // Rest of the TDX 1.5 EX supplemental data that are available in quote version 5, body type TDX15EX_REPORT
-                supplemental_data->tdx_vmid = quote.getTdReport15Ex().vmid[0];
-                memcpy(supplemental_data->tdx_td_id, quote.getTdReport15Ex().tdId.data(), sizeof(supplemental_data->tdx_td_id));
-                memcpy(supplemental_data->tdx_init_server_td_hash, quote.getTdReport15Ex().initServTdHash.data(), sizeof(supplemental_data->tdx_init_server_td_hash));
-                memcpy(supplemental_data->tdx_init_server_td_attr, quote.getTdReport15Ex().initServTdAttributes.data(), sizeof(supplemental_data->tdx_init_server_td_attr));
-                memcpy(supplemental_data->tdx_curr_server_td_hash, quote.getTdReport15Ex().curServTdHash.data(), sizeof(supplemental_data->tdx_curr_server_td_hash));
-                memcpy(supplemental_data->tdx_curr_server_td_attr, quote.getTdReport15Ex().curServTdAttributes.data(), sizeof(supplemental_data->tdx_curr_server_td_attr));
+            if (quote.getHeader().version == QUOTE_VERSION_5)
+            {
+                supplemental_data->tee_report_type = quote.getBody().bodyType;
+                if (supplemental_data->tee_report_type == TDX15EX_REPORT)
+                {
+                    // TDX 1.5 EX required for TCB evaluation
+                    memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
+                    memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
+                    memcpy(supplemental_data->tdx_init_tee_fmspc, quote.getTdReport15Ex().initTeeFmspc.data(), sizeof(supplemental_data->tdx_init_tee_fmspc));
+
+                    // Rest of the TDX 1.5 EX supplemental data that are available in quote version 5, body type TDX15EX_REPORT
+                    supplemental_data->tdx_vmid = quote.getTdReport15Ex().vmid[0];
+                    memcpy(supplemental_data->tdx_td_id, quote.getTdReport15Ex().tdId.data(), sizeof(supplemental_data->tdx_td_id));
+                    memcpy(supplemental_data->tdx_init_server_td_hash, quote.getTdReport15Ex().initServTdHash.data(), sizeof(supplemental_data->tdx_init_server_td_hash));
+                    memcpy(supplemental_data->tdx_init_server_td_attr, quote.getTdReport15Ex().initServTdAttributes.data(), sizeof(supplemental_data->tdx_init_server_td_attr));
+                    memcpy(supplemental_data->tdx_curr_server_td_hash, quote.getTdReport15Ex().curServTdHash.data(), sizeof(supplemental_data->tdx_curr_server_td_hash));
+                    memcpy(supplemental_data->tdx_curr_server_td_attr, quote.getTdReport15Ex().curServTdAttributes.data(), sizeof(supplemental_data->tdx_curr_server_td_attr));
+                }
             }
         }
 
