@@ -48,12 +48,15 @@ using namespace intel::sgx::dcap;
 using namespace intel::sgx::dcap::parser;
 using namespace intel::sgx::dcap::constants;
 
+// tcbDate is left at 0 for the unversioned-module sentinel path (quote v>=4
+// with TEE_TCB_SVN[1]==0); callers use that as "no module date to fold in".
 static int getTdxModuleTcblevel(const json::TcbInfo* tcbInfo,
-    const Quote& quote, uint8_t& tcbLevel)
+    const Quote& quote, uint8_t& tcbLevel, time_t& tcbDate)
 {
     const auto& tdxModuleVersion = quote.getTeeTcbSvn()[1];
     const auto& tdxModuleIsvSvn = quote.getTeeTcbSvn()[0];
     tcbLevel = 0;
+    tcbDate = 0;
 
     if (quote.getHeader().version > intel::sgx::dcap::constants::QUOTE_VERSION_3 && tdxModuleVersion == 0)
     {
@@ -85,6 +88,7 @@ static int getTdxModuleTcblevel(const json::TcbInfo* tcbInfo,
         return -1;
     }
     tcbLevel = static_cast<uint8_t>(foundTdxModuleTcbLevel->getTcb().getIsvSvn());
+    tcbDate = foundTdxModuleTcbLevel->getTcbDate();
     return 0;
 }
 
@@ -225,19 +229,27 @@ static quote3_error_t servtd_set_quote_supplemental_data(
 
     p_servtd_suppl_data->qe_tcb_status[qe_status_len] = '\0';
 
-    p_servtd_suppl_data->tcb_date = (p_servtd_suppl_data->platform_tcb_date < p_servtd_suppl_data->qe_tcb_date) ?
-                                    p_servtd_suppl_data->platform_tcb_date : p_servtd_suppl_data->qe_tcb_date;
-
-    // Get Tdx Module major version
+    // Get Tdx Module major version and matched module TCB date. The date is
+    // non-zero only for versioned modules (TEE_TCB_SVN[1] > 0); it participates
+    // in the effective tcb_date below, matching generic QVL (EvaluateTcb.cpp)
+    // and Intel TDX TCB Info V4.
     p_servtd_suppl_data->tdx_module_major_ver = quote.getTeeTcbSvn()[1];
     uint8_t matchedTcbLevel = 0;
-    auto ret = getTdxModuleTcblevel(tcb_info_obj, quote, matchedTcbLevel);
+    time_t tdx_module_tcb_date = 0;
+    auto ret = getTdxModuleTcblevel(tcb_info_obj, quote, matchedTcbLevel, tdx_module_tcb_date);
     // For the quote with TDX module major is 0, fill svn with 0
     if (ret == 0) {
         p_servtd_suppl_data->tdx_module_svn = matchedTcbLevel;
     }
     else {
         return SGX_QL_TDX_MODULE_MISMATCH;
+    }
+
+    p_servtd_suppl_data->tcb_date = std::min(p_servtd_suppl_data->platform_tcb_date,
+                                             p_servtd_suppl_data->qe_tcb_date);
+    if (tdx_module_tcb_date != 0) {
+        p_servtd_suppl_data->tcb_date = std::min(p_servtd_suppl_data->tcb_date,
+                                                 tdx_module_tcb_date);
     }
     auto qe_report = quote.getQeReport();
     p_servtd_suppl_data->misc_select = qe_report.miscSelect;
