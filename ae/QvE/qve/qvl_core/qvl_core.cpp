@@ -597,13 +597,39 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
         // Supplemental data minor_version 5: "current" TCB endorsement values
         if (supplemental_data->major_version == 3 &&
-            supplemental_data->minor_version >= 5) {
+            supplemental_data->minor_version >= 5)
+        {
             supplemental_data->tcb_date_current = verCollatInfo.current_tcb_date;
             supplemental_data->tcb_status_current = tcb_status_string_to_ql_qve_result(verCollatInfo.current_tcb_status);
             // Same invariant as the sa_list copy above -- can't fail.
             memcpy_s(supplemental_data->sa_list_current, sizeof(supplemental_data->sa_list_current),
                      verCollatInfo.current_advisory_ids, sa_list_copy_len);
             supplemental_data->sa_list_current[sa_list_copy_len] = '\0';
+        }
+
+        // Supplemental data minor_version 6: "Mig TD" values
+        if (supplemental_data->major_version == 3 &&
+            supplemental_data->minor_version >= 6 &&
+            quote.getHeader().teeType == TEE_TYPE_TDX)
+        {
+            supplemental_data->sgx_tdqe_svn = quote.getQeReport().isvSvn;
+            supplemental_data->tee_type = quote.getHeader().teeType;
+
+            if (quote.getHeader().version == QUOTE_VERSION_5 && quote.getBody().bodyType == TDX15EX_REPORT)
+            {
+                // TDX 1.5 EX required for TCB evaluation
+                memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
+                memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
+                memcpy(supplemental_data->tdx_init_tee_fmspc, quote.getTdReport15Ex().initTeeFmspc.data(), sizeof(supplemental_data->tdx_init_tee_fmspc));
+
+                // Rest of the TDX 1.5 EX supplemental data that are available in quote version 5, body type TDX15EX_REPORT
+                supplemental_data->tdx_vmid = quote.getTdReport15Ex().vmid[0];
+                memcpy(supplemental_data->tdx_td_id, quote.getTdReport15Ex().tdId.data(), sizeof(supplemental_data->tdx_td_id));
+                memcpy(supplemental_data->tdx_init_server_td_hash, quote.getTdReport15Ex().initServTdHash.data(), sizeof(supplemental_data->tdx_init_server_td_hash));
+                memcpy(supplemental_data->tdx_init_server_td_attr, quote.getTdReport15Ex().initServTdAttributes.data(), sizeof(supplemental_data->tdx_init_server_td_attr));
+                memcpy(supplemental_data->tdx_curr_server_td_hash, quote.getTdReport15Ex().curServTdHash.data(), sizeof(supplemental_data->tdx_curr_server_td_hash));
+                memcpy(supplemental_data->tdx_curr_server_td_attr, quote.getTdReport15Ex().curServTdAttributes.data(), sizeof(supplemental_data->tdx_curr_server_td_attr));
+            }
         }
 
         //get matching QE identity TCB level
