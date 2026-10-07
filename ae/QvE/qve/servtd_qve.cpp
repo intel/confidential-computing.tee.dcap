@@ -303,7 +303,7 @@ quote3_error_t do_verify_quote_integrity(
 
   // 3 report types supported, minimum size is TD_REPORT10_BYTE_LEN. The input size should be larger than the minimum size
         // p_quote is mandatory here too, for symmetry with qve.cpp's glue --
-        // qvl_get_fmspc_ca_from_quote/qvl_verify_quote below would catch a NULL
+        // qvl_get_fmspc_ca_from_quote/qvl_core_verify_quote_with_details below would catch a NULL
         // one anyway (their own contract check), but failing fast here matches
         // the non-servtd glue instead of relying on that.
         if (p_quote == NULL ||
@@ -325,6 +325,7 @@ quote3_error_t do_verify_quote_integrity(
     // and the caller's pointer is never reassigned.
     tdx_ql_qve_collateral_t *fetched_collateral = NULL;
     const tdx_ql_qv_collateral_t *collateral = p_quote_collateral;
+
     if (collateral == NULL) {
         tdx_verify_error_t coll_ret = tdx_att_get_collateral(fmspc_from_quote, FMSPC_SIZE,
                 (const char *)ca_from_quote, &fetched_collateral);
@@ -343,7 +344,7 @@ quote3_error_t do_verify_quote_integrity(
     }
 
     qvl_verification_details_t details;
-    quote3_error_t ret = qvl_verify_quote_with_details(
+    quote3_error_t ret = qvl_core_verify_quote_with_details(
             p_quote,
             quote_size,
             collateral,

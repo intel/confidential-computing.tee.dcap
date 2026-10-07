@@ -11,6 +11,7 @@ SGX_ARCH ?= x64
 SGX_DEBUG ?= 0
 SGX_QPL_LOGGING ?= 1
 QVL_ONLY ?= 0
+TEE_ATT_ENV ?= 0
 
 
 # Don't support 32bit in this sample 
@@ -37,7 +38,7 @@ SGX_COMMON_FLAGS += -DSGX_TRUSTED -Wall -Wextra -Winit-self -Wpointer-arith -Wre
                     -Wmissing-include-dirs -Wfloat-equal -Wundef -Wshadow \
                     -Wcast-align -Wcast-qual -Wconversion -Wredundant-decls
 SGX_COMMON_CFLAGS := $(SGX_COMMON_FLAGS) -Wjump-misses-init -Wstrict-prototypes -Wunsuffixed-float-constants
-SGX_COMMON_CXXFLAGS := $(SGX_COMMON_FLAGS) -Wnon-virtual-dtor -std=c++11
+SGX_COMMON_CXXFLAGS := $(SGX_COMMON_FLAGS) -Wnon-virtual-dtor -std=c++17
 
 ######## App Settings ########
 
@@ -63,20 +64,31 @@ endif
 
 ifeq ($(QVL_ONLY), 1)
         App_C_Flags += -DQVL_ONLY
+ifeq ($(TEE_ATT_ENV), SBX)
+        App_C_Flags += -DVERIFY_WITH_SBX
+else ifeq ($(TEE_ATT_ENV), VAL)
+        App_C_Flags += -DVERIFY_WITH_VAL
+endif
 endif
 
-App_Cpp_Flags := $(App_C_Flags)
+ifeq ($(SGX_DEBUG), 1)
+        App_C_Flags += -O0 -g3  -ggdb
+else
+        App_C_Flags += -O2
+endif
+
+App_Cpp_Flags := $(App_C_Flags) -std=c++17
 ifeq ($(QVL_ONLY), 1)
 ifeq ($(DCAP_LINUX_BUILD_DIR),)
-App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lpthread -ldl
+App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lcrypto -lpthread -ldl
 else
-App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lpthread -ldl
+App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lcrypto -lpthread -ldl
 endif
 else
 ifeq ($(DCAP_LINUX_BUILD_DIR),)
-App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -l$(Urts_Library_Name) -lpthread -ldl
+App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lcrypto -l$(Urts_Library_Name) -lpthread -ldl
 else
-App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -l$(Urts_Library_Name) -lpthread -ldl
+App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lcrypto -l$(Urts_Library_Name) -lpthread -ldl
 endif
 endif
 
@@ -248,3 +260,4 @@ endif
 
 clean:
 	@rm -f .config_* $(App_Name) $(Enclave_Name) $(Signed_Enclave_Name) $(App_Cpp_Objects) App/*_u.* $(Enclave_Cpp_Objects) Enclave/Enclave_t.*
+

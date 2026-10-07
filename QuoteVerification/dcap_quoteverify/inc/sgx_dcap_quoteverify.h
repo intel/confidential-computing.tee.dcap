@@ -47,6 +47,32 @@ extern "C" {
 #endif
 
 /**
+ * Attestation backend environment. Selects which Intel root public key a quote's
+ * PCK certificate chain is required to chain up to. Only the quote verification
+ * library consumes this, so it is defined here rather than in the SGX SDK.
+ *
+ * This selects the trust anchor and nothing else, deliberately: the anchor is a
+ * per-call security decision, whereas the PCCS endpoint is process-global deployment
+ * configuration (QcnlConfig is a singleton read from sgx_default_qcnl.conf, reached
+ * through a QPL that is dlopen'd by name and may be a third-party implementation).
+ * Having the environment redirect collateral too would push a per-call parameter
+ * through the QPL ABI onto every QPL implementer.
+ *
+ * Pairing a non-live environment with matching collateral is therefore the caller's
+ * job - pass p_quote_collateral explicitly, or point the process at the matching
+ * PCCS. Getting that wrong fails closed: collateral from the wrong backend will not
+ * chain to the selected anchor, which is a functional error, not a security one.
+ */
+#ifndef TEE_ATTESTATION_ENV_T_DEFINED
+#define TEE_ATTESTATION_ENV_T_DEFINED
+typedef enum _tee_attestation_env_t
+{
+	TEE_ATT_ENV_LIV = 0,  ///< LIV PCS service environment
+	TEE_ATT_ENV_SBX = 1,  ///< SBX PCS environment
+	TEE_ATT_ENV_VAL = 2   ///< VAL PCS environment
+} tee_attestation_env_t;
+#endif
+/**
  * When the Quoting Verification Library is linked to a process, it needs to know the proper enclave loading policy.
  * The library may be linked with a long lived process, such as a service, where it can load the enclaves and leave
  * them loaded (persistent). This better ensures that the enclaves will be available upon quote requests and not subject
@@ -198,6 +224,35 @@ quote3_error_t  tee_verify_quote_qvt(
     const uint8_t *p_user_data,
     uint32_t *p_verification_result_token_buffer_size,
     uint8_t **p_verification_result_token);
+
+/**
+ * Same as `tee_verify_quote_qvt`, but the attestation backend environment is chosen
+ * by the caller. `tee_verify_quote_qvt` is this with att_env == TEE_ATT_ENV_LIV.
+ *
+ * @param collateral_size[IN] - Size of the buffer pointed to by p_quote_collateral (in bytes).
+ * @param att_env[IN] - Attestation backend environment, selecting the root public key
+ *        the quote's PCK certificate chain must chain up to.
+ *        Only TEE_ATT_ENV_LIV is available when p_qve_report_info is not NULL: the
+ *        QvE has the live root compiled in, so any other value returns
+ *        SGX_QL_ERROR_INVALID_PARAMETER.
+ *
+ * @note Selecting a non-live environment changes the trust anchor only. It does NOT
+ *       redirect collateral retrieval: when p_quote_collateral is NULL the collateral
+ *       still comes from the PCCS configured for the process, so a non-live
+ *       environment is expected to be paired with caller-supplied collateral.
+ *
+ * @return Same status codes as `tee_verify_quote_qvt`.
+ **/
+quote3_error_t  tee_verify_quote_qvt_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    const uint8_t *p_user_data,
+    uint32_t *p_verification_result_token_buffer_size,
+    uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env);
 
 /**
  * Free quote verification result token buffer, which returned by `tee_verify_quote_qvt`
@@ -359,6 +414,36 @@ quote3_error_t tee_verify_quote(
     tee_supp_data_descriptor_t *p_supp_data_descriptor);
 
 /**
+ * Same as `tee_verify_quote`, but the attestation backend environment is chosen by
+ * the caller. `tee_verify_quote` is this with att_env == TEE_ATT_ENV_LIV.
+ *
+ * @param collateral_size[IN] - Size of the buffer pointed to by p_quote_collateral (in bytes).
+ * @param att_env[IN] - Attestation backend environment, selecting the root public key
+ *        the quote's PCK certificate chain must chain up to.
+ *        Only TEE_ATT_ENV_LIV is available when p_qve_report_info is not NULL: the
+ *        QvE has the live root compiled in, so any other value returns
+ *        SGX_QL_ERROR_INVALID_PARAMETER.
+ *
+ * @note Selecting a non-live environment changes the trust anchor only. It does NOT
+ *       redirect collateral retrieval: when p_quote_collateral is NULL the collateral
+ *       still comes from the PCCS configured for the process, so a non-live
+ *       environment is expected to be paired with caller-supplied collateral.
+ *
+ * @return Same status codes as `tee_verify_quote`.
+ **/
+quote3_error_t tee_verify_quote_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    tee_supp_data_descriptor_t *p_supp_data_descriptor,
+    tee_attestation_env_t att_env);
+
+/**
  * Extrace FMSPC from a given quote 
  * @param p_quote[IN] - Pointer to a quote buffer.
  * @param quote_size[IN] - Size of input quote buffer.
@@ -401,16 +486,6 @@ typedef struct _tee_platform_tcb_info_t
     sgx_isv_svn_t sgx_pce_svn; // 0’ed in case type != TD_SGX_ATTESTATION_TCB_LEVEL
     sgx_isv_svn_t sgx_tdqe_svn; // 0’ed in case type != TD_SGX_ATTESTATION_TCB_LEVEL
 } tee_platform_tcb_info_t;
-
-#ifndef TEE_ATTESTATION_ENV_T_DEFINED
-#define TEE_ATTESTATION_ENV_T_DEFINED
-typedef enum _tee_attestation_env_t
-{
-    TEE_ATT_ENV_LIV = 0,
-    TEE_ATT_ENV_SBX = 1,
-    TEE_ATT_ENV_VAL = 2
-} tee_attestation_env_t;
-#endif
 
 /**
  * tee_evaluate_tcb is a new API to evaluate TCB status for both SGX and TDX

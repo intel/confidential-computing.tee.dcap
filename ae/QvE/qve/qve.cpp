@@ -35,6 +35,7 @@
 #include <openssl/provider.h>
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
+#include "qvl_core/include/qvl_intel_root_pub_key.h"
 
 #include "qvl_core/qvl_core.h"
 #ifdef QVE_HAS_QVT_SUPPORT
@@ -350,7 +351,7 @@ quote3_error_t sgx_qve_verify_quote(
         return SGX_QL_SERVICE_UNAVAILABLE;
 
     // [out] result params: work out if each is usable, then default it right
-    // away regardless of what the rest of this function decides. qvl_verify_quote()
+    // away regardless of what the rest of this function decides. qvl_core_verify_quote()
     // below does this exact same unconditional defaulting at its own top, so
     // this is a no-op on the success path, and the only thing standing between
     // a rejected call and fail-open on every other path.
@@ -400,10 +401,12 @@ quote3_error_t sgx_qve_verify_quote(
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 
-    quote3_error_t ret = qvl_verify_quote(p_quote, quote_size, p_quote_collateral,
+    quote3_error_t ret = qvl_core_verify_quote(p_quote, quote_size,
+        p_quote_collateral,
         expiration_check_date, p_collateral_expiration_status,
         p_quote_verification_result,
-        supplemental_data_size, p_supplemental_data);
+        supplemental_data_size, p_supplemental_data,
+        INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY));
 
     if (p_qve_report_info != NULL && ret == SGX_QL_SUCCESS) {
         quote3_error_t generate_report_ret = sgx_qve_generate_report(
@@ -485,9 +488,11 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     // out to the host and freeing the enclave copy.
     uint8_t *tmp_result_token = NULL;
 
-    quote3_error_t dcap_ret = qvl_verify_quote_qvt(p_quote, quote_size, current_time,
-        p_quote_collateral, p_user_data, user_data_size,
-        p_verification_result_token_buffer_size, &tmp_result_token);
+    quote3_error_t dcap_ret = qvl_token_verify_quote_qvt(p_quote, quote_size, current_time,
+        p_quote_collateral,
+        p_user_data, user_data_size,
+        p_verification_result_token_buffer_size, &tmp_result_token,
+        INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY));
 
     // Snapshot to a local EPC variable to prevent TOCTOU on the host-provided pointer.
     uint32_t token_buf_size = *p_verification_result_token_buffer_size;

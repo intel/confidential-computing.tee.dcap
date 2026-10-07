@@ -33,6 +33,7 @@ INCLUDE = -I$(INC_PATH) -I$(SRC_PATH) -I$(LINUX_PATH) \
           -I$(ROOT_PATH)/QuoteVerification/QAL/common \
           -I$(QVE_EDL_DIR) -I$(BUILD_PATH)/gen \
           -I$(ROOT_PATH)/ae/QvE/Include \
+          -I$(ROOT_PATH)/ae/QvE/qve/qvl_core/include \
           -I$(ROOT_PATH)/QuoteGeneration/qpl/inc \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal/linux \

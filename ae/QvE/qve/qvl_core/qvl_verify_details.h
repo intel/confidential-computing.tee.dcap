@@ -8,7 +8,7 @@
  * @file qvl_verify_details.h
  * @brief QvlCore's verification entrypoint that also hands back what it parsed.
  *
- * qvl_verify_quote() parses the quote, the PCK chain, the TCB info and the
+ * qvl_core_verify_quote() parses the quote, the PCK chain, the TCB info and the
  * QE identity, then throws them away. Consumers that need to render the result
  * in their own format would otherwise have to parse all of it a second time.
  *
@@ -30,7 +30,7 @@
 #include "sgx_qve_def.h"
 
 /**
- * Everything qvl_verify_quote parsed on the way to its verdict.
+ * Everything qvl_core_verify_quote parsed on the way to its verdict.
  *
  * Only meaningful when the call returned SGX_QL_SUCCESS; on any other result the
  * contents are unspecified.
@@ -46,10 +46,10 @@ struct qvl_verification_details_t {
 };
 
 /**
- * Verify a quote, optionally against a caller-supplied root key, optionally
- * returning the parsed collateral.
+ * Verify a quote against a caller-supplied root key, optionally returning the
+ * parsed collateral.
  *
- * qvl_verify_quote() is this with both optional arguments defaulted.
+ * qvl_core_verify_quote() is this without the parsed collateral.
  *
  * @param p_quote[IN] - Pointer to an SGX or TDX Quote.
  * @param quote_size[IN] - Size of the buffer pointed to by p_quote (in bytes).
@@ -60,16 +60,16 @@ struct qvl_verification_details_t {
  * @param p_qve_report_info[IN/OUT] - Unused; see qvl_core.h.
  * @param supplemental_data_size[IN] - Size of p_supplemental_data (in bytes).
  * @param p_supplemental_data[IN/OUT] - Optional supplemental data buffer.
- * @param root_pub_key[IN] - Optional. Root public key to require at the top of
- *        the PCK chain. NULL selects the Intel root, which is what
- *        qvl_verify_quote passes.
- * @param root_pub_key_size[IN] - Size of root_pub_key in bytes; 0 when NULL.
+ * @param root_pub_key[IN] - Required. Root public key to require at the top of
+ *        the PCK chain, as an uncompressed NIST P-256 point. QvlCore has no
+ *        built-in default.
+ * @param root_pub_key_size[IN] - Size of root_pub_key in bytes.
  * @param p_details[OUT] - Optional. If not NULL, receives the parsed collateral
  *        on success.
  *
- * @return Same status codes as qvl_verify_quote.
+ * @return Same status codes as qvl_core_verify_quote.
  */
-quote3_error_t qvl_verify_quote_with_details(
+quote3_error_t qvl_core_verify_quote_with_details(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,

@@ -12,9 +12,11 @@ global:
     tee_qv_free_collateral;
     tee_get_supplemental_data_version_and_size;
     tee_verify_quote;
+    tee_verify_quote_env;
     tee_get_fmspc_from_quote;
     tee_evaluate_tcb;
     tee_verify_quote_qvt;
+    tee_verify_quote_qvt_env;
     tee_free_verify_quote_qvt;
     sgx_trace_logger_callback;
     sgx_trace_loglevel;

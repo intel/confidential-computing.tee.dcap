@@ -68,7 +68,7 @@ extern sgx_enclave_id_t g_qve_eid;
 
 //SGX&TDX untrusted quote verification related APIs
 //
-quote3_error_t qvl_verify_quote(
+quote3_error_t qvl_core_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -76,9 +76,11 @@ quote3_error_t qvl_verify_quote(
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data);
+    uint8_t *p_supplemental_data,
+    const uint8_t *root_pub_key,
+    uint32_t root_pub_key_size);
 
-quote3_error_t  qvl_verify_quote_qvt(
+quote3_error_t  qvl_token_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
     time_t current_time,
@@ -86,7 +88,9 @@ quote3_error_t  qvl_verify_quote_qvt(
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *verification_result_token_buffer_size,
-    uint8_t **p_verification_result_token);
+    uint8_t **p_verification_result_token,
+    const uint8_t *root_pub_key,
+    uint32_t root_pub_key_size);
 
 void ocall_qvt_token_malloc(uint64_t verification_result_token_buffer_size,
     uint8_t **p_verification_result_token);

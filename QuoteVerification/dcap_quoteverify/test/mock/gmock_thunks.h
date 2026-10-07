@@ -30,18 +30,20 @@ public:
                 (uint32_t *p_data_size));
     MOCK_METHOD(quote3_error_t, sgx_qvl_get_quote_supplemental_data_version,
                 (uint32_t *p_version));
-    MOCK_METHOD(quote3_error_t, qvl_verify_quote,
+    MOCK_METHOD(quote3_error_t, qvl_core_verify_quote,
                 (const uint8_t *, uint32_t,
                  const struct _sgx_ql_qve_collateral_t *,
                  const time_t,
                  uint32_t *, sgx_ql_qv_result_t *,
-                 uint32_t, uint8_t *));
-    MOCK_METHOD(quote3_error_t, qvl_verify_quote_qvt,
+                 uint32_t, uint8_t *,
+                 const uint8_t *, uint32_t));
+    MOCK_METHOD(quote3_error_t, qvl_token_verify_quote_qvt,
                 (const uint8_t *, uint32_t,
                  time_t,
                  const struct _sgx_ql_qve_collateral_t *,
                  const uint8_t *, uint32_t,
-                 uint32_t *, uint8_t **));
+                 uint32_t *, uint8_t **,
+                 const uint8_t *, uint32_t));
     MOCK_METHOD(quote3_error_t, sgx_qvl_get_fmspc_ca_from_quote,
                 (const uint8_t *, uint32_t,
                  unsigned char *, uint32_t,

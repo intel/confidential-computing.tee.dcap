@@ -12,6 +12,7 @@
 #include "qvl_core.h"
 #include "sgx_dcap_qv_internal.h"
 #include "sgx_dcap_pcs_com.h"
+#include "qvl_intel_root_pub_key.h"
 #include "se_trace.h"
 #include "sgx_urts_wrapper.h"
 
@@ -28,6 +29,28 @@ bool get_qve_path(char *p_file_path, size_t buf_size);
 #endif
 
 static constexpr size_t kQvePathBufferSize = MAX_PATH + 1;
+
+// The trust anchor per backend. Resolved per call and handed to QVL as an
+// argument, so nothing about the environment is retained between calls.
+static bool root_pub_key_for_env(tee_attestation_env_t att_env,
+                                 const uint8_t **pp_key, uint32_t *p_key_size) {
+    switch (att_env) {
+    case TEE_ATT_ENV_LIV:
+        *pp_key = INTEL_ROOT_PUB_KEY;
+        *p_key_size = sizeof(INTEL_ROOT_PUB_KEY);
+        return true;
+    case TEE_ATT_ENV_SBX:
+        *pp_key = INTEL_ROOT_PUB_KEY_SBX;
+        *p_key_size = sizeof(INTEL_ROOT_PUB_KEY_SBX);
+        return true;
+    case TEE_ATT_ENV_VAL:
+        *pp_key = INTEL_ROOT_PUB_KEY_VAL;
+        *p_key_size = sizeof(INTEL_ROOT_PUB_KEY_VAL);
+        return true;
+    default:
+        return false;
+    }
+}
 
 extern sgx_create_enclave_func_t p_sgx_urts_create_enclave;
 extern sgx_destroy_enclave_func_t p_sgx_urts_destroy_enclave;
@@ -119,13 +142,20 @@ quote3_error_t sgx_qv::tee_verify_evidence(
     sgx_ql_qv_result_t *p_quote_verification_result,
     sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data) {
+    uint8_t *p_supplemental_data,
+    tee_attestation_env_t att_env) {
 
     // No QvE report on the untrusted path; the parameter exists for the enclave
     // override of this virtual.
     (void)p_qve_report_info;
 
-    return qvl_verify_quote(
+    const uint8_t *root_pub_key = NULL;
+    uint32_t root_pub_key_size = 0;
+    if (!root_pub_key_for_env(att_env, &root_pub_key, &root_pub_key_size)) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    return qvl_core_verify_quote(
         p_quote,
         quote_size,
         p_quote_collateral,
@@ -133,7 +163,9 @@ quote3_error_t sgx_qv::tee_verify_evidence(
         p_collateral_expiration_status,
         p_quote_verification_result,
         supplemental_data_size,
-        p_supplemental_data);
+        p_supplemental_data,
+        root_pub_key,
+        root_pub_key_size);
 }
 
 #ifndef _MSC_VER
@@ -146,13 +178,20 @@ quote3_error_t sgx_qv::tee_get_verify_token(
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *verification_result_token_buffer_size,
-    uint8_t **p_verification_result_token) {
+    uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env) {
 
     // No QvE report on the untrusted path; the parameter exists for the enclave
     // override of this virtual.
     (void)p_qve_report_info;
 
-    return qvl_verify_quote_qvt(
+    const uint8_t *root_pub_key = NULL;
+    uint32_t root_pub_key_size = 0;
+    if (!root_pub_key_for_env(att_env, &root_pub_key, &root_pub_key_size)) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    return qvl_token_verify_quote_qvt(
         p_quote,
         quote_size,
         current_time,
@@ -160,7 +199,9 @@ quote3_error_t sgx_qv::tee_get_verify_token(
         p_user_data,
         user_data_size,
         verification_result_token_buffer_size,
-        p_verification_result_token);
+        p_verification_result_token,
+        root_pub_key,
+        root_pub_key_size);
 }
 #endif
 
@@ -277,10 +318,16 @@ quote3_error_t sgx_qv_trusted::tee_verify_evidence(
     sgx_ql_qv_result_t *p_quote_verification_result,
     sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data) {
+    uint8_t *p_supplemental_data,
+    tee_attestation_env_t att_env) {
 
     sgx_status_t ret = SGX_ERROR_UNEXPECTED;
     quote3_error_t qv_ret = SGX_QL_ERROR_UNEXPECTED;
+
+    // The QvE has the live root compiled in and the ECALL takes no anchor, so a
+    // non-live environment cannot be served here rather than served wrongly.
+    if (att_env != TEE_ATT_ENV_LIV)
+        return SGX_QL_ERROR_INVALID_PARAMETER;
 
     if (m_qve_id == 0)
         return SGX_QL_ERROR_UNEXPECTED;
@@ -319,10 +366,15 @@ quote3_error_t sgx_qv_trusted::tee_get_verify_token(
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *verification_result_token_buffer_size,
-    uint8_t **p_verification_result_token) {
+    uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env) {
 
     sgx_status_t ret = SGX_ERROR_UNEXPECTED;
     quote3_error_t qv_ret = SGX_QL_ERROR_UNEXPECTED;
+
+    // Same as tee_verify_evidence: the enclave is live-only.
+    if (att_env != TEE_ATT_ENV_LIV)
+        return SGX_QL_ERROR_INVALID_PARAMETER;
 
     if (m_qve_id == 0)
         return SGX_QL_ERROR_UNEXPECTED;

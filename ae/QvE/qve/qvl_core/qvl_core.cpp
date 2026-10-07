@@ -7,7 +7,7 @@
 /*
  * L2 "QvlCore": the JWT-free quote verification API and its helpers.
  *
- * Owns the canonical qvl_verify_quote,
+ * Owns the canonical qvl_core_verify_quote,
  * sgx_qvl_get_quote_supplemental_data_size, sgx_qvl_get_quote_supplemental_data_version
  * and qvl_get_fmspc_ca_from_quote entrypoints. qve.cpp wraps them under the
  * ECALL names declared by qve.edl.
@@ -52,10 +52,10 @@
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
 #include "qve_logic.h"
-
 #include "qvl_core.h"
 #include "qvl_verify_details.h"
 #include "qvl_utils.h"
+#include "include/qvl_intel_root_pub_key.h"
 
 
 
@@ -63,35 +63,11 @@ using namespace intel::sgx::dcap;
 using namespace intel::sgx::dcap::parser;
 using namespace intel::sgx::dcap::constants;
 
-//Intel Root Public Key
-//
-const uint8_t INTEL_ROOT_PUB_KEY_LIV[] = {
-    0x04, 0x0b, 0xa9, 0xc4, 0xc0, 0xc0, 0xc8, 0x61, 0x93, 0xa3, 0xfe, 0x23, 0xd6, 0xb0, 0x2c,
-    0xda, 0x10, 0xa8, 0xbb, 0xd4, 0xe8, 0x8e, 0x48, 0xb4, 0x45, 0x85, 0x61, 0xa3, 0x6e, 0x70,
-    0x55, 0x25, 0xf5, 0x67, 0x91, 0x8e, 0x2e, 0xdc, 0x88, 0xe4, 0x0d, 0x86, 0x0b, 0xd0, 0xcc,
-    0x4e, 0xe2, 0x6a, 0xac, 0xc9, 0x88, 0xe5, 0x05, 0xa9, 0x53, 0x55, 0x8c, 0x45, 0x3f, 0x6b,
-    0x09, 0x04, 0xae, 0x73, 0x94
-};
-
-//Intel SandBox Root Public Key
-//
-const uint8_t INTEL_ROOT_PUB_KEY_SBX[] = {
-    0x04, 0x4f, 0xfa, 0x0f, 0xfd, 0x56, 0x1c, 0xda, 0xd6, 0xc0, 0xf9, 0x8d, 0x30, 0x8c, 0x81,
-    0x28, 0xc5, 0xb9, 0x27, 0xa2, 0x73, 0x32, 0xc8, 0xe8, 0xeb, 0x13, 0xf6, 0xbe, 0x42, 0xb5,
-    0x71, 0xd6, 0x46, 0x6f, 0x53, 0xc6, 0x44, 0xff, 0xc2, 0xff, 0xc1, 0x02, 0x82, 0x20, 0xe4,
-    0x9a, 0x49, 0x66, 0xcf, 0x02, 0xf3, 0x2e, 0x2f, 0xb4, 0xd3, 0x49, 0xbb, 0x2c, 0xba, 0xed,
-    0x28, 0x90, 0x37, 0xa0, 0x2d
-};
-
-//Intel Validation/VAL Root Public Key
-//
-const uint8_t INTEL_ROOT_PUB_KEY_VAL[] = {
-    0x04, 0x22, 0x9E, 0xB2, 0x65, 0x5A, 0xFA, 0x2D, 0xEE, 0xFB, 0x9D, 0xB0, 0xFB, 0x56, 0xEF,
-    0x3E, 0x95, 0x88, 0x59, 0x99, 0x58, 0x0E, 0x1F, 0x2F, 0xE3, 0x43, 0x37, 0xF7, 0xC1, 0x64,
-    0x5F, 0x0C, 0xD2, 0xBA, 0x08, 0xA6, 0x3A, 0xEB, 0x48, 0x18, 0xA7, 0x6C, 0x76, 0x51, 0x11,
-    0x3A, 0x18, 0xB5, 0x93, 0xE7, 0x91, 0x61, 0xDA, 0xD5, 0xAC, 0x9F, 0xA5, 0x92, 0x64, 0x43,
-    0x5B, 0x3C, 0xBB, 0x68, 0x04
-};
+// QvlCore pins no root key: the caller supplies the trust anchor, which keeps it
+// compiled into (and, in the QvE, measured with) whoever owns the trust decision.
+// Accepted shape is an uncompressed NIST P-256 point, 0x04 || X(32) || Y(32).
+static constexpr uint32_t ROOT_PUB_KEY_SIZE = 65;
+static constexpr uint8_t ROOT_PUB_KEY_UNCOMPRESSED_PREFIX = 0x04;
 
 /**
  * Map Status error code to quote3_error_t error code.
@@ -907,7 +883,7 @@ quote3_error_t sgx_qvl_get_quote_supplemental_data_version(
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-quote3_error_t qvl_verify_quote_with_details(
+quote3_error_t qvl_core_verify_quote_with_details(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -965,6 +941,16 @@ quote3_error_t qvl_verify_quote_with_details(
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 
+    //the trust anchor is the caller's to supply and QvlCore keeps no default, so a
+    //missing or malformed one is a hard error -- never a silent fallback
+    //
+    if (root_pub_key == NULL ||
+        root_pub_key_size != ROOT_PUB_KEY_SIZE ||
+        root_pub_key[0] != ROOT_PUB_KEY_UNCOMPRESSED_PREFIX) {
+
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
     //validate collateral version
     //
     if (p_quote_collateral->version != QVE_COLLATERAL_VERSION1 &&
@@ -985,7 +971,6 @@ quote3_error_t qvl_verify_quote_with_details(
     time_t set_time = 0;
     CertificateChain chain;
     json::TcbInfo tcb_info_obj;
-    std::vector<uint8_t> hardcode_root_pub_key;
     std::string root_cert_str;
     std::string root_crl;
     std::string pck_crl;
@@ -1094,16 +1079,20 @@ quote3_error_t qvl_verify_quote_with_details(
         }
 
         auto root_pub_key_from_cert = root_cert_x509.getPubKey();
+
+        std::vector<uint8_t> trusted_root_pub_key;
+
         if (root_pub_key != NULL) {
-            std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(hardcode_root_pub_key));
+            std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(trusted_root_pub_key));
         }
         else {
-            std::copy(std::begin(INTEL_ROOT_PUB_KEY_LIV), std::end(INTEL_ROOT_PUB_KEY_LIV), std::back_inserter(hardcode_root_pub_key));
+            std::copy(std::begin(INTEL_ROOT_PUB_KEY), std::end(INTEL_ROOT_PUB_KEY), std::back_inserter(trusted_root_pub_key));
         }
+
 
         //check root public key
         //
-        if (hardcode_root_pub_key != root_pub_key_from_cert) {
+        if (trusted_root_pub_key != root_pub_key_from_cert) {
             ret = SGX_QL_PCK_CERT_CHAIN_ERROR;
             break;
         }
@@ -1345,7 +1334,7 @@ quote3_error_t qvl_verify_quote_with_details(
     return ret;
 }
 
-quote3_error_t qvl_verify_quote(
+quote3_error_t qvl_core_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -1353,12 +1342,15 @@ quote3_error_t qvl_verify_quote(
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data) {
-    return qvl_verify_quote_with_details(p_quote, quote_size, p_quote_collateral,
+    uint8_t *p_supplemental_data,
+    const uint8_t *root_pub_key,
+    uint32_t root_pub_key_size) {
+    return qvl_core_verify_quote_with_details(p_quote, quote_size,
+        p_quote_collateral,
         expiration_check_date, p_collateral_expiration_status,
         p_quote_verification_result,
         supplemental_data_size, p_supplemental_data,
-        NULL, 0, NULL);
+        root_pub_key, root_pub_key_size, NULL);
 }
 
 quote3_error_t qvl_map_model_to_fmspc(
@@ -1381,7 +1373,7 @@ quote3_error_t qvl_map_model_to_fmspc(
 }
 
 static const std::map<tee_attestation_env_t, std::pair<const uint8_t*, size_t>> INTEL_ROOT_PUB_KEY_TABLE = {
-    { TEE_ATT_ENV_LIV, { INTEL_ROOT_PUB_KEY_LIV, sizeof(INTEL_ROOT_PUB_KEY_LIV) } },
+    { TEE_ATT_ENV_LIV, { INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY) } },
     { TEE_ATT_ENV_SBX, { INTEL_ROOT_PUB_KEY_SBX, sizeof(INTEL_ROOT_PUB_KEY_SBX) } },
     { TEE_ATT_ENV_VAL, { INTEL_ROOT_PUB_KEY_VAL, sizeof(INTEL_ROOT_PUB_KEY_VAL) } }
 };

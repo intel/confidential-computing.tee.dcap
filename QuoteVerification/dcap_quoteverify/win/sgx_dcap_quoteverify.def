@@ -12,3 +12,4 @@ EXPORTS
     tee_verify_quote                                @9
     tee_get_fmspc_from_quote                        @10
     tee_evaluate_tcb                                @11
+    tee_verify_quote_env                            @12

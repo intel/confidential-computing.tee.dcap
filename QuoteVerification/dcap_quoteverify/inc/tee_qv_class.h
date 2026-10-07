@@ -11,6 +11,7 @@
 #include <sgx_qve_header.h>
 #include "sgx_dcap_quoteverify.h"
 #include "sgx_qve_def.h"
+#include "sgx_dcap_quoteverify.h"
 #include "sgx_urts.h"
 
 #if defined(__cplusplus)
@@ -33,7 +34,8 @@ public:
         sgx_ql_qv_result_t *p_quote_verification_result,
         sgx_ql_qe_report_info_t *p_qve_report_info,
         uint32_t supplemental_data_size,
-        uint8_t *p_supplemental_data) = 0;
+        uint8_t *p_supplemental_data,
+        tee_attestation_env_t att_env) = 0;
 
 #ifndef _MSC_VER
         virtual quote3_error_t tee_get_verify_token(
@@ -45,7 +47,8 @@ public:
         const uint8_t *p_user_data,
         uint32_t user_data_size,
         uint32_t *verification_result_token_buffer_size,
-        uint8_t **p_verification_result_token) = 0;
+        uint8_t **p_verification_result_token,
+        tee_attestation_env_t att_env) = 0;
 #endif
 
     virtual quote3_error_t tee_get_supplemental_data_size(uint32_t *p_data_size) = 0;
@@ -125,7 +128,8 @@ public:
         sgx_ql_qv_result_t *p_quote_verification_result,
         sgx_ql_qe_report_info_t *p_qve_report_info,
         uint32_t supplemental_data_size,
-        uint8_t *p_supplemental_data);
+        uint8_t *p_supplemental_data,
+        tee_attestation_env_t att_env);
 
 #ifndef _MSC_VER
     virtual quote3_error_t tee_get_verify_token(
@@ -137,7 +141,8 @@ public:
         const uint8_t *p_user_data,
         uint32_t user_data_size,
         uint32_t *verification_result_token_buffer_size,
-        uint8_t **p_verification_result_token);
+        uint8_t **p_verification_result_token,
+        tee_attestation_env_t att_env);
 #endif
 
     virtual quote3_error_t tee_get_supplemental_data_size(uint32_t *p_data_size);
@@ -216,7 +221,8 @@ public:
         sgx_ql_qv_result_t *p_quote_verification_result,
         sgx_ql_qe_report_info_t *p_qve_report_info,
         uint32_t supplemental_data_size,
-        uint8_t *p_supplemental_data);
+        uint8_t *p_supplemental_data,
+        tee_attestation_env_t att_env);
 
 #ifndef _MSC_VER
     virtual quote3_error_t tee_get_verify_token(
@@ -228,7 +234,8 @@ public:
         const uint8_t *p_user_data,
         uint32_t user_data_size,
         uint32_t *verification_result_token_buffer_size,
-        uint8_t **p_verification_result_token);
+        uint8_t **p_verification_result_token,
+        tee_attestation_env_t att_env);
 #endif
 
     virtual quote3_error_t tee_get_supplemental_data_size(uint32_t *p_data_size);

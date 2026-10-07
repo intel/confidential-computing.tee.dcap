@@ -8,7 +8,7 @@
  * L3 "QvlToken": the JWT / QVT result-token pathway, layered on the L2
  * supplemental data. Linux only - the whole body is #ifndef _MSC_VER.
  *
- * Owns the canonical qvl_verify_quote_qvt entrypoint. qve.cpp wraps it
+ * Owns the canonical qvl_token_verify_quote_qvt entrypoint. qve.cpp wraps it
  * under the tee_qve_verify_quote_qvt ECALL name declared by qve.edl, and owns
  * copying the token out of the enclave.
  */
@@ -1109,7 +1109,7 @@ static quote3_error_t user_report_verify_internal(
     return TEE_SUCCESS;
 }
 
-quote3_error_t  qvl_verify_quote_qvt(
+quote3_error_t  qvl_token_verify_quote_qvt(
     const uint8_t *p_quote,
     uint32_t quote_size,
     time_t current_time,
@@ -1117,7 +1117,9 @@ quote3_error_t  qvl_verify_quote_qvt(
     const uint8_t *p_user_data,
     uint32_t user_data_size,
     uint32_t *p_verification_result_token_buffer_size,
-    uint8_t **p_verification_result_token
+    uint8_t **p_verification_result_token,
+    const uint8_t *root_pub_key,
+    uint32_t root_pub_key_size
 )
 {
     // Contract checks only. Whether these pointers really are enclave memory is
@@ -1189,16 +1191,17 @@ quote3_error_t  qvl_verify_quote_qvt(
             return SGX_QL_ERROR_INVALID_PARAMETER;
         }
     }
-    dcap_ret =  qvl_verify_quote(
-    p_quote,
-    quote_size,
-    p_quote_collateral,
-    current_time,
-    &collateral_expiration_status,
-    &quote_verification_result,
-    supp_data.data_size,
-    supp_data.p_data
-    );
+    dcap_ret =  qvl_core_verify_quote(p_quote,
+                                    quote_size,
+                                    p_quote_collateral,
+                                    current_time,
+                                    &collateral_expiration_status,
+                                    &quote_verification_result,
+                                    supp_data.data_size,
+                                    supp_data.p_data,
+                                    root_pub_key,
+                                    root_pub_key_size
+                                    );
 
     if (dcap_ret == TEE_SUCCESS) {
         switch (quote_verification_result)

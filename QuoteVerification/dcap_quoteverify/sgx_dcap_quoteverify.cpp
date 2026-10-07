@@ -206,6 +206,7 @@ static quote3_error_t tee_verify_evidence_internal(
     sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
     uint8_t *p_supplemental_data,
+    tee_attestation_env_t att_env,
     std::shared_ptr<tee_qv_base> p_qv)
 {
 
@@ -321,7 +322,8 @@ static quote3_error_t tee_verify_evidence_internal(
             p_quote_verification_result,
             p_qve_report_info,
             supplemental_data_size,
-            p_supplemental_data);
+            p_supplemental_data,
+            att_env);
         if (qve_ret == SGX_QL_SUCCESS) {
             SE_TRACE(SE_TRACE_DEBUG, "Info: verify_quote successfully returned.\n");
         }
@@ -366,7 +368,8 @@ quote3_error_t tee_verify_evidence(
     sgx_ql_qv_result_t *p_quote_verification_result,
     sgx_ql_qe_report_info_t *p_qve_report_info,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data) {
+    uint8_t *p_supplemental_data,
+    tee_attestation_env_t att_env) {
 
     //validate input parameters
     //
@@ -455,6 +458,7 @@ quote3_error_t tee_verify_evidence(
             p_qve_report_info,
             supplemental_data_size,
             p_supplemental_data,
+            att_env,
             global_tee_qv);
     }
 
@@ -486,6 +490,7 @@ quote3_error_t tee_verify_evidence(
             p_qve_report_info,
             supplemental_data_size,
             p_supplemental_data,
+            att_env,
             p_tee_qv);
     }
 
@@ -569,16 +574,16 @@ quote3_error_t sgx_qv_verify_quote(
         }
     }
 
-    ret = tee_verify_evidence(
-        p_quote,
-        quote_size,
-        p_quote_collateral,
-        expiration_check_date,
-        p_collateral_expiration_status,
-        p_quote_verification_result,
-        p_qve_report_info,
-        supplemental_data_size,
-        p_supplemental_data);
+    ret = tee_verify_evidence(p_quote,
+                            quote_size,
+                            p_quote_collateral,
+                            expiration_check_date,
+                            p_collateral_expiration_status,
+                            p_quote_verification_result,
+                            p_qve_report_info,
+                            supplemental_data_size,
+                            p_supplemental_data,
+                            TEE_ATT_ENV_LIV);
 
     // clear version info
     if (ret != SGX_QL_SUCCESS && p_supplemental_data != NULL) {
@@ -624,16 +629,16 @@ quote3_error_t tdx_qv_verify_quote(
         }
     }
 
-    ret = tee_verify_evidence(
-       p_quote,
-       quote_size,
-       p_quote_collateral,
-       expiration_check_date,
-       p_collateral_expiration_status,
-       p_quote_verification_result,
-       p_qve_report_info,
-        supplemental_data_size,
-        p_supplemental_data);
+    ret = tee_verify_evidence(p_quote,
+                            quote_size,
+                            p_quote_collateral,
+                            expiration_check_date,
+                            p_collateral_expiration_status,
+                            p_quote_verification_result,
+                            p_qve_report_info,
+                            supplemental_data_size,
+                            p_supplemental_data,
+                            TEE_ATT_ENV_LIV);
 
     // clear version info
     if (ret != SGX_QL_SUCCESS && p_supplemental_data != NULL) {
@@ -784,6 +789,37 @@ quote3_error_t tee_verify_quote(
     sgx_ql_qe_report_info_t *p_qve_report_info,
     tee_supp_data_descriptor_t *p_supp_data_descriptor)
 {
+    // for now, sgx_ql_qve_collateral_t is the only collateral type we support,
+    // so we pass its size to the _env API
+    uint32_t collateral_size = p_quote_collateral == NULL ? 0 : sizeof(sgx_ql_qve_collateral_t);
+    return tee_verify_quote_env(p_quote,
+                            quote_size,
+                            p_quote_collateral,
+                            collateral_size,
+                            expiration_check_date,
+                            p_collateral_expiration_status,
+                            p_quote_verification_result,
+                            p_qve_report_info,
+                            p_supp_data_descriptor,
+                            tee_attestation_env_t::TEE_ATT_ENV_LIV);
+}
+
+/**
+ * Perform quote verification for SGX and TDX against a caller-selected attestation
+ * backend environment
+ **/
+quote3_error_t tee_verify_quote_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    tee_supp_data_descriptor_t *p_supp_data_descriptor,
+    tee_attestation_env_t att_env)
+{
     quote3_error_t ret = SGX_QL_SUCCESS;
     supp_ver_t latest_version;
     uint32_t supp_data_size = 0;
@@ -794,6 +830,21 @@ quote3_error_t tee_verify_quote(
     if (CHECK_MANDATORY_PARAMS(p_quote, quote_size) ||
          quote_size < QUOTE_MIN_SIZE)
         return SGX_QL_ERROR_INVALID_PARAMETER;
+
+    if ((p_quote_collateral && (collateral_size != sizeof(sgx_ql_qve_collateral_t))) ||
+       (!p_quote_collateral && (collateral_size != 0))) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if (att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV &&
+        att_env != tee_attestation_env_t::TEE_ATT_ENV_SBX &&
+        att_env != tee_attestation_env_t::TEE_ATT_ENV_VAL) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if (p_qve_report_info != NULL && att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
 
     ret = tee_get_supplemental_data_version_and_size(p_quote, quote_size, &latest_version.version, &tmp_size);
 
@@ -844,7 +895,8 @@ quote3_error_t tee_verify_quote(
         p_quote_verification_result,
         p_qve_report_info,
         supp_data_size,
-        p_supp_data);
+        p_supp_data,
+        att_env);
 
     if (ret != SGX_QL_SUCCESS && p_supp_data_descriptor != NULL && p_supp_data_descriptor->p_data != NULL) {
         // defense in depth
@@ -1125,6 +1177,7 @@ static quote3_error_t tee_verify_quote_qvt_internal(
     uint32_t quote_size,
     time_t current_time,
     const sgx_ql_qve_collateral_t *p_quote_collateral,
+    uint32_t collateral_size,
     sgx_ql_qe_report_info_t *p_qve_report_info,
     tee_supp_data_descriptor_t supp_data,
     supp_ver_t supp_ver,
@@ -1132,6 +1185,7 @@ static quote3_error_t tee_verify_quote_qvt_internal(
     uint32_t user_data_len,
     uint32_t *p_verification_result_token_buffer_size,
     uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env,
     std::shared_ptr<tee_qv_base> p_qv)
 {
 
@@ -1143,6 +1197,10 @@ static quote3_error_t tee_verify_quote_qvt_internal(
     sgx_ql_qe_report_info_t tmp_report_info;
     memset(&tmp_report_info, 0, sizeof(sgx_ql_qe_report_info_t));
     
+    if ((p_quote_collateral && (collateral_size != sizeof(sgx_ql_qve_collateral_t))) ||
+       (!p_quote_collateral && (collateral_size != 0))) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
 
     if (!p_qv)
         return SGX_QL_ERROR_UNEXPECTED;
@@ -1252,6 +1310,7 @@ static quote3_error_t tee_verify_quote_qvt_internal(
                 break;
             }
             p_quote_collateral = qve_collaterals_from_qp;
+            collateral_size = sizeof(sgx_ql_qve_collateral_t);
         }
 
         qve_ret = p_qv->tee_get_verify_token(
@@ -1262,7 +1321,8 @@ static quote3_error_t tee_verify_quote_qvt_internal(
             p_user_data,
             user_data_len,
             p_verification_result_token_buffer_size,
-            p_verification_result_token);
+            p_verification_result_token,
+            att_env);
 
         if (qve_ret == SGX_QL_SUCCESS) {
             SE_TRACE(SE_TRACE_DEBUG, "Info: verify_quote_qvt successfully returned.\n");
@@ -1307,12 +1367,52 @@ quote3_error_t tee_verify_quote_qvt(
     sgx_ql_qe_report_info_t *p_qve_report_info,
     const uint8_t *p_user_data,
     uint32_t *p_verification_result_token_buffer_size,
-    uint8_t **p_verification_result_token
+    uint8_t **p_verification_result_token)
+{
+    uint32_t collateral_size = p_quote_collateral == NULL ? 0 : sizeof(sgx_ql_qve_collateral_t);
+
+    return tee_verify_quote_qvt_env(
+        p_quote,
+        quote_size,
+        reinterpret_cast<const uint8_t *> (p_quote_collateral),
+        collateral_size,
+        p_qve_report_info,
+        p_user_data,
+        p_verification_result_token_buffer_size,
+        p_verification_result_token,
+        tee_attestation_env_t::TEE_ATT_ENV_LIV);
+}
+
+quote3_error_t tee_verify_quote_qvt_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    const uint8_t *p_user_data,
+    uint32_t *p_verification_result_token_buffer_size,
+    uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env
 )
 {
     if (CHECK_MANDATORY_PARAMS(p_quote, quote_size) ||
         quote_size < QUOTE_MIN_SIZE) {
         //one or more invalid parameters
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if ((p_quote_collateral && (collateral_size != sizeof(sgx_ql_qve_collateral_t))) ||
+       (!p_quote_collateral && (collateral_size != 0))) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if (att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV &&
+        att_env != tee_attestation_env_t::TEE_ATT_ENV_SBX &&
+        att_env != tee_attestation_env_t::TEE_ATT_ENV_VAL) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+
+    if (p_qve_report_info != NULL && att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 
@@ -1416,7 +1516,8 @@ quote3_error_t tee_verify_quote_qvt(
             p_quote,
             quote_size,
             current_time,
-            p_quote_collateral,
+            reinterpret_cast<const sgx_ql_qve_collateral_t*> (p_quote_collateral),
+            collateral_size,
             p_qve_report_info,
             supp_data,
             latest_ver,
@@ -1424,6 +1525,7 @@ quote3_error_t tee_verify_quote_qvt(
             user_data_len,
             p_verification_result_token_buffer_size,
             p_verification_result_token,
+            att_env,
             global_tee_qv);
     }
 
@@ -1449,7 +1551,8 @@ quote3_error_t tee_verify_quote_qvt(
             p_quote,
             quote_size,
             current_time,
-            p_quote_collateral,
+            reinterpret_cast<const sgx_ql_qve_collateral_t*> (p_quote_collateral),
+            collateral_size,
             p_qve_report_info,
             supp_data,
             latest_ver,
@@ -1457,6 +1560,7 @@ quote3_error_t tee_verify_quote_qvt(
             user_data_len,
             p_verification_result_token_buffer_size,
             p_verification_result_token,
+            att_env,
             p_tee_qv);
     }
 

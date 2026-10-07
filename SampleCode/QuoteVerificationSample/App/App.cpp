@@ -30,11 +30,14 @@
  */
 
 #include <stdio.h>
+#include <iostream>
+#include <map>
 #include <vector>
 #include <string>
 #include <assert.h>
 #include <fstream>
 #include <ctime>
+#include <openssl/sha.h>
 #ifndef QVL_ONLY
 #include <sgx_uae_launch.h>
 #include "sgx_urts.h"
@@ -47,6 +50,7 @@
 #endif
 #include <sgx_ql_quote.h>
 #include "sgx_dcap_quoteverify.h"
+#include <cstring>
 
 
 #if SGX_QPL_LOGGING
@@ -89,6 +93,54 @@ typedef union _supp_ver_t
         uint16_t minor_version;
     };
 } supp_ver_t;
+
+constexpr inline uint8_t INTEL_ROOT_PUB_KEY[] =
+#if defined(VERIFY_WITH_SBX) && defined(QVL_ONLY)
+//Intel SandBox Root Public Key
+//
+{
+    0x04, 0x4f, 0xfa, 0x0f, 0xfd, 0x56, 0x1c, 0xda, 0xd6, 0xc0, 0xf9, 0x8d, 0x30, 0x8c, 0x81,
+    0x28, 0xc5, 0xb9, 0x27, 0xa2, 0x73, 0x32, 0xc8, 0xe8, 0xeb, 0x13, 0xf6, 0xbe, 0x42, 0xb5,
+    0x71, 0xd6, 0x46, 0x6f, 0x53, 0xc6, 0x44, 0xff, 0xc2, 0xff, 0xc1, 0x02, 0x82, 0x20, 0xe4,
+    0x9a, 0x49, 0x66, 0xcf, 0x02, 0xf3, 0x2e, 0x2f, 0xb4, 0xd3, 0x49, 0xbb, 0x2c, 0xba, 0xed,
+    0x28, 0x90, 0x37, 0xa0, 0x2d
+};
+#elif defined(VERIFY_WITH_VAL) && defined(QVL_ONLY)
+//Intel Validation Root Public Key
+//
+{
+   0x04, 0x22, 0x9E, 0xB2, 0x65, 0x5A, 0xFA, 0x2D, 0xEE, 0xFB, 0x9D, 0xB0, 0xFB, 0x56, 0xEF,
+   0x3E, 0x95, 0x88, 0x59, 0x99, 0x58, 0x0E, 0x1F, 0x2F, 0xE3, 0x43, 0x37, 0xF7, 0xC1, 0x64,
+   0x5F, 0x0C, 0xD2, 0xBA, 0x08, 0xA6, 0x3A, 0xEB, 0x48, 0x18, 0xA7, 0x6C, 0x76, 0x51, 0x11,
+   0x3A, 0x18, 0xB5, 0x93, 0xE7, 0x91, 0x61, 0xDA, 0xD5, 0xAC, 0x9F, 0xA5, 0x92, 0x64, 0x43,
+   0x5B, 0x3C, 0xBB, 0x68, 0x04
+};
+#else
+//Intel Root Public Key
+//
+{
+    0x04, 0x0b, 0xa9, 0xc4, 0xc0, 0xc0, 0xc8, 0x61, 0x93, 0xa3, 0xfe, 0x23, 0xd6, 0xb0, 0x2c,
+    0xda, 0x10, 0xa8, 0xbb, 0xd4, 0xe8, 0x8e, 0x48, 0xb4, 0x45, 0x85, 0x61, 0xa3, 0x6e, 0x70,
+    0x55, 0x25, 0xf5, 0x67, 0x91, 0x8e, 0x2e, 0xdc, 0x88, 0xe4, 0x0d, 0x86, 0x0b, 0xd0, 0xcc,
+    0x4e, 0xe2, 0x6a, 0xac, 0xc9, 0x88, 0xe5, 0x05, 0xa9, 0x53, 0x55, 0x8c, 0x45, 0x3f, 0x6b,
+    0x09, 0x04, 0xae, 0x73, 0x94
+};
+#endif
+
+constexpr inline tee_attestation_env_t att_env =
+#if defined(VERIFY_WITH_SBX) && defined(QVL_ONLY)
+    tee_attestation_env_t::TEE_ATT_ENV_SBX;
+#elif defined(VERIFY_WITH_VAL) && defined(QVL_ONLY)
+    tee_attestation_env_t::TEE_ATT_ENV_VAL;
+#else
+    tee_attestation_env_t::TEE_ATT_ENV_LIV;
+#endif
+
+const std::map<tee_attestation_env_t, std::string> att_env_map = {
+    {tee_attestation_env_t::TEE_ATT_ENV_SBX, "SBX (Sandbox)"},
+    {tee_attestation_env_t::TEE_ATT_ENV_VAL, "VAL (Validation)"},
+    {tee_attestation_env_t::TEE_ATT_ENV_LIV, "LIV (Live)"}
+};
 
 // Thread-safe replacement for asctime(gmtime(...)); returned string has no trailing newline
 string format_time_utc(time_t t)
@@ -419,18 +471,40 @@ int ecdsa_quote_verification(vector<uint8_t> quote, bool use_qve)
         //
         current_time = time(NULL);
 
+        static_assert(att_env == tee_attestation_env_t::TEE_ATT_ENV_LIV ||
+                      att_env == tee_attestation_env_t::TEE_ATT_ENV_SBX ||
+                      att_env == tee_attestation_env_t::TEE_ATT_ENV_VAL, "Invalid attestation environment");
+
+        std::cout << "**********************************************************" << std::endl;
+        std::cout << "[INFO] Using " << att_env_map.at(att_env) << " as attestation environment." << std::endl;
+        std::cout << "**********************************************************" << std::endl;
+
         // call DCAP quote verify library for quote verification
         // here you can choose 'trusted' or 'untrusted' quote verification by specifying parameter '&qve_report_info'
         // if '&qve_report_info' is NOT NULL, this API will call Intel QvE to verify quote
         // if '&qve_report_info' is NULL, this API will call 'untrusted quote verify lib' to verify quote, this mode doesn't rely on SGX capable system, but the results can not be cryptographically authenticated
-        dcap_ret = tee_verify_quote(
-            quote.data(), (uint32_t)quote.size(),
-            NULL,
-            current_time,
-            &collateral_expiration_status,
-            &quote_verification_result,
-            NULL,
-            &supp_data);
+        if (att_env == tee_attestation_env_t::TEE_ATT_ENV_LIV) {
+            dcap_ret = tee_verify_quote(quote.data(),
+                                    static_cast<uint32_t>(quote.size()),
+                                    nullptr,
+                                    current_time,
+                                    &collateral_expiration_status,
+                                    &quote_verification_result,
+                                    NULL,
+                                    &supp_data);
+        } else {
+            dcap_ret = tee_verify_quote_env(quote.data(),
+                                        static_cast<uint32_t>(quote.size()),
+                                        nullptr,
+                                        0,
+                                        current_time,
+                                        &collateral_expiration_status,
+                                        &quote_verification_result,
+                                        nullptr,
+                                        &supp_data,
+                                        att_env);
+        }
+
         if (dcap_ret == TEE_SUCCESS)
         {
             log("Info: App: tee_verify_quote successfully returned.");
@@ -508,6 +582,23 @@ int ecdsa_quote_verification(vector<uint8_t> quote, bool use_qve)
                 {
                     log("Info: Supplemental data sa_list_current: %s", p->sa_list_current);
                 }
+            }
+
+            // Verify if the digest of the public key present in the supplemental data matches the expected digest
+            std::vector<uint8_t> supp_data_pub_key_dgst(SHA384_DIGEST_LENGTH);
+
+            std::memcpy(&supp_data_pub_key_dgst[0], p->root_key_id, ROOT_KEY_ID_SIZE);
+
+            std::vector<uint8_t> root_pub_key_dgst(SHA384_DIGEST_LENGTH);
+
+            SHA384(INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY), root_pub_key_dgst.data());
+
+            if (supp_data_pub_key_dgst != root_pub_key_dgst)
+            {
+                std::cout << "[ERROR] Root public key's digest from supplemental data does not match the expected digest." << std::endl;
+                ret = -1;
+            } else {
+                std::cout << "[INFO] Root public key's digest from supplemental data matches the expected digest." << std::endl;
             }
         }
     }

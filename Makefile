@@ -71,6 +71,8 @@ clean:
 	+$(MAKE) -C tools/PoeTools clean
 	+$(MAKE) -C driver/win/PLE clean
 	+$(MAKE) -C driver/win/PLE INTEL_SIGNED=1 clean
+	+$(MAKE) -C SampleCode/QuoteGenerationSample clean
+	+$(MAKE) -C SampleCode/QuoteVerificationSample clean
 
 rebuild:
 	+$(MAKE) -f $(CUR_MKFILE) clean

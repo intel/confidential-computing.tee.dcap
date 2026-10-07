@@ -48,12 +48,19 @@ extern "C" {
  *        p_supplemental_data (in bytes).
  * @param p_supplemental_data[IN/OUT] - Optional. If NULL, supplemental_data_size
  *        must be 0.
+ * @param root_pub_key[IN] - Required. The root public key that must sit at the
+ *        top of the quote's PCK chain, as an uncompressed NIST P-256 point
+ *        (0x04 || X || Y). QvlCore pins no root of its own.
+ * @param root_pub_key_size[IN] - Size of root_pub_key in bytes.
  *
  * @pre  If FIPS compliance is required, the OpenSSL FIPS provider must already be
  *       loaded and self-tested in the default library context - QvlCore does not
  *       initialise it.
  * @note In the SGX enclave build the qve.cpp ECALL wrappers satisfy this via
  *       SGXSSL_init(); a standalone QvlCore consumer must arrange it itself.
+ * @note root_pub_key is the sole trust anchor of the whole verification:
+ *       everything else is checked against the chain carried in the quote. A
+ *       caller that lets an untrusted party choose it has verified nothing.
  *
  * @return Status code of the operation, one of:
  *      - SGX_QL_SUCCESS
@@ -64,7 +71,7 @@ extern "C" {
  *      - SGX_QL_CRL_UNSUPPORTED_FORMAT
  *      - SGX_QL_ERROR_UNEXPECTED
  */
-quote3_error_t qvl_verify_quote(
+quote3_error_t qvl_core_verify_quote(
     const uint8_t *p_quote,
     uint32_t quote_size,
     const struct _sgx_ql_qve_collateral_t *p_quote_collateral,
@@ -72,7 +79,9 @@ quote3_error_t qvl_verify_quote(
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_quote_verification_result,
     uint32_t supplemental_data_size,
-    uint8_t *p_supplemental_data);
+    uint8_t *p_supplemental_data,
+    const uint8_t *root_pub_key,
+    uint32_t root_pub_key_size);
 
 /**
  * Get the size of the supplemental data buffer.

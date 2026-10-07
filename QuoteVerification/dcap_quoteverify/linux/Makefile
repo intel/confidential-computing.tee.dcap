@@ -22,6 +22,7 @@ QVL_PARSER_INC  += -I$(PREBUILD_OPENSSL_PATH)/inc
 QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
                    -I$(QVE_SRC_PATH)/qve \
                    -I$(QVE_SRC_PATH)/qve/qvl_core \
+                   -I$(QVE_SRC_PATH)/qve/qvl_core/include \
                    -I$(QVE_SRC_PATH)/qve/qvl_token \
                    -I../inc \
                    -I$(DCAP_QG_DIR)/quote_wrapper/common/inc \

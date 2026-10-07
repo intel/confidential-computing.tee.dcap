@@ -129,3 +129,91 @@ Return Values:
         The parameter is incorrect.
 */
  quote3_error_t sgx_qv_set_path(sgx_qv_path_type_t path_type, const char *p_path)
+
+
+/**
+Attestation backend environment. Selects which Intel root public key a quote's PCK
+certificate chain is required to chain up to.
+
+    TEE_ATT_ENV_LIV = 0     Live (production) backend. Default.
+    TEE_ATT_ENV_SBX = 1     Sandbox backend.
+    TEE_ATT_ENV_VAL = 2     Validation backend.
+*/
+typedef enum _tee_attestation_env_t {
+    TEE_ATT_ENV_LIV = 0,
+    TEE_ATT_ENV_SBX = 1,
+    TEE_ATT_ENV_VAL = 2,
+} tee_attestation_env_t;
+
+
+/**
+Same as tee_verify_quote, with the attestation backend environment chosen by the
+caller. tee_verify_quote is this with att_env == TEE_ATT_ENV_LIV.
+
+Parameters:
+    p_quote, quote_size, p_quote_collateral, expiration_check_date,
+    p_collateral_expiration_status, p_quote_verification_result,
+    p_qve_report_info, p_supp_data_descriptor
+        As for tee_verify_quote.
+    collateral_size [In] - size of the quote collateral
+    att_env [In]
+        Attestation backend environment, selecting the root public key the quote's
+        PCK certificate chain must chain up to.
+        Only TEE_ATT_ENV_LIV is available when p_qve_report_info is not NULL: the
+        QvE has the live root compiled in, so any other value is rejected with
+        SGX_QL_ERROR_INVALID_PARAMETER.
+
+Note:
+    Selecting a non-live environment changes the trust anchor only. It does NOT
+    redirect collateral retrieval: when p_quote_collateral is NULL the collateral
+    still comes from the PCCS configured for the process, so a non-live environment
+    is expected to be paired with caller-supplied collateral.
+
+Return Values:
+    As for tee_verify_quote, plus:
+    SGX_QL_ERROR_INVALID_PARAMETER:
+        att_env is not a known environment, or a non-live environment was requested
+        together with p_qve_report_info.
+*/
+quote3_error_t tee_verify_quote_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    const time_t expiration_check_date,
+    uint32_t *p_collateral_expiration_status,
+    sgx_ql_qv_result_t *p_quote_verification_result,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    tee_supp_data_descriptor_t *p_supp_data_descriptor,
+    tee_attestation_env_t att_env);
+
+
+/**
+Same as tee_verify_quote_qvt, with the attestation backend environment chosen by
+the caller. tee_verify_quote_qvt is this with att_env == TEE_ATT_ENV_LIV.
+Linux only.
+
+Parameters:
+    p_quote, quote_size, p_quote_collateral, p_qve_report_info, p_user_data,
+    p_verification_result_token_buffer_size, p_verification_result_token
+        As for tee_verify_quote_qvt.
+    collateral_size [In] - size of the quote collateral
+    att_env [In]
+        As for tee_verify_quote_env, including the same QvE and collateral notes.
+
+Return Values:
+    As for tee_verify_quote_qvt, plus:
+    SGX_QL_ERROR_INVALID_PARAMETER:
+        att_env is not a known environment, or a non-live environment was requested
+        together with p_qve_report_info.
+*/
+quote3_error_t tee_verify_quote_qvt_env(
+    const uint8_t *p_quote,
+    uint32_t quote_size,
+    const uint8_t *p_quote_collateral,
+    uint32_t collateral_size,
+    sgx_ql_qe_report_info_t *p_qve_report_info,
+    const uint8_t *p_user_data,
+    uint32_t *p_verification_result_token_buffer_size,
+    uint8_t **p_verification_result_token,
+    tee_attestation_env_t att_env);
