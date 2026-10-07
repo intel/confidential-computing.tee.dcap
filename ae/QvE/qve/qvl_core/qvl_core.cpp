@@ -621,7 +621,7 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
             if (quote.getHeader().version == QUOTE_VERSION_5)
             {
-                supplemental_data->tee_report_type = quote.getBody().bodyType;
+                supplemental_data->tee_report_type = (uint8_t)quote.getBody().bodyType;
                 if (supplemental_data->tee_report_type == TDX15EX_REPORT)
                 {
                     // TDX 1.5 EX required for TCB evaluation
