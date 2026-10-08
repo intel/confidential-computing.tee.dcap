@@ -25,3 +25,7 @@
 	path = tools/PoeTools
 	url = ../confidential-computing.tee.dcap.poe.git
 	branch = .
+[submodule "QuoteVerification/QAL"]
+	path = QuoteVerification/QAL
+	url = ../confidential-computing.tee.dcap.qal.git
+	branch = .
