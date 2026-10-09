@@ -1008,7 +1008,8 @@ static quote3_error_t tee_evaluate_tcb_internal(
         //                                   LL QVL sgxAttestationVerifyEnclaveIdentitty to verify iQE Identity
         qve_ret = p_qv->tee_verify_collaterals(qve_collaterals_from_qp,
                                                expiration_check_date,
-                                               p_environment,
+                                               // the public API lets the environment be omitted; absent means live
+                                               p_environment ? *p_environment : TEE_ATT_ENV_LIV,
                                                fmspc,
                                                p_collateral_expiration_status);
         if (qve_ret == TEE_SUCCESS) {

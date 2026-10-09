@@ -300,11 +300,18 @@ quote3_error_t sgx_qv::tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
 quote3_error_t sgx_qv::tee_verify_collaterals(
     const struct _sgx_ql_qve_collateral_t *p_collateral,
     const time_t expiration_check_date,
-    const tee_attestation_env_t *p_environment,
+    tee_attestation_env_t att_env,
     const char fmspc[FMSPC_SIZE],
     uint32_t *p_collateral_expiration_status)
 {
-    return qvl_verify_collaterals(p_collateral, expiration_check_date, p_environment, fmspc, p_collateral_expiration_status);
+    const uint8_t *root_pub_key = NULL;
+    uint32_t root_pub_key_size = 0;
+
+    if (!root_pub_key_for_env(att_env, &root_pub_key, &root_pub_key_size)) {
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    return qvl_core_verify_collaterals(p_collateral, expiration_check_date, root_pub_key, root_pub_key_size, fmspc, p_collateral_expiration_status);
 }
 
 //SGX trusted quote verification

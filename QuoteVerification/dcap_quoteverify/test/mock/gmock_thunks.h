@@ -37,6 +37,11 @@ public:
                  uint32_t *, sgx_ql_qv_result_t *,
                  uint32_t, uint8_t *,
                  const uint8_t *, uint32_t));
+    MOCK_METHOD(quote3_error_t, qvl_core_verify_collaterals,
+                (const struct _sgx_ql_qve_collateral_t *,
+                 const time_t,
+                 const uint8_t *, uint32_t,
+                 const char *, uint32_t *));
     MOCK_METHOD(quote3_error_t, qvl_token_verify_quote_qvt,
                 (const uint8_t *, uint32_t,
                  time_t,

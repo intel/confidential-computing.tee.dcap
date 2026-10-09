@@ -42,7 +42,6 @@
 #include <algorithm>
 #include <type_traits>
 #include <vector>
-#include <map>
 #include "QuoteVerification/Quote.h"
 #include "PckParser/CrlStore.h"
 #include "CertVerification/CertificateChain.h"
@@ -55,7 +54,6 @@
 #include "qvl_core.h"
 #include "qvl_verify_details.h"
 #include "qvl_utils.h"
-#include "include/qvl_intel_root_pub_key.h"
 
 
 
@@ -1082,13 +1080,8 @@ quote3_error_t qvl_core_verify_quote_with_details(
 
         std::vector<uint8_t> trusted_root_pub_key;
 
-        if (root_pub_key != NULL) {
-            std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(trusted_root_pub_key));
-        }
-        else {
-            std::copy(std::begin(INTEL_ROOT_PUB_KEY), std::end(INTEL_ROOT_PUB_KEY), std::back_inserter(trusted_root_pub_key));
-        }
-
+        // root_pub_key was already rejected if NULL, not 65 bytes, or not 0x04-prefixed
+        std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(trusted_root_pub_key));
 
         //check root public key
         //
@@ -1372,21 +1365,16 @@ quote3_error_t qvl_map_model_to_fmspc(
     return ret;
 }
 
-static const std::map<tee_attestation_env_t, std::pair<const uint8_t*, size_t>> INTEL_ROOT_PUB_KEY_TABLE = {
-    { TEE_ATT_ENV_LIV, { INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY) } },
-    { TEE_ATT_ENV_SBX, { INTEL_ROOT_PUB_KEY_SBX, sizeof(INTEL_ROOT_PUB_KEY_SBX) } },
-    { TEE_ATT_ENV_VAL, { INTEL_ROOT_PUB_KEY_VAL, sizeof(INTEL_ROOT_PUB_KEY_VAL) } }
-};
-
-quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+quote3_error_t qvl_core_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
                                       const time_t expiration_check_date,
-                                      const tee_attestation_env_t *p_environment,
+                                      const uint8_t *root_pub_key,
+                                      uint32_t root_pub_key_size,
                                       const char fmspc[FMSPC_SIZE],
                                       uint32_t *p_collateral_expiration_status)
 {
     Status res = STATUS_MISSING_PARAMETERS;
     quote3_error_t ret = TEE_ERROR_UNEXPECTED;
-    std::vector<uint8_t> hardcode_root_pub_key;
+    std::vector<uint8_t> trusted_root_pub_key;
     bool early_expiry_detected = false;
     std::array<const char*, 2> crls;
     std::string root_crl;
@@ -1404,6 +1392,16 @@ quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_c
     if (p_collateral == NULL ||
         p_collateral_expiration_status == NULL ||
         fmspc == NULL) {
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    //the trust anchor is the caller's to supply and QvlCore keeps no default, so a
+    //missing or malformed one is a hard error -- never a silent fallback
+    //
+    if (root_pub_key == NULL ||
+        root_pub_key_size != ROOT_PUB_KEY_SIZE ||
+        root_pub_key[0] != ROOT_PUB_KEY_UNCOMPRESSED_PREFIX) {
+
         return TEE_ERROR_INVALID_PARAMETER;
     }
 
@@ -1456,22 +1454,12 @@ quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_c
 
         auto root_pub_key_from_cert = root_cert_x509.getPubKey();
 
-        tee_attestation_env_t env = TEE_ATT_ENV_LIV; // Default to LIV if p_environment is NULL
-        if(p_environment)
-            env = *p_environment;
-
-        const auto it = INTEL_ROOT_PUB_KEY_TABLE.find(env);
-        if (it == INTEL_ROOT_PUB_KEY_TABLE.end()) {
-            return TEE_CERTS_UNAVAILABLE;
-        }
-
-        if (it->second.first != NULL) {
-            std::copy(it->second.first, it->second.first + it->second.second, std::back_inserter(hardcode_root_pub_key));
-        }
+        // root_pub_key was already rejected if NULL, not 65 bytes, or not 0x04-prefixed
+        std::copy(root_pub_key, root_pub_key + root_pub_key_size, std::back_inserter(trusted_root_pub_key));
 
         //check root public key
         //
-        if (hardcode_root_pub_key != root_pub_key_from_cert) {
+        if (trusted_root_pub_key != root_pub_key_from_cert) {
             ret = TEE_ERROR_PUB_KEY_ID_MISMATCH; // TEE_ROOT_KEY_ID_MISMATCH
             break;
         }

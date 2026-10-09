@@ -198,21 +198,29 @@ quote3_error_t qvl_tdx_evaluate_tcb(const uint8_t tcbComponents[],
 /**
  * Verify the provided collaterals.
  *
- * @param p_collateral[IN] - Pointer to the collaterals to verify.
+ * @param p_collateral[IN] - Required. Pointer to the collaterals to verify.
  * @param expiration_check_date[IN] - Date used to determine whether any of the
  *        supplied collateral has expired.
- * @param p_environment[IN] - The attestation environment (LIV, SBX, VAL).
- * @param fmspc[IN] - The FMSPC from mapping to compare against value from TCB Info value.
+ * @param root_pub_key[IN] - Required. The root public key that must sit at the
+ *        top of the collateral's issuer chain, as an uncompressed NIST P-256
+ *        point (0x04 || X || Y). QvlCore pins no root of its own.
+ * @param root_pub_key_size[IN] - Size of root_pub_key in bytes. Must be 65.
+ * @param fmspc[IN] - Required. The FMSPC from mapping to compare against value from TCB Info value.
  * @param p_collateral_expiration_status[OUT] - Outputted expiration status. Must not be NULL.
+ *
+ * @note root_pub_key is the sole trust anchor of this check: everything else is
+ *       verified against the chain carried in the collateral. A caller that lets
+ *       an untrusted party choose it has verified nothing.
  *
  * @return Status code of the operation, one of:
  *      - TEE_SUCCESS
  *      - TEE_ERROR_INVALID_PARAMETER
  *      - TEE_ERROR_UNEXPECTED
  */
-quote3_error_t qvl_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
+quote3_error_t qvl_core_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
                                       const time_t expiration_check_date,
-                                      const tee_attestation_env_t *p_environment,
+                                      const uint8_t *root_pub_key,
+                                      uint32_t root_pub_key_size,
                                       const char fmspc[FMSPC_SIZE],
                                       uint32_t *p_collateral_expiration_status);
 

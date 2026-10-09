@@ -69,7 +69,7 @@ public:
 
     virtual quote3_error_t tee_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
                                                   const time_t expiration_check_date,
-                                                  const tee_attestation_env_t *p_environment,
+                                                  tee_attestation_env_t att_env,
                                                   const char fmspc[FMSPC_SIZE],
                                                   uint32_t *p_collateral_expiration_status) = 0;
 
@@ -199,7 +199,7 @@ public:
 
     virtual quote3_error_t tee_verify_collaterals(const struct _sgx_ql_qve_collateral_t *p_collateral,
                                                   const time_t expiration_check_date,
-                                                  const tee_attestation_env_t *p_environment,
+                                                  tee_attestation_env_t att_env,
                                                   const char *fmspc,
                                                   uint32_t *p_collateral_expiration_status);
 };

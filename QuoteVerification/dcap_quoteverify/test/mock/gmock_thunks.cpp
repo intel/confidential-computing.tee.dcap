@@ -48,6 +48,18 @@ quote3_error_t qvl_core_verify_quote(
     return SGX_QL_SUCCESS;
 }
 
+quote3_error_t qvl_core_verify_collaterals(
+    const struct _sgx_ql_qve_collateral_t *a,
+    const time_t b,
+    const uint8_t *c, uint32_t d,
+    const char *e, uint32_t *f)
+{
+    if (g_qvl_mock) {
+        return g_qvl_mock->qvl_core_verify_collaterals(a, b, c, d, e, f);
+    }
+    return SGX_QL_SUCCESS;
+}
+
 quote3_error_t qvl_token_verify_quote_qvt(
     const uint8_t *a, uint32_t b,
     time_t c,
