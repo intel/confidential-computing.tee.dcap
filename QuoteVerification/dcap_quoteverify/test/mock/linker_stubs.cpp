@@ -41,8 +41,6 @@ quote3_error_t get_fmspc_ca_from_quote(
     const uint8_t *, uint32_t,
     unsigned char *, uint32_t,
     unsigned char *, uint32_t)                               { return SGX_QL_ERROR_UNEXPECTED; }
-quote3_error_t qvl_map_model_to_fmspc(
-    const char *, const tee_attestation_env_t *, char *)      { return TEE_ERROR_UNEXPECTED; }
 quote3_error_t qvl_tdx_evaluate_tcb(
     const uint8_t *, uint32_t, uint16_t, const uint8_t *,
     const char *, const char *, sgx_ql_qv_result_t *,

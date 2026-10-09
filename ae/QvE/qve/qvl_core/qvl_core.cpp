@@ -1346,15 +1346,15 @@ quote3_error_t qvl_core_verify_quote(
         root_pub_key, root_pub_key_size, NULL);
 }
 
-quote3_error_t qvl_map_model_to_fmspc(
+quote3_error_t qvl_core_map_model_to_fmspc(
     const char* model,
-    const tee_attestation_env_t* p_environment,
+    ll_qvl_attestation_env_t environment,
     char* fmspc)
 {
     Status res = STATUS_MISSING_PARAMETERS;
     quote3_error_t ret = TEE_ERROR_UNEXPECTED;
 
-    res = mapModelToFmspc(model, p_environment, fmspc);
+    res = mapModelToFmspc(model, environment, fmspc);
     if (res != STATUS_OK) {
         ret = status_error_to_quote3_error(res);
     }

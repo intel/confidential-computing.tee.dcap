@@ -60,6 +60,15 @@ quote3_error_t qvl_core_verify_collaterals(
     return SGX_QL_SUCCESS;
 }
 
+quote3_error_t qvl_core_map_model_to_fmspc(
+    const char *a, ll_qvl_attestation_env_t b, char *c)
+{
+    if (g_qvl_mock) {
+        return g_qvl_mock->qvl_core_map_model_to_fmspc(a, b, c);
+    }
+    return TEE_ERROR_UNEXPECTED;
+}
+
 quote3_error_t qvl_token_verify_quote_qvt(
     const uint8_t *a, uint32_t b,
     time_t c,

@@ -55,7 +55,7 @@ public:
 
     virtual quote3_error_t tee_get_supplemental_data_version(uint32_t *p_version) = 0;
 
-    virtual quote3_error_t tee_map_model_to_fmspc(const char *model, const tee_attestation_env_t *p_environment, char fmspc[]) = 0;
+    virtual quote3_error_t tee_map_model_to_fmspc(const char *model, tee_attestation_env_t att_env, char fmspc[]) = 0;
 
     virtual quote3_error_t tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
                                                 uint32_t pceSvn,
@@ -185,7 +185,7 @@ public:
 
     virtual void set_eid(sgx_enclave_id_t eid) { (void)eid; };
 
-    virtual quote3_error_t tee_map_model_to_fmspc(const char* model, const tee_attestation_env_t* p_environment, char fmspc[]);
+    virtual quote3_error_t tee_map_model_to_fmspc(const char* model, tee_attestation_env_t att_env, char fmspc[]);
 
     virtual quote3_error_t tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
                                                 uint32_t pceSvn,

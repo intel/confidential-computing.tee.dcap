@@ -11,6 +11,7 @@
 #include "sgx_ql_lib_common.h"
 #include "sgx_ql_quote.h"
 #include "sgx_qve_header.h"
+#include "SgxEcdsaAttestation/QuoteVerification.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -42,6 +43,8 @@ public:
                  const time_t,
                  const uint8_t *, uint32_t,
                  const char *, uint32_t *));
+    MOCK_METHOD(quote3_error_t, qvl_core_map_model_to_fmspc,
+                (const char *, ll_qvl_attestation_env_t, char *));
     MOCK_METHOD(quote3_error_t, qvl_token_verify_quote_qvt,
                 (const uint8_t *, uint32_t,
                  time_t,

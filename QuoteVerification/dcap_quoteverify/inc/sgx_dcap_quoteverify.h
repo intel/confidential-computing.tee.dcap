@@ -62,16 +62,17 @@ extern "C" {
  * job - pass p_quote_collateral explicitly, or point the process at the matching
  * PCCS. Getting that wrong fails closed: collateral from the wrong backend will not
  * chain to the selected anchor, which is a functional error, not a security one.
+ *
+ * The low-level QVL has its own equivalent, ll_qvl_attestation_env_t. That one sits
+ * below this header and is deliberately a separate type; to_ll_qvl_env() in
+ * tee_qv_class.cpp maps this enum onto it.
  */
-#ifndef TEE_ATTESTATION_ENV_T_DEFINED
-#define TEE_ATTESTATION_ENV_T_DEFINED
 typedef enum _tee_attestation_env_t
 {
 	TEE_ATT_ENV_LIV = 0,  ///< LIV PCS service environment
 	TEE_ATT_ENV_SBX = 1,  ///< SBX PCS environment
 	TEE_ATT_ENV_VAL = 2   ///< VAL PCS environment
 } tee_attestation_env_t;
-#endif
 /**
  * When the Quoting Verification Library is linked to a process, it needs to know the proper enclave loading policy.
  * The library may be linked with a long lived process, such as a service, where it can load the enclaves and leave
@@ -492,7 +493,7 @@ typedef struct _tee_platform_tcb_info_t
  *
  * @param p_platform_tcb_info [IN] - Pointer to tee_platform_tcb_info_t structure
  * @param p_tcb_level_collateral [IN] - Pointer to sgx_ql_qve_collateral_t structure
- * @param p_environment [IN] - Pointer to PCS service environment
+ * @param p_environment [IN, OPTIONAL] - PCS service environment; NULL means TEE_ATT_ENV_LIV
  * @param expiration_check_date [IN] - Date to check for expiration
  * @param p_collateral_expiration_status [OUT] - Pointer to collateral expiration status
  * @param p_tcb_date [OUT] - Pointer to TCB date

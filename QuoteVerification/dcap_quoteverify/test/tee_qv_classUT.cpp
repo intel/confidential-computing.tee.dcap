@@ -111,3 +111,51 @@ TEST(TeeQvClassTest, SgxQv_VerifyCollaterals_UnknownEnvironmentRejectedBeforeQvl
     EXPECT_EQ(TEE_ERROR_INVALID_PARAMETER,
               qv.tee_verify_collaterals(&collateral, 1, env, fmspc, &expiration_status));
 }
+
+// The enum translation is the other half of this boundary: pin which low-level
+// value each public one maps to, so a swapped pair cannot pass unnoticed.
+namespace {
+
+void expect_ll_env(tee_attestation_env_t att_env, ll_qvl_attestation_env_t expected)
+{
+    dcap_qv_test::QvlMockScope qvl;
+
+    ll_qvl_attestation_env_t seen = static_cast<ll_qvl_attestation_env_t>(-1);
+    EXPECT_CALL(*qvl, qvl_core_map_model_to_fmspc(_, _, _))
+        .Times(1)
+        .WillOnce(DoAll(SaveArg<1>(&seen), Return(TEE_SUCCESS)));
+
+    char fmspc[FMSPC_SIZE] = {0};
+    sgx_qv qv;
+    EXPECT_EQ(TEE_SUCCESS, qv.tee_map_model_to_fmspc("00000000FX060C0000000080", att_env, fmspc));
+    EXPECT_EQ(expected, seen);
+}
+
+} // namespace
+
+TEST(TeeQvClassTest, SgxQv_MapModelToFmspc_LiveForwardsLiveEnv)
+{
+    expect_ll_env(TEE_ATT_ENV_LIV, LL_QVL_ATT_ENV_LIV);
+}
+
+TEST(TeeQvClassTest, SgxQv_MapModelToFmspc_SandboxForwardsSandboxEnv)
+{
+    expect_ll_env(TEE_ATT_ENV_SBX, LL_QVL_ATT_ENV_SBX);
+}
+
+TEST(TeeQvClassTest, SgxQv_MapModelToFmspc_ValidationForwardsValidationEnv)
+{
+    expect_ll_env(TEE_ATT_ENV_VAL, LL_QVL_ATT_ENV_VAL);
+}
+
+TEST(TeeQvClassTest, SgxQv_MapModelToFmspc_UnknownEnvironmentRejectedBeforeQvl)
+{
+    dcap_qv_test::QvlMockScope qvl;
+    EXPECT_CALL(*qvl, qvl_core_map_model_to_fmspc(_, _, _)).Times(0);
+
+    char fmspc[FMSPC_SIZE] = {0};
+    sgx_qv qv;
+    EXPECT_EQ(TEE_ERROR_INVALID_PARAMETER,
+              qv.tee_map_model_to_fmspc("00000000FX060C0000000080",
+                                        static_cast<tee_attestation_env_t>(99), fmspc));
+}

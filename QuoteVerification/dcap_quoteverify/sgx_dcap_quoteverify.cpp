@@ -944,7 +944,7 @@ quote3_error_t tee_get_fmspc_from_quote(const uint8_t *p_quote,
 static quote3_error_t tee_evaluate_tcb_internal(
     const tee_platform_tcb_info_t *p_platform_tcb_info,
     const uint8_t *p_tcb_level_collateral,
-    const tee_attestation_env_t *p_environment,
+    tee_attestation_env_t att_env,
     const time_t expiration_check_date,
     uint32_t *p_collateral_expiration_status,
     sgx_ql_qv_result_t *p_tcb_status,
@@ -971,7 +971,7 @@ static quote3_error_t tee_evaluate_tcb_internal(
         char fmspc[FMSPC_SIZE] = {0};
 
         // Map model to fmspc
-        qve_ret = p_qv->tee_map_model_to_fmspc((const char*)p_platform_tcb_info->model, p_environment, fmspc);
+        qve_ret = p_qv->tee_map_model_to_fmspc((const char*)p_platform_tcb_info->model, att_env, fmspc);
         if (qve_ret == TEE_SUCCESS) {
             SE_TRACE(SE_TRACE_NOTICE, "Info: map_model_to_fmspc successfully returned.\n");
         }
@@ -1008,8 +1008,7 @@ static quote3_error_t tee_evaluate_tcb_internal(
         //                                   LL QVL sgxAttestationVerifyEnclaveIdentitty to verify iQE Identity
         qve_ret = p_qv->tee_verify_collaterals(qve_collaterals_from_qp,
                                                expiration_check_date,
-                                               // the public API lets the environment be omitted; absent means live
-                                               p_environment ? *p_environment : TEE_ATT_ENV_LIV,
+                                               att_env,
                                                fmspc,
                                                p_collateral_expiration_status);
         if (qve_ret == TEE_SUCCESS) {
@@ -1102,7 +1101,7 @@ static quote3_error_t tee_evaluate_tcb_internal(
  *
  * @param p_platform_tcb_info[IN] - Pointer to a tee_platform_tcb_info_t structure.
  * @param p_tcb_level_collateral[IN] - Pointer to a sgx_ql_qve_collateral_t structure.
- * @param p_environment[IN] - Pointer to enum with PCS environment
+ * @param p_environment[IN, OPTIONAL] - PCS environment; NULL means TEE_ATT_ENV_LIV
  * @param expiration_check_date[IN] - The date to check for expiration.
  * @param p_collateral_expiration_status[OUT] - Pointer to a uint32_t
  * @param p_tcb_date[OUT] - Pointer to a time_t
@@ -1159,7 +1158,8 @@ quote3_error_t tee_evaluate_tcb(const tee_platform_tcb_info_t *p_platform_tcb_in
     qve_ret = tee_evaluate_tcb_internal (
         p_platform_tcb_info,
         p_tcb_level_collateral,
-        p_environment,
+        // the environment is optional on the public API; absent means live
+        p_environment ? *p_environment : TEE_ATT_ENV_LIV,
         expiration_check_date,
         p_collateral_expiration_status,
         p_tcb_status,

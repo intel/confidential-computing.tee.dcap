@@ -52,6 +52,28 @@ static bool root_pub_key_for_env(tee_attestation_env_t att_env,
     }
 }
 
+// The low-level QVL declares its own environment enum, so the customer-facing one
+// is mapped onto it here rather than shared across the layer boundary.
+static bool to_ll_qvl_env(tee_attestation_env_t att_env, ll_qvl_attestation_env_t *p_ll_env) {
+
+    if (p_ll_env == NULL)
+        return false;
+
+    switch (att_env) {
+    case TEE_ATT_ENV_LIV:
+        *p_ll_env = LL_QVL_ATT_ENV_LIV;
+        return true;
+    case TEE_ATT_ENV_SBX:
+        *p_ll_env = LL_QVL_ATT_ENV_SBX;
+        return true;
+    case TEE_ATT_ENV_VAL:
+        *p_ll_env = LL_QVL_ATT_ENV_VAL;
+        return true;
+    default:
+        return false;
+    }
+}
+
 extern sgx_create_enclave_func_t p_sgx_urts_create_enclave;
 extern sgx_destroy_enclave_func_t p_sgx_urts_destroy_enclave;
 
@@ -279,9 +301,15 @@ quote3_error_t sgx_qv::tee_free_qve_identity(
         p_root_ca_crl);
 }
 
-quote3_error_t sgx_qv::tee_map_model_to_fmspc(const char* model, const tee_attestation_env_t* p_environment, char fmspc[])
+quote3_error_t sgx_qv::tee_map_model_to_fmspc(const char* model, tee_attestation_env_t att_env, char fmspc[])
 {
-    return qvl_map_model_to_fmspc(model, p_environment, fmspc);
+    ll_qvl_attestation_env_t ll_env = LL_QVL_ATT_ENV_LIV;
+
+    if (!to_ll_qvl_env(att_env, &ll_env)) {
+        return TEE_ERROR_INVALID_PARAMETER;
+    }
+
+    return qvl_core_map_model_to_fmspc(model, ll_env, fmspc);
 }
 
 quote3_error_t sgx_qv::tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],

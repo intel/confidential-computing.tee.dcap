@@ -159,8 +159,8 @@ quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quot
     *      - TEE_ERROR_INVALID_PARAMETER
     *      - TEE_ERROR_UNEXPECTED
     */
-quote3_error_t qvl_map_model_to_fmspc(const char* model,
-                                      const tee_attestation_env_t* environment,
+quote3_error_t qvl_core_map_model_to_fmspc(const char* model,
+                                      ll_qvl_attestation_env_t environment,
                                       char* fmspc);
 
 /**
