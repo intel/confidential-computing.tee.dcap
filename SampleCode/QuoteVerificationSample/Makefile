@@ -64,11 +64,9 @@ endif
 
 ifeq ($(QVL_ONLY), 1)
         App_C_Flags += -DQVL_ONLY
-ifeq ($(TEE_ATT_ENV), SBX)
-        App_C_Flags += -DVERIFY_WITH_SBX
-else ifeq ($(TEE_ATT_ENV), VAL)
-        App_C_Flags += -DVERIFY_WITH_VAL
 endif
+ifeq ($(TEE_ATT_ENV), 1)
+        App_C_Flags += -DTEE_ATT_ENV
 endif
 
 ifeq ($(SGX_DEBUG), 1)
