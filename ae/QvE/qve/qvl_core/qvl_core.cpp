@@ -621,8 +621,8 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
                     // TDX 1.5 EX required for TCB evaluation
                     memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
                     memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
-                    if (initTeeFmspcToModelString(quote.getTdReport15Ex().initTeeFmspc.data(), quote.getTdReport15Ex().initTeeFmspc.size(),
-                                                  supplemental_data->tdx_init_tee_fmspc, sizeof(supplemental_data->tdx_init_tee_fmspc)) != SGX_QL_SUCCESS)
+                    if (initTeeFmspcToModelString(quote.getTdReport15Ex().initTeeFmspc.data(), (uint8_t)quote.getTdReport15Ex().initTeeFmspc.size(),
+                                                  supplemental_data->tdx_init_tee_fmspc, (uint8_t)sizeof(supplemental_data->tdx_init_tee_fmspc)) != SGX_QL_SUCCESS)
                     {
                         ret = SGX_QL_ERROR_INVALID_PARAMETER;
                         break;
