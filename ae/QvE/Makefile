@@ -74,9 +74,9 @@ ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -IInclude -I$(QVE_DIR) -I$(QVE_CORE_DIR) -
 
 ifdef SERVTD_ATTEST
 	ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(DCAP_QG_DIR)/quote_wrapper/tdx_verify -I$(DCAP_QG_DIR)/quote_wrapper/servtd_attest/inc
-	ifeq ($(DEBUG), 1)
-		ENCLAVE_CFLAGS += -O0 -ggdb -g
-	endif
+endif
+ifeq ($(DEBUG), 1)
+    ENCLAVE_CFLAGS += -O0 -ggdb -g
 endif
 
 

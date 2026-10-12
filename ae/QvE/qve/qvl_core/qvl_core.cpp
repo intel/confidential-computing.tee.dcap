@@ -441,6 +441,26 @@ quote3_error_t qvl_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quot
     return ret;
 }
 
+static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, uint8_t model[], uint8_t modelSize)
+{
+    if (initTeeFmspc == NULL || model == NULL || initTeeFmspcSize != 12 || modelSize != 6) {
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+    unsigned char internalModel[6] = {
+        (uint8_t)(((initTeeFmspc[7]) & 0xF0) |      // Ext Family ID high
+        ((initTeeFmspc[6] >> 4) & 0x0F)),           // Ext Family ID low
+        (uint8_t)((initTeeFmspc[6] << 4 & 0xF0) |   // Ext Model ID
+        ((initTeeFmspc[5] >> 4) & 0x0F)),           // 0 / 4 (DMR)
+        (uint8_t)((initTeeFmspc[5] << 4 & 0xF0) |   // Family ID
+        ((initTeeFmspc[4] >> 4) & 0x0F)),           // Model
+        (uint8_t)((initTeeFmspc[4] << 4 & 0xF0) |   // Stepping
+        (initTeeFmspc[2] & 0x0F)),                  // Platform ID
+        0x00, 0x00                                  // Custom SKU
+    };
+    memcpy(model, internalModel, modelSize);
+    return SGX_QL_SUCCESS;
+}
+
 
 /**
  * Setup supplemental data.
@@ -601,7 +621,12 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
                     // TDX 1.5 EX required for TCB evaluation
                     memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
                     memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
-                    memcpy(supplemental_data->tdx_init_tee_fmspc, quote.getTdReport15Ex().initTeeFmspc.data(), sizeof(supplemental_data->tdx_init_tee_fmspc));
+                    if (initTeeFmspcToModelString(quote.getTdReport15Ex().initTeeFmspc.data(), quote.getTdReport15Ex().initTeeFmspc.size(),
+                                                  supplemental_data->tdx_init_tee_fmspc, sizeof(supplemental_data->tdx_init_tee_fmspc)) != SGX_QL_SUCCESS)
+                    {
+                        ret = SGX_QL_ERROR_INVALID_PARAMETER;
+                        break;
+                    }
 
                     // Rest of the TDX 1.5 EX supplemental data that are available in quote version 5, body type TDX15EX_REPORT
                     supplemental_data->tdx_vmid = quote.getTdReport15Ex().vmid[0];

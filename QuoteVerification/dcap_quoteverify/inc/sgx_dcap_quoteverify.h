@@ -470,9 +470,7 @@ typedef enum _tee_tcb_level_type_t {
     TD_DICE_ATTESTATION_TCB_LEVEL
 } tee_tcb_level_type_t;
 
-#ifndef MODEL_SIZE
-#define MODEL_SIZE 25 // model size string is 24 + 1 byte for null
-#endif
+#define MODEL_SIZE 13 // model size string is 12 + 1 byte for null
 typedef uint8_t tee_fmspc_t[MODEL_SIZE];
 
 /**
