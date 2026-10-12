@@ -62,10 +62,6 @@ extern "C" {
  * job - pass p_quote_collateral explicitly, or point the process at the matching
  * PCCS. Getting that wrong fails closed: collateral from the wrong backend will not
  * chain to the selected anchor, which is a functional error, not a security one.
- *
- * The low-level QVL has its own equivalent, ll_qvl_attestation_env_t. That one sits
- * below this header and is deliberately a separate type; to_ll_qvl_env() in
- * tee_qv_class.cpp maps this enum onto it.
  */
 typedef enum _tee_attestation_env_t
 {

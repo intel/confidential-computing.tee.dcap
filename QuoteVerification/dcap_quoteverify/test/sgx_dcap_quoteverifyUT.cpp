@@ -5,6 +5,7 @@
 #include "sgx_dcap_quoteverify.h"
 
 #include <cstdint>
+#include <ios>
 #include <vector>
 
 namespace {
@@ -14,6 +15,18 @@ constexpr uint32_t kMinQuoteSize = 1020;  // QUOTE_MIN_SIZE
 std::vector<uint8_t> MakeDummyQuote(size_t n = kMinQuoteSize + 16)
 {
     return std::vector<uint8_t>(n, 0u);
+}
+
+// Mirrors sgx_qve_def.h; spelled out here so the test states the contract it pins.
+constexpr uint32_t kSgxQuoteType = 0x0;
+constexpr uint32_t kCollateralVersion3 = 0x3;
+
+sgx_ql_qve_collateral_t MakeCollateral(uint32_t tee_type, uint32_t version)
+{
+    sgx_ql_qve_collateral_t c{};
+    c.tee_type = tee_type;
+    c.version = version;
+    return c;
 }
 
 }  // namespace
@@ -167,4 +180,120 @@ TEST(SgxQvVerifyQuote, SupplementalSizeWithoutBuffer_Rejected)
                                            &status, &result,
                                            nullptr, 1024, nullptr);
     EXPECT_NE(SGX_QL_SUCCESS, r);
+}
+
+// tee_verify_quote_env reinterpret_casts an opaque buffer, so the header gate is
+// the only thing standing between a wrong-but-right-sized blob and a struct walk.
+// A rejected header returns INVALID_PARAMETER; an accepted one gets past the gate
+// and fails later for an unrelated reason, which is what tells the two apart.
+//
+// tee_verify_quote_qvt_env is deliberately not covered here: it also returns
+// INVALID_PARAMETER when the supplemental-data size check fails, so with a dummy
+// quote both outcomes collapse to the same code and a test there would pass with
+// or without the gate.
+namespace {
+
+quote3_error_t verify_quote_env_with(const uint8_t *p_collateral, uint32_t size)
+{
+    auto q = MakeDummyQuote();
+    uint32_t status = 0;
+    sgx_ql_qv_result_t result = SGX_QL_QV_RESULT_UNSPECIFIED;
+    return tee_verify_quote_env(q.data(), static_cast<uint32_t>(q.size()),
+                                p_collateral, size,
+                                1, &status, &result,
+                                nullptr, nullptr, TEE_ATT_ENV_LIV);
+}
+
+const uint8_t *as_bytes(const sgx_ql_qve_collateral_t &c)
+{
+    return reinterpret_cast<const uint8_t *>(&c);
+}
+
+constexpr uint32_t kCollateralSize = sizeof(sgx_ql_qve_collateral_t);
+
+}  // namespace
+
+// Past the gate the dummy quote fails downstream as SGX_QL_ERROR_UNEXPECTED, so that
+// code - not merely "something other than the rejection" - is what passing looks like here.
+constexpr quote3_error_t kPastTheGate = SGX_QL_ERROR_UNEXPECTED;
+
+TEST(CollateralHeaderGate, VerifyQuoteEnv_SupportedHeaderPassesGate)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, kCollateralVersion3);
+    EXPECT_EQ(kPastTheGate, verify_quote_env_with(as_bytes(c), kCollateralSize));
+}
+
+TEST(CollateralHeaderGate, VerifyQuoteEnv_UnknownTeeTypeRejected)
+{
+    const auto c = MakeCollateral(0x42u, kCollateralVersion3);
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(as_bytes(c), kCollateralSize));
+}
+
+// An unsupported version is what QvlCore would have reported distinctly, and the
+// already-released tee_verify_quote/_qvt reach this gate, so the code must survive.
+// 0x00010004 is major 4 / minor 1: close to an accepted value, still not one.
+TEST(CollateralHeaderGate, VerifyQuoteEnv_UnsupportedVersionsKeepTheirOwnErrorCode)
+{
+    for (uint32_t v : {0x0u, 0x2u, 0x5u, 0x00010004u}) {
+        const auto c = MakeCollateral(kSgxQuoteType, v);
+        EXPECT_EQ(SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED,
+                  verify_quote_env_with(as_bytes(c), kCollateralSize)) << "version 0x" << std::hex << v;
+    }
+}
+
+// The whole accepted allow-list, so narrowing it cannot pass unnoticed.
+TEST(CollateralHeaderGate, VerifyQuoteEnv_SupportedVersionsPassTheVersionGate)
+{
+    for (uint32_t v : {0x1u, 0x3u, 0x00010003u, 0x4u}) {
+        const auto c = MakeCollateral(kSgxQuoteType, v);
+        EXPECT_EQ(kPastTheGate,
+                  verify_quote_env_with(as_bytes(c), kCollateralSize)) << "version 0x" << std::hex << v;
+    }
+}
+
+// The released API, not the _env variant: this is the signature a customer calls,
+// and it reaches the gate through tee_verify_quote_env.
+TEST(CollateralHeaderGate, VerifyQuote_UnsupportedVersionKeepsItsOwnErrorCode)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, 0x2u);
+    auto q = MakeDummyQuote();
+    uint32_t status = 0;
+    sgx_ql_qv_result_t result = SGX_QL_QV_RESULT_UNSPECIFIED;
+
+    EXPECT_EQ(SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED,
+              tee_verify_quote(q.data(), static_cast<uint32_t>(q.size()),
+                               as_bytes(c), 1, &status, &result, nullptr, nullptr));
+}
+
+TEST(CollateralHeaderGate, VerifyQuoteEnv_RightHeaderWrongSizeRejected)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, kCollateralVersion3);
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(as_bytes(c), kCollateralSize - 1));
+}
+
+// The version is classified before the layout matcher runs, so a buffer that is
+// wrong on both counts reports the version rather than the size.
+TEST(CollateralHeaderGate, VerifyQuoteEnv_UnsupportedVersionOutranksWrongSize)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, 0x2u);
+    EXPECT_EQ(SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED,
+              verify_quote_env_with(as_bytes(c), kCollateralSize - 1));
+}
+
+// Below version + tee_type there is nothing to classify, supported version or not.
+TEST(CollateralHeaderGate, VerifyQuoteEnv_TooShortToClassifyRejected)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, kCollateralVersion3);
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(as_bytes(c), sizeof(uint32_t)));
+}
+
+TEST(CollateralHeaderGate, VerifyQuoteEnv_NullWithNonZeroSizeRejected)
+{
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(nullptr, kCollateralSize));
+}
+
+// NULL collateral is the documented "retrieve it yourself" request, not an error.
+TEST(CollateralHeaderGate, VerifyQuoteEnv_NullWithZeroSizePassesGate)
+{
+    EXPECT_NE(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(nullptr, 0));
 }

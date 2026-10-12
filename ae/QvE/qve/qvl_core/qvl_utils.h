@@ -25,7 +25,7 @@
 #include <string>
 
 /**
- * Format a byte buffer as a lowercase hex string.
+ * Format a byte buffer as an uppercase hex string.
  *
  * @param data[IN] - Pointer to the bytes to format.
  * @param len[IN] - Number of bytes to read from data.

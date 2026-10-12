@@ -42,6 +42,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>
+#include <stddef.h>
 #include <new>
 #include <memory>
 #include <mutex>
@@ -56,6 +57,75 @@ thread_local std::shared_ptr<tee_qv_base> p_tee_qv = NULL;
 std::shared_ptr<tee_qv_base> global_tee_qv = NULL;
 sgx_enclave_id_t g_qve_eid = 0;
 std::mutex qve_mutex;
+
+// Every collateral layout starts with version and tee_type at the same offsets, so
+// this much can be read before the version says which struct the buffer is.
+// Bound to the struct rather than spelled out, so a field added ahead of
+// pck_crl_issuer_chain cannot silently leave the header definition behind.
+static const uint32_t COLLATERAL_HEADER_SIZE = offsetof(sgx_ql_qve_collateral_t, pck_crl_issuer_chain);
+static_assert(COLLATERAL_HEADER_SIZE == sizeof(uint32_t) * 2,
+              "collateral header is expected to be exactly version + tee_type");
+
+enum class collateral_layout_t {
+    invalid,                ///< too short to classify, or the selected layout did not match
+    version_not_supported,  ///< header readable, version is not one we accept
+    sgx_ql_qve_collateral,  ///< the one layout these entrypoints can cast to
+};
+
+static bool is_sgx_ql_qve_collateral(const sgx_ql_qve_collateral_t *p_c, uint32_t collateral_size) {
+
+    return collateral_size == sizeof(sgx_ql_qve_collateral_t) &&
+           (p_c->tee_type == SGX_QUOTE_TYPE || p_c->tee_type == TDX_QUOTE_TYPE);
+}
+
+// Version first, then the matcher for the layout that version selects: a second
+// layout is one more version arm and one more matcher, not a new error path.
+static collateral_layout_t classify_collateral(const uint8_t *p_collateral, uint32_t collateral_size) {
+
+    if (collateral_size < COLLATERAL_HEADER_SIZE)
+        return collateral_layout_t::invalid;
+
+    // CAUTION: only COLLATERAL_HEADER_SIZE bytes are known to be present, yet this
+    // casts to the full struct. Reading anything beyond version and tee_type through
+    // p_c before is_sgx_ql_qve_collateral() has confirmed the size would be out of
+    // bounds. The cast is confined to this function for that reason; it should be
+    // replaced by a cast to a named header struct once the SDK defines one.
+    const sgx_ql_qve_collateral_t *p_c =
+        reinterpret_cast<const sgx_ql_qve_collateral_t *>(p_collateral);
+
+    // Version 4 is not specified at this time; it is allowed through for legacy
+    // compatibility with code that handled it the same as 3.1.
+    if (p_c->version != QVE_COLLATERAL_VERSION1 &&
+        p_c->version != QVE_COLLATERAL_VERSION3 &&
+        p_c->version != QVE_COLLATERAL_VERSOIN31 &&
+        p_c->version != QVE_COLLATERAL_VERSION4)
+        return collateral_layout_t::version_not_supported;
+
+    return is_sgx_ql_qve_collateral(p_c, collateral_size)
+               ? collateral_layout_t::sgx_ql_qve_collateral
+               : collateral_layout_t::invalid;
+}
+
+// The byte-buffer entrypoints are handed an opaque blob, and a matching size alone
+// does not say the bytes are the struct we are about to treat them as - only the
+// header does. NULL collateral is the documented "retrieve it yourself" request.
+static quote3_error_t check_collateral_header(const uint8_t *p_collateral, uint32_t collateral_size) {
+
+    if (p_collateral == NULL)
+        return collateral_size == 0 ? SGX_QL_SUCCESS : SGX_QL_ERROR_INVALID_PARAMETER;
+
+    switch (classify_collateral(p_collateral, collateral_size)) {
+    case collateral_layout_t::sgx_ql_qve_collateral:
+        return SGX_QL_SUCCESS;
+    case collateral_layout_t::version_not_supported:
+        // QvlCore reports an unsupported version distinctly, and the already-released
+        // tee_verify_quote/_qvt reach it through here, so keep that code rather than
+        // flattening it into SGX_QL_ERROR_INVALID_PARAMETER.
+        return SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED;
+    default:
+        return SGX_QL_ERROR_INVALID_PARAMETER;
+    }
+}
 
 // Default policy is SGX_QL_EPHEMERAL, which is same with legacy DCAP QVL behavior
 //
@@ -831,9 +901,9 @@ quote3_error_t tee_verify_quote_env(
          quote_size < QUOTE_MIN_SIZE)
         return SGX_QL_ERROR_INVALID_PARAMETER;
 
-    if ((p_quote_collateral && (collateral_size != sizeof(sgx_ql_qve_collateral_t))) ||
-       (!p_quote_collateral && (collateral_size != 0))) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
+    ret = check_collateral_header(p_quote_collateral, collateral_size);
+    if (ret != SGX_QL_SUCCESS) {
+        return ret;
     }
 
     if (att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV &&
@@ -1402,9 +1472,9 @@ quote3_error_t tee_verify_quote_qvt_env(
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
 
-    if ((p_quote_collateral && (collateral_size != sizeof(sgx_ql_qve_collateral_t))) ||
-       (!p_quote_collateral && (collateral_size != 0))) {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
+    const quote3_error_t collateral_ret = check_collateral_header(p_quote_collateral, collateral_size);
+    if (collateral_ret != SGX_QL_SUCCESS) {
+        return collateral_ret;
     }
 
     if (att_env != tee_attestation_env_t::TEE_ATT_ENV_LIV &&
