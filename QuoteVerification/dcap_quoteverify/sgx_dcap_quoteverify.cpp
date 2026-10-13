@@ -896,6 +896,14 @@ quote3_error_t tee_verify_quote_env(
     uint32_t tmp_size = 0;
     uint8_t *p_supp_data = NULL;
 
+    // Every early return below leaves these untouched; give them the conservative
+    // values QvlCore would have set had the call reached it. This runs before any
+    // validation, so no rejected call can hand back a zeroed "not expired, OK".
+    if (p_collateral_expiration_status != NULL)
+        *p_collateral_expiration_status = 1;
+    if (p_quote_verification_result != NULL)
+        *p_quote_verification_result = SGX_QL_QV_RESULT_UNSPECIFIED;
+
     // only check quote, other parameters will be checked in internal functions
     if (CHECK_MANDATORY_PARAMS(p_quote, quote_size) ||
          quote_size < QUOTE_MIN_SIZE)

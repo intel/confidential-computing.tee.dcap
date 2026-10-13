@@ -287,6 +287,47 @@ TEST(CollateralHeaderGate, VerifyQuoteEnv_TooShortToClassifyRejected)
     EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(as_bytes(c), sizeof(uint32_t)));
 }
 
+// Seeded with the values a caller would misread as "verified", so the assertions
+// fail if the rejection path stops writing them.
+TEST(CollateralHeaderGate, VerifyQuote_RejectedHeaderLeavesOutputsConservative)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, 0x2u);
+    auto q = MakeDummyQuote();
+    uint32_t status = 0;
+    sgx_ql_qv_result_t result = SGX_QL_QV_RESULT_OK;
+
+    EXPECT_EQ(SGX_QL_COLLATERAL_VERSION_NOT_SUPPORTED,
+              tee_verify_quote(q.data(), static_cast<uint32_t>(q.size()),
+                               as_bytes(c), 1, &status, &result, nullptr, nullptr));
+    EXPECT_EQ(1u, status);
+    EXPECT_EQ(SGX_QL_QV_RESULT_UNSPECIFIED, result);
+}
+
+// The quote check is the first thing the entrypoint does, so this is the path
+// that pins "seeded before any validation" rather than "seeded before the gate".
+TEST(CollateralHeaderGate, VerifyQuote_RejectedQuoteLeavesOutputsConservative)
+{
+    const auto c = MakeCollateral(kSgxQuoteType, kCollateralVersion3);
+    uint32_t status = 0;
+    sgx_ql_qv_result_t result = SGX_QL_QV_RESULT_OK;
+
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER,
+              tee_verify_quote(nullptr, kMinQuoteSize,
+                               as_bytes(c), 1, &status, &result, nullptr, nullptr));
+    EXPECT_EQ(1u, status);
+    EXPECT_EQ(SGX_QL_QV_RESULT_UNSPECIFIED, result);
+
+    auto q = MakeDummyQuote(16);
+    status = 0;
+    result = SGX_QL_QV_RESULT_OK;
+
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER,
+              tee_verify_quote(q.data(), static_cast<uint32_t>(q.size()),
+                               as_bytes(c), 1, &status, &result, nullptr, nullptr));
+    EXPECT_EQ(1u, status);
+    EXPECT_EQ(SGX_QL_QV_RESULT_UNSPECIFIED, result);
+}
+
 TEST(CollateralHeaderGate, VerifyQuoteEnv_NullWithNonZeroSizeRejected)
 {
     EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, verify_quote_env_with(nullptr, kCollateralSize));
