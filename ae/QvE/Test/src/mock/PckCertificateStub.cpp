@@ -67,5 +67,43 @@ namespace intel { namespace sgx { namespace dcap { namespace parser { namespace 
           _sgxType{}
     {}
 
+    bool Configuration::operator==(const Configuration& other) const
+    {
+        return _dynamicPlatform == other._dynamicPlatform &&
+               _cachedKeys == other._cachedKeys &&
+               _smtEnabled == other._smtEnabled;
+    }
+
+    bool Configuration::isDynamicPlatform() const
+    {
+        return _dynamicPlatform;
+    }
+
+    bool Configuration::isCachedKeys() const
+    {
+        return _cachedKeys;
+    }
+
+    bool Configuration::isSmtEnabled() const
+    {
+        return _smtEnabled;
+    }
+
+    PlatformPckCertificate::PlatformPckCertificate(const Certificate& certificate)
+        : PckCertificate(certificate),
+          _platformInstanceId{},
+          _configuration{}
+    {}
+
+    const std::vector<uint8_t>& PlatformPckCertificate::getPlatformInstanceId() const
+    {
+        return _platformInstanceId;
+    }
+
+    const Configuration& PlatformPckCertificate::getConfiguration() const
+    {
+        return _configuration;
+    }
+
 }}}}} // namespace intel::sgx::dcap::parser::x509
 

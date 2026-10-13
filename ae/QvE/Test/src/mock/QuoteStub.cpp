@@ -68,6 +68,11 @@ namespace intel { namespace sgx { namespace dcap {
         return enclaveReport;
     }
 
+    const EnclaveReport& Quote::getQeReport() const
+    {
+        return qeReport;
+    }
+
     const TDReport10& Quote::getTdReport10() const
     {
         return tdReport10;

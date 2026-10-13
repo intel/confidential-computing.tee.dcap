@@ -52,6 +52,7 @@
 #include "sgx_qve_def.h"
 #include "qve_logic.h"
 #include "qvl_core.h"
+#include "qvl_core_internal.h"
 #include "qvl_verify_details.h"
 #include "qvl_utils.h"
 
@@ -440,7 +441,6 @@ quote3_error_t qvl_core_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t
 
     return ret;
 }
-
 static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, uint8_t model[], uint8_t modelSize)
 {
     if (initTeeFmspc == NULL || model == NULL || initTeeFmspcSize != 12 || modelSize != 6) {
@@ -461,7 +461,7 @@ static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], ui
     return SGX_QL_SUCCESS;
 }
 
-
+namespace intel::dcap::qvl_core::internal {
 /**
  * Setup supplemental data.
  * @param quote[IN] - Pointer to quote buffer.
@@ -482,14 +482,14 @@ static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], ui
  *      - SGX_QL_QUOTE_CERTIFICATION_DATA_UNSUPPORTED
  *      - SGX_QL_ERROR_UNEXPECTED
  **/
-static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
-                                                      const CertificateChain *chain,
-                                                      const json::TcbInfo *tcb_info_obj,
-                                                      const json::EnclaveIdentity &qe_identity_obj,
-                                                      const verification_collateral_info_t &verCollatInfo,
-                                                      const char *crls[],
-                                                      const supplemental_dates_t &supplemental_dates,
-                                                      uint8_t *p_supplemental_data) {
+quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
+                                               const CertificateChain *chain,
+                                               const json::TcbInfo *tcb_info_obj,
+                                               const json::EnclaveIdentity &qe_identity_obj,
+                                               const verification_collateral_info_t &verCollatInfo,
+                                               const char *crls[],
+                                               const supplemental_dates_t &supplemental_dates,
+                                               uint8_t *p_supplemental_data) {
     if (chain == NULL ||
         tcb_info_obj == NULL ||
         crls == NULL ||
@@ -695,6 +695,8 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
         supplemental_data->root_ca_crl_num = (uint32_t)tmp_crl_num;
 
+        supplemental_data->qe_iden_tcb_eval_ref_num = qe_identity_obj.getTcbEvaluationDataNumber();
+
         if (qe_identity_obj.getTcbEvaluationDataNumber() <= tcb_info_obj->getTcbEvaluationDataNumber()) {
             supplemental_data->tcb_eval_ref_num = qe_identity_obj.getTcbEvaluationDataNumber();
         }
@@ -821,6 +823,7 @@ static quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
 
     return ret;
 }
+} // namespace intel::dcap::qvl_core::internal
 
 // Contract check: the collateral fields QvlCore parses directly as C strings
 // (tcb_info, qe_identity, and their issuer chains) must be non-NULL and
@@ -841,7 +844,6 @@ static bool is_collateral_well_formed(const struct _sgx_ql_qve_collateral_t *p_q
            nul_terminated(p_quote_collateral->qe_identity_issuer_chain, p_quote_collateral->qe_identity_issuer_chain_size) &&
            nul_terminated(p_quote_collateral->qe_identity, p_quote_collateral->qe_identity_size);
 }
-
 
 #ifndef SERVTD_ATTEST
 /**
@@ -1286,7 +1288,7 @@ quote3_error_t qvl_core_verify_quote_with_details(
             }
 
             if (p_supplemental_data) {
-                ret = qve_set_quote_supplemental_data(quote,
+                ret = intel::dcap::qvl_core::internal::qve_set_quote_supplemental_data(quote,
                                                       &chain,
                                                       &tcb_info_obj,
                                                       enclaveIdentity,

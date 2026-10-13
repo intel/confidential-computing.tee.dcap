@@ -67,6 +67,7 @@
 #include <sgx_quote_5.h>
 #include "OpensslHelpers/Bytes.h"
 #include "ec_key.h"
+#include "qvl_token_internal.h"
 
 using namespace rapidjson;
 // QUOTE_VERSION_*/TEE_TYPE_TDX; previously inherited from qvl_core.cpp's TU.
@@ -701,79 +702,6 @@ static quote3_error_t sgx_jwt_generator_internal(const char *plat_type,
     return dcap_ret;
 }
 
-//genrate qe identity
-static void tdx_qe_identity_generator(
-    const char *request_id,
-    time_t verification_date,
-    const sgx_ql_qv_supplemental_t *p_supplemental_data,
-    rapidjson::Value &obj,
-    rapidjson::MemoryPoolAllocator<rapidjson::CrtAllocator> &allocator)
-{
-    Value obj_qe_identity(kObjectType);
-    Value obj_qe_iden_header(kObjectType);
-    Value obj_qe_iden_tcb(kObjectType);
-    Value str_qe_type_val(kStringType);
-    std::string identity_desc = TEE_TDX_QE_IDENTITY_DESCRIPTION;
-    str_qe_type_val.SetString(TEE_TDX_QE_IDENTITY_TOKEN_UUID, (unsigned int)strlen(TEE_TDX_QE_IDENTITY_TOKEN_UUID));
-    if(str_qe_type_val.GetStringLength() != 0){
-        obj_qe_iden_header.AddMember("class_id", str_qe_type_val, allocator);
-    }
-    str_qe_type_val.SetString(identity_desc.c_str(), (unsigned int)(identity_desc.length()), allocator);
-    if(str_qe_type_val.GetStringLength() != 0){
-        obj_qe_iden_header.AddMember("Description", str_qe_type_val, allocator);
-    }
-
-    obj_qe_identity.AddMember("environment", obj_qe_iden_header, allocator);
-
-    if(p_supplemental_data != NULL){
-        Value qe_tcb_status_array(kArrayType);
-        Value qe_str_tcb_status(kStringType);
-        std::vector<std::string> qe_tcb_status;
-        qv_result_tcb_status_map(qe_tcb_status, p_supplemental_data->qe_iden_status);
-        if(!qe_tcb_status.empty())
-        {
-            for(size_t i=0; i<qe_tcb_status.size(); i++){
-                qe_str_tcb_status.SetString(qe_tcb_status[i].c_str(), (unsigned int)(qe_tcb_status[i].length()), allocator);
-                qe_tcb_status_array.PushBack(qe_str_tcb_status, allocator);
-            }
-            obj_qe_iden_tcb.AddMember("tcb_status", qe_tcb_status_array, allocator);
-        }
-
-        char time_str[TIME_STR_LEN] = {0};
-        Value str_date(kStringType);
-
-        auto Add_Mem = [&](char *str_m, rapidjson::GenericValue<rapidjson::ASCII<> >::StringRefType mem_name){str_date.SetString(str_m, (unsigned int)strlen(str_m), allocator);
-                            if(str_date.GetStringLength() != 0){obj_qe_iden_tcb.AddMember(mem_name, str_date, allocator);}};
-
-        time_to_string(p_supplemental_data->qe_iden_tcb_level_date_tag, time_str, sizeof(time_str));
-        Add_Mem(time_str, "tcb_level_date_tag");
-
-        time_to_string(p_supplemental_data->qe_iden_earliest_issue_date, time_str, sizeof(time_str));
-        Add_Mem(time_str, "earliest_issue_date");
-
-        time_to_string(p_supplemental_data->qe_iden_latest_issue_date, time_str, sizeof(time_str));
-        Add_Mem(time_str, "latest_issue_date");
-
-        time_to_string(p_supplemental_data->qe_iden_earliest_expiration_date, time_str, sizeof(time_str));
-        Add_Mem(time_str, "earliest_expiration_date");
-
-        obj_qe_iden_tcb.AddMember("tcb_eval_num", p_supplemental_data->qe_iden_tcb_eval_ref_num, allocator);
-
-        Value str_keyid(kStringType);
-        std::string s_root_key_id = byte_to_hexstring(p_supplemental_data->root_key_id, ROOT_KEY_ID_SIZE, true);
-        str_keyid.SetString(s_root_key_id.c_str(), (unsigned int)(s_root_key_id.length()), allocator);
-        if(str_keyid.GetStringLength() != 0){
-            obj_qe_iden_tcb.AddMember("root_key_id", str_keyid, allocator);
-        }
-        //root key id, SHA-384 hash of CERT chain root CA's public key
-    }
-
-    obj_qe_identity.AddMember("measurement", obj_qe_iden_tcb, allocator);
-    audit_generator(request_id, verification_date, obj_qe_identity, allocator);
-    obj.PushBack(obj_qe_identity, allocator);
-    return;
-}
-
 //Generate TD report
 static void tdx_td_report_generator(
     uint16_t quote_ver,
@@ -984,7 +912,7 @@ static quote3_error_t tdx_jwt_generator_internal(uint16_t quote_ver,
     }
 
     //Generate QE Identity
-    tdx_qe_identity_generator(
+    intel::dcap::qvl_token::internal::tdx_qe_identity_generator(
         request_id,
         verification_date,
         p_supplemental_data,
@@ -1333,5 +1261,81 @@ quote3_error_t  qvl_token_verify_quote_qvt(
 
     return dcap_ret;
 }
+
+namespace intel::dcap::qvl_token::internal {
+
+// generate qe identity
+void tdx_qe_identity_generator(
+    const char *request_id,
+    time_t verification_date,
+    const sgx_ql_qv_supplemental_t *p_supplemental_data,
+    rapidjson::Value &obj,
+    rapidjson::MemoryPoolAllocator<rapidjson::CrtAllocator> &allocator)
+{
+    Value obj_qe_identity(kObjectType);
+    Value obj_qe_iden_header(kObjectType);
+    Value obj_qe_iden_tcb(kObjectType);
+    Value str_qe_type_val(kStringType);
+    std::string identity_desc = TEE_TDX_QE_IDENTITY_DESCRIPTION;
+    str_qe_type_val.SetString(TEE_TDX_QE_IDENTITY_TOKEN_UUID, (unsigned int)strlen(TEE_TDX_QE_IDENTITY_TOKEN_UUID));
+    if(str_qe_type_val.GetStringLength() != 0){
+        obj_qe_iden_header.AddMember("class_id", str_qe_type_val, allocator);
+    }
+    str_qe_type_val.SetString(identity_desc.c_str(), (unsigned int)(identity_desc.length()), allocator);
+    if(str_qe_type_val.GetStringLength() != 0){
+        obj_qe_iden_header.AddMember("Description", str_qe_type_val, allocator);
+    }
+
+    obj_qe_identity.AddMember("environment", obj_qe_iden_header, allocator);
+
+    if(p_supplemental_data != NULL){
+        Value qe_tcb_status_array(kArrayType);
+        Value qe_str_tcb_status(kStringType);
+        std::vector<std::string> qe_tcb_status;
+        qv_result_tcb_status_map(qe_tcb_status, p_supplemental_data->qe_iden_status);
+        if(!qe_tcb_status.empty())
+        {
+            for(size_t i=0; i<qe_tcb_status.size(); i++){
+                qe_str_tcb_status.SetString(qe_tcb_status[i].c_str(), (unsigned int)(qe_tcb_status[i].length()), allocator);
+                qe_tcb_status_array.PushBack(qe_str_tcb_status, allocator);
+            }
+            obj_qe_iden_tcb.AddMember("tcb_status", qe_tcb_status_array, allocator);
+        }
+
+        char time_str[TIME_STR_LEN] = {0};
+        Value str_date(kStringType);
+
+        auto Add_Mem = [&](char *str_m, rapidjson::GenericValue<rapidjson::ASCII<> >::StringRefType mem_name){str_date.SetString(str_m, (unsigned int)strlen(str_m), allocator);
+                            if(str_date.GetStringLength() != 0){obj_qe_iden_tcb.AddMember(mem_name, str_date, allocator);}};
+
+        time_to_string(p_supplemental_data->qe_iden_tcb_level_date_tag, time_str, sizeof(time_str));
+        Add_Mem(time_str, "tcb_level_date_tag");
+
+        time_to_string(p_supplemental_data->qe_iden_earliest_issue_date, time_str, sizeof(time_str));
+        Add_Mem(time_str, "earliest_issue_date");
+
+        time_to_string(p_supplemental_data->qe_iden_latest_issue_date, time_str, sizeof(time_str));
+        Add_Mem(time_str, "latest_issue_date");
+
+        time_to_string(p_supplemental_data->qe_iden_earliest_expiration_date, time_str, sizeof(time_str));
+        Add_Mem(time_str, "earliest_expiration_date");
+
+        obj_qe_iden_tcb.AddMember("tcb_eval_num", p_supplemental_data->qe_iden_tcb_eval_ref_num, allocator);
+
+        Value str_keyid(kStringType);
+        std::string s_root_key_id = byte_to_hexstring(p_supplemental_data->root_key_id, ROOT_KEY_ID_SIZE, true);
+        str_keyid.SetString(s_root_key_id.c_str(), (unsigned int)(s_root_key_id.length()), allocator);
+        if(str_keyid.GetStringLength() != 0){
+            obj_qe_iden_tcb.AddMember("root_key_id", str_keyid, allocator);
+        }
+        //root key id, SHA-384 hash of CERT chain root CA's public key
+    }
+
+    obj_qe_identity.AddMember("measurement", obj_qe_iden_tcb, allocator);
+    audit_generator(request_id, verification_date, obj_qe_identity, allocator);
+    obj.PushBack(obj_qe_identity, allocator);
+    return;
+}
+} // namespace intel::dcap::qvl_token::internal
 
 #endif

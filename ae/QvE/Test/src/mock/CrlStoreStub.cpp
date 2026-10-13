@@ -74,7 +74,10 @@ bool CrlStore::isRevoked(const dcap::parser::x509::Certificate& cert) const {
 
 }}}} // namespace intel::sgx::dcap::pckparser
 
-// Stub implementation of X509_CRL_free
+#if defined(__GNUC__)
+__attribute__((weak))
+#endif
 void X509_CRL_free(X509_CRL* crl) {
     // No-op for testing purposes
 }
+

@@ -23,6 +23,7 @@ public:
     MOCK_METHOD(const std::vector<uint8_t>&, getMiscselectMask, (), (const, override));
     MOCK_METHOD(uint32_t, getIsvProdId, (), (const, override));
     MOCK_METHOD((const std::set<IdentityTcbLevel, std::greater<IdentityTcbLevel>>&), getIdentityTcbLevels, (), (const, override));
+    MOCK_METHOD(IdentityTcbLevel, getTcbLevel, (uint32_t isvSvn), (const, override));
     MOCK_METHOD(const std::vector<uint8_t>&, getBody, (), (const, override));
     MOCK_METHOD(const std::vector<uint8_t>&, getSignature, (), (const, override));
 };
