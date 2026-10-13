@@ -1,3 +1,8 @@
+#
+# Copyright(c) 2021-2026 Intel Corporation
+# SPDX-License-Identifier: BSD-3-Clause
+#
+
 try:
     import keyring
 except:

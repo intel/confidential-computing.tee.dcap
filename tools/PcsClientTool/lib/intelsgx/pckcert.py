@@ -1,3 +1,8 @@
+#
+# Copyright(c) 2020-2026 Intel Corporation
+# SPDX-License-Identifier: BSD-3-Clause
+#
+
 from cryptography import x509
 from cryptography.x509.oid import ObjectIdentifier
 from cryptography.hazmat.backends import default_backend
