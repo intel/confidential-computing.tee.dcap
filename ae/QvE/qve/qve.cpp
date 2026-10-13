@@ -310,7 +310,7 @@ quote3_error_t get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t quote_si
         !IS_IN_ENCLAVE_POINTER(p_ca_from_quote, ca_from_quote_size)) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    return qvl_get_fmspc_ca_from_quote(p_quote, quote_size,
+    return qvl_core_get_fmspc_ca_from_quote(p_quote, quote_size,
         p_fmsp_from_quote, fmsp_from_quote_size,
         p_ca_from_quote, ca_from_quote_size);
 }
@@ -323,7 +323,7 @@ quote3_error_t sgx_qve_get_quote_supplemental_data_size(
     if (p_data_size == NULL || !sgx_is_within_enclave(p_data_size, sizeof(*p_data_size))) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    return sgx_qvl_get_quote_supplemental_data_size(p_data_size);
+    return qvl_core_get_quote_supplemental_data_size(p_data_size);
 }
 
 quote3_error_t sgx_qve_get_quote_supplemental_data_version(
@@ -334,7 +334,7 @@ quote3_error_t sgx_qve_get_quote_supplemental_data_version(
     if (p_version == NULL || !sgx_is_within_enclave(p_version, sizeof(*p_version))) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    return sgx_qvl_get_quote_supplemental_data_version(p_version);
+    return qvl_core_get_quote_supplemental_data_version(p_version);
 }
 
 quote3_error_t sgx_qve_verify_quote(

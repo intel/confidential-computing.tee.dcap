@@ -17,18 +17,18 @@ extern "C" {
 
 // ---- QVL (sgx_qvl_*) -------------------------------------------------------
 
-quote3_error_t sgx_qvl_get_quote_supplemental_data_size(uint32_t *p_data_size)
+quote3_error_t qvl_core_get_quote_supplemental_data_size(uint32_t *p_data_size)
 {
     if (g_qvl_mock) {
-        return g_qvl_mock->sgx_qvl_get_quote_supplemental_data_size(p_data_size);
+        return g_qvl_mock->qvl_core_get_quote_supplemental_data_size(p_data_size);
     }
     return SGX_QL_ERROR_UNEXPECTED;
 }
 
-quote3_error_t sgx_qvl_get_quote_supplemental_data_version(uint32_t *p_version)
+quote3_error_t qvl_core_get_quote_supplemental_data_version(uint32_t *p_version)
 {
     if (g_qvl_mock) {
-        return g_qvl_mock->sgx_qvl_get_quote_supplemental_data_version(p_version);
+        return g_qvl_mock->qvl_core_get_quote_supplemental_data_version(p_version);
     }
     if (p_version) *p_version = 0;
     return SGX_QL_SUCCESS;

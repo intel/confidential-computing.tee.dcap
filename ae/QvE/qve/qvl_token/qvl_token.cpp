@@ -453,7 +453,7 @@ static quote3_error_t tee_platform_tcb_generator(
     unsigned char fmspc_from_quote[FMSPC_SIZE] = {0};
     unsigned char ca_from_quote[CA_SIZE] = {0};
 
-    dcap_ret = qvl_get_fmspc_ca_from_quote(
+    dcap_ret = qvl_core_get_fmspc_ca_from_quote(
         p_quote,
         quote_size,
         fmspc_from_quote,
@@ -1154,7 +1154,7 @@ quote3_error_t  qvl_token_verify_quote_qvt(
     sgx_ql_qv_result_t quote_verification_result = TEE_QV_RESULT_UNSPECIFIED;
 
     //get supplemental data size
-    dcap_ret = sgx_qvl_get_quote_supplemental_data_size(&supp_data.data_size);
+    dcap_ret = qvl_core_get_quote_supplemental_data_size(&supp_data.data_size);
 
     if (dcap_ret == TEE_SUCCESS && supp_data.data_size == sizeof(sgx_ql_qv_supplemental_t)) {
         supp_data.p_data = (uint8_t*)malloc(supp_data.data_size);

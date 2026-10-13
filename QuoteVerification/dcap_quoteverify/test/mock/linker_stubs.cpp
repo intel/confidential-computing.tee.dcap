@@ -33,7 +33,7 @@ quote3_error_t tee_get_default_platform_policy(
 quote3_error_t tee_free_platform_policy(uint8_t *)           { return SGX_QL_ERROR_UNEXPECTED; }
 
 // ---- QVL parser/attestation symbols ----
-quote3_error_t qvl_get_fmspc_ca_from_quote(
+quote3_error_t qvl_core_get_fmspc_ca_from_quote(
     const uint8_t *, uint32_t,
     unsigned char *, uint32_t,
     unsigned char *, uint32_t)                               { return SGX_QL_ERROR_UNEXPECTED; }
@@ -41,7 +41,7 @@ quote3_error_t get_fmspc_ca_from_quote(
     const uint8_t *, uint32_t,
     unsigned char *, uint32_t,
     unsigned char *, uint32_t)                               { return SGX_QL_ERROR_UNEXPECTED; }
-quote3_error_t qvl_tdx_evaluate_tcb(
+quote3_error_t qvl_core_tdx_evaluate_tcb(
     const uint8_t *, uint32_t, uint16_t, const uint8_t *,
     const char *, const char *, sgx_ql_qv_result_t *,
     time_t *, char *)                                         { return TEE_ERROR_UNEXPECTED; }

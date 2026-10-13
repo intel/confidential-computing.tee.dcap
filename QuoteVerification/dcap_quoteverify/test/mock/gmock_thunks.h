@@ -27,9 +27,9 @@ namespace dcap_qv_test {
 class QvlMock {
 public:
     virtual ~QvlMock() = default;
-    MOCK_METHOD(quote3_error_t, sgx_qvl_get_quote_supplemental_data_size,
+    MOCK_METHOD(quote3_error_t, qvl_core_get_quote_supplemental_data_size,
                 (uint32_t *p_data_size));
-    MOCK_METHOD(quote3_error_t, sgx_qvl_get_quote_supplemental_data_version,
+    MOCK_METHOD(quote3_error_t, qvl_core_get_quote_supplemental_data_version,
                 (uint32_t *p_version));
     MOCK_METHOD(quote3_error_t, qvl_core_verify_quote,
                 (const uint8_t *, uint32_t,

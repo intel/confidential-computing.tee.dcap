@@ -21,7 +21,7 @@ TEST(TeeQvClassTest, SgxQv_GetSupplementalDataSize_CallsQvlOnceAndPropagatesResu
     dcap_qv_test::QvlMockScope qvl;
 
     constexpr uint32_t kExpectedSize = 0x1234u;
-    EXPECT_CALL(*qvl, sgx_qvl_get_quote_supplemental_data_size(_))
+    EXPECT_CALL(*qvl, qvl_core_get_quote_supplemental_data_size(_))
         .Times(1)
         .WillOnce(DoAll(SetArgPointee<0>(kExpectedSize),
                         Return(SGX_QL_SUCCESS)));

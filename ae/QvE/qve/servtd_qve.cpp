@@ -303,7 +303,7 @@ quote3_error_t do_verify_quote_integrity(
 
   // 3 report types supported, minimum size is TD_REPORT10_BYTE_LEN. The input size should be larger than the minimum size
         // p_quote is mandatory here too, for symmetry with qve.cpp's glue --
-        // qvl_get_fmspc_ca_from_quote/qvl_core_verify_quote_with_details below would catch a NULL
+        // qvl_core_get_fmspc_ca_from_quote/qvl_core_verify_quote_with_details below would catch a NULL
         // one anyway (their own contract check), but failing fast here matches
         // the non-servtd glue instead of relying on that.
         if (p_quote == NULL ||
@@ -315,7 +315,7 @@ quote3_error_t do_verify_quote_integrity(
     // supplemental data and would otherwise parse the quote a second time.
     unsigned char fmspc_from_quote[FMSPC_SIZE] = { 0 };
     unsigned char ca_from_quote[CA_SIZE] = { 0 };
-    quote3_error_t fmspc_ret = qvl_get_fmspc_ca_from_quote(p_quote, quote_size,
+    quote3_error_t fmspc_ret = qvl_core_get_fmspc_ca_from_quote(p_quote, quote_size,
             fmspc_from_quote, FMSPC_SIZE, ca_from_quote, CA_SIZE);
     if (fmspc_ret != SGX_QL_SUCCESS) {
         return SGX_QL_ERROR_INVALID_PARAMETER;

@@ -229,12 +229,12 @@ quote3_error_t sgx_qv::tee_get_verify_token(
 
 quote3_error_t sgx_qv::tee_get_supplemental_data_size(uint32_t *p_data_size)
 {
-    return sgx_qvl_get_quote_supplemental_data_size(p_data_size);
+    return qvl_core_get_quote_supplemental_data_size(p_data_size);
 }
 
 quote3_error_t sgx_qv::tee_get_supplemental_data_version(uint32_t *p_version)
 {
-    return sgx_qvl_get_quote_supplemental_data_version(p_version);
+    return qvl_core_get_quote_supplemental_data_version(p_version);
 }
 
 quote3_error_t sgx_qv::tee_get_fmspc_ca_from_quote(
@@ -245,7 +245,7 @@ quote3_error_t sgx_qv::tee_get_fmspc_ca_from_quote(
     unsigned char* p_ca_from_quote,
     uint32_t ca_from_quote_size) {
 
-    return qvl_get_fmspc_ca_from_quote(
+    return qvl_core_get_fmspc_ca_from_quote(
         p_quote,
         quote_size,
         p_fmsp_from_quote,
@@ -322,7 +322,7 @@ quote3_error_t sgx_qv::tee_tdx_evaluate_tcb(const uint8_t tcbComponents[],
                                       time_t* tcbDate,
                                       char advisoryIds[]) // comma-separated list
 {
-    return qvl_tdx_evaluate_tcb(tcbComponents, pceSvn, qeSvn, teeTcbSvns, tcbInfo, qeIdentity, tcbStatus, tcbDate, advisoryIds);
+    return qvl_core_tdx_evaluate_tcb(tcbComponents, pceSvn, qeSvn, teeTcbSvns, tcbInfo, qeIdentity, tcbStatus, tcbDate, advisoryIds);
 }
 
 quote3_error_t sgx_qv::tee_verify_collaterals(

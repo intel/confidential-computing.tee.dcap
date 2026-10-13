@@ -190,7 +190,7 @@ static quote3_error_t get_verification_supplemental_data_size_and_version(
     do {
         //call untrusted API to get supplemental data version
         //
-        qve_ret = sgx_qvl_get_quote_supplemental_data_version(&untrusted_version.version);
+        qve_ret = qvl_core_get_quote_supplemental_data_version(&untrusted_version.version);
         if (qve_ret != SGX_QL_SUCCESS) {
             SE_TRACE(SE_TRACE_DEBUG, "Error: untrusted API qvl_get_quote_supplemental_data_version failed: 0x%04x\n", qve_ret);
             *p_data_size = 0;
@@ -199,7 +199,7 @@ static quote3_error_t get_verification_supplemental_data_size_and_version(
 
         //call untrusted API to get supplemental data size
         //
-        qve_ret = sgx_qvl_get_quote_supplemental_data_size(&untrusted_size);
+        qve_ret = qvl_core_get_quote_supplemental_data_size(&untrusted_size);
         if (qve_ret != SGX_QL_SUCCESS) {
             SE_TRACE(SE_TRACE_DEBUG, "Error: untrusted API qvl_get_quote_supplemental_data_size failed: 0x%04x\n", qve_ret);
             *p_data_size = 0;
@@ -742,7 +742,7 @@ quote3_error_t tee_qv_get_collateral(
     uint32_t quote_type = *((uint32_t *)(p_quote + sizeof(uint16_t) + sizeof(uint16_t)));
     *p_collateral_size = 0;
 
-    ret = qvl_get_fmspc_ca_from_quote(
+    ret = qvl_core_get_fmspc_ca_from_quote(
         p_quote,
         quote_size,
         fmspc_from_quote,
@@ -1002,7 +1002,7 @@ quote3_error_t tee_get_fmspc_from_quote(const uint8_t *p_quote,
   }
 
   unsigned char ca_from_quote[CA_SIZE] = {0};
-  return qvl_get_fmspc_ca_from_quote(
+  return qvl_core_get_fmspc_ca_from_quote(
         p_quote,
         quote_size,
         p_fmspc_from_quote,
