@@ -39,9 +39,9 @@
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
 
-#include "qvl_core/qvl_core.h"
-#include "qvl_core/qvl_verify_details.h"
-#include "qvl_core/qve_logic.h"
+#include "qvl_core.h"
+#include "qvl_verify_details.h"
+#include "qve_logic.h"
 
 // TD_REPORT10_BYTE_LEN
 using namespace intel::sgx::dcap;

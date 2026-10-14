@@ -35,11 +35,11 @@
 #include <openssl/provider.h>
 #include <sgx_qve_header.h>
 #include "sgx_qve_def.h"
-#include "qvl_core/include/qvl_intel_root_pub_key.h"
+#include "qvl_intel_root_pub_key.h"
 
-#include "qvl_core/qvl_core.h"
+#include "qvl_core.h"
 #ifdef QVE_HAS_QVT_SUPPORT
-#include "qvl_token/qvl_token.h"
+#include "qvl_token.h"
 #endif
 
 // Defense-in-depth. True only for a buffer that is present and enclave-resident.
