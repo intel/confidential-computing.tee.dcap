@@ -88,9 +88,9 @@ QAL_Static_Lib_Name := libdcap_qal.a
 WARM_Lib_Path := $(DCAP_EXTERNAL_DIR)/wasm-micro-runtime/product-mini/platforms/linux/build/
 LDUFLAGS += -L$(WARM_Lib_Path) -liwasm
 ifeq ($(DEBUG), 1)
-	SGX_COMMON_CFLAGS += -fsanitize=undefined
-	SGX_COMMON_CXXFLAGS += -fsanitize=undefined
-	LDUFLAGS += -fsanitize=undefined
+	SGX_COMMON_CFLAGS += -fsanitize=undefined -O0 -ggdb -g
+	SGX_COMMON_CXXFLAGS += -fsanitize=undefined -O0 -ggdb -g
+	LDUFLAGS += -fsanitize=undefined -O0 -ggdb -g
 endif
 
 .PHONY: all run

@@ -160,7 +160,7 @@ quote3_error_t qvl_core_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t
  *      - SGX_QL_ERROR_INVALID_PARAMETER
  */
 quote3_error_t qvl_core_init_tee_fmspc_to_model_string(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize,
-                                         uint8_t model[], uint8_t modelSize);
+                                         char model[], uint8_t modelSize);
 
 /**
     * Map a model string to an FMSPC and environment.

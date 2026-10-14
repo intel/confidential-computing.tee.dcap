@@ -453,23 +453,34 @@ quote3_error_t qvl_core_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t
  *      - SGX_QL_SUCCESS
  *      - SGX_QL_ERROR_INVALID_PARAMETER
  **/
-quote3_error_t qvl_core_init_tee_fmspc_to_model_string(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, uint8_t model[], uint8_t modelSize)
+quote3_error_t qvl_core_init_tee_fmspc_to_model_string(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, char model[], uint8_t modelSize)
 {
-    if (initTeeFmspc == NULL || model == NULL || initTeeFmspcSize != 12 || modelSize != 6) {
+    if (initTeeFmspc == NULL || model == NULL || initTeeFmspcSize != 12 || modelSize != 12) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    unsigned char internalModel[6] = {
-        (uint8_t)(((initTeeFmspc[7]) & 0xF0) |      // Ext Family ID high
-        ((initTeeFmspc[6] >> 4) & 0x0F)),           // Ext Family ID low
-        (uint8_t)((initTeeFmspc[6] << 4 & 0xF0) |   // Ext Model ID
-        ((initTeeFmspc[5] >> 4) & 0x0F)),           // Zero
-        (uint8_t)((initTeeFmspc[5] << 4 & 0xF0) |   // Family ID
-        ((initTeeFmspc[4] >> 4) & 0x0F)),           // Model
-        (uint8_t)((initTeeFmspc[4] << 4 & 0xF0) |   // Stepping
-        (initTeeFmspc[2] & 0x0F)),                  // Platform ID
-        0x00, 0x00                                  // Custom SKU
-    };
-    memcpy(model, internalModel, modelSize);
+
+    // TDX Module returns different initTeeFmspc formats, so we need to convert it into similar model string format
+    if (initTeeFmspc[11] == 0x80)
+    {
+        // initTeeFmspc in old format
+        unsigned char internalModel[6] = {
+            (uint8_t)(((initTeeFmspc[7]) & 0xF0) |      // Ext Family ID high
+            ((initTeeFmspc[6] >> 4) & 0x0F)),           // Ext Family ID low
+            (uint8_t)((initTeeFmspc[6] << 4 & 0xF0) |   // Ext Model ID
+            ((initTeeFmspc[5] >> 4) & 0x0F)),           // Zero
+            (uint8_t)((initTeeFmspc[5] << 4 & 0xF0) |   // Family ID
+            ((initTeeFmspc[4] >> 4) & 0x0F)),           // Model
+            (uint8_t)((initTeeFmspc[4] << 4 & 0xF0) |   // Stepping
+            (initTeeFmspc[2] & 0x0F)),                  // Platform ID
+            0x00, 0x00                                  // Custom SKU
+        };
+        memcpy(model, byte_to_hexstring(internalModel, sizeof(internalModel), false).c_str(), modelSize);
+    }
+    else
+    {
+        // initTeeFmspc contains model in hex string
+        memcpy(model, initTeeFmspc, modelSize);
+    }
     return SGX_QL_SUCCESS;
 }
 

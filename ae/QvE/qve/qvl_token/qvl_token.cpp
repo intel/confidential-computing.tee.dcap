@@ -819,14 +819,14 @@ static void tdx_td_report_generator(
                 std::string s_init_tee_tcb_svn  = byte_to_hexstring((uint8_t *) &(tmp_report.init_tee_tcb_svn), sizeof(tee_tcb_svn_t), true);
                 Add_Mem(s_init_tee_tcb_svn, "tdx_init_tee_tcb_svn");
 
-                constexpr uint8_t TEE_MODEL_SIZE = 6;
-                uint8_t model[TEE_MODEL_SIZE] = {0};
+                constexpr uint8_t TEE_MODEL_SIZE = 12;
+                char model[TEE_MODEL_SIZE] = {0};
                 if (qvl_core_init_tee_fmspc_to_model_string(reinterpret_cast<const uint8_t *>(&tmp_report.init_tee_fmspc),
                                                             static_cast<uint8_t>(sizeof(tmp_report.init_tee_fmspc)),
                                                             model,
                                                             static_cast<uint8_t>(sizeof(model))) == SGX_QL_SUCCESS)
                 {
-                    std::string s_init_tee_fmspc = byte_to_hexstring(model, sizeof(model), false);
+                    std::string s_init_tee_fmspc(reinterpret_cast<const char *>(model), sizeof(model));
                     Add_Mem(s_init_tee_fmspc, "tdx_init_tee_fmspc");
                 }
 

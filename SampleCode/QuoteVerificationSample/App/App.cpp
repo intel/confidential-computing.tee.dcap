@@ -686,13 +686,13 @@ int ecdsa_quote_verification(vector<uint8_t> quote, tee_attestation_env_t enviro
         // Only support TDX with Mig TD quotes for tee_evaluate_tcb
         if (p->major_version == 3 && p->minor_version >= 6 && p->tee_type == TDX_QUOTE_TYPE && p->tee_report_type == TDX15EX_REPORT)
         {
-            // tee_evaluate_tcb expects data in Little Endian
-            string tdx_init_tee_fmspc_le_s = toHexStringFast(p->tdx_init_tee_fmspc, sizeof(p->tdx_init_tee_fmspc));
+            // model is stored in tdx_init_tee_fmspc as hex string
+            std::string tdx_init_tee_fmspc_le_s(reinterpret_cast<const char *>(p->tdx_init_tee_fmspc), sizeof(p->tdx_init_tee_fmspc));
             log("\tmodel/tdx_init_tee_fmspc: %s", tdx_init_tee_fmspc_le_s.c_str());
             strcpy((char*)p_platform_tcb_info.model, tdx_init_tee_fmspc_le_s.c_str());
 
+            // tee_evaluate_tcb expects data in Little Endian
             string tdx_init_cpu_svn_le_s = toHexStringFast(p->tdx_init_cpu_svn, sizeof(p->tdx_init_cpu_svn));
-
             log("\tplatform_cpusvn/tdx_init_cpu_svn: %s", tdx_init_cpu_svn_le_s.c_str());
             unsigned char cpu_svn[sizeof(tee_cpu_svn_t)];
             hexStringToArray(tdx_init_cpu_svn_le_s, cpu_svn, sizeof(tee_cpu_svn_t));
