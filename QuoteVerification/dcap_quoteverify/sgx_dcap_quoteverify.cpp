@@ -1202,7 +1202,7 @@ quote3_error_t tee_evaluate_tcb(const tee_platform_tcb_info_t *p_platform_tcb_in
     // Validate parameters
     if (CHECK_MANDATORY_PARAMS(p_platform_tcb_info, sizeof(tee_platform_tcb_info_t)) ||
         expiration_check_date <= 0 ||
-        memchr(p_platform_tcb_info->model, '\0', MODEL_SIZE) == NULL ||
+        memchr(p_platform_tcb_info->model, '\0', INTEL_TEE_MODEL_SIZE) == NULL ||
         NULL_POINTER(p_collateral_expiration_status) ||
         NULL_POINTER(p_tcb_date) ||
         NULL_POINTER(p_tcb_status) ||
@@ -1236,7 +1236,7 @@ quote3_error_t tee_evaluate_tcb(const tee_platform_tcb_info_t *p_platform_tcb_in
     qve_ret = tee_evaluate_tcb_internal (
         p_platform_tcb_info,
         p_tcb_level_collateral,
-        // the environment is optional on the public API; absent means live
+        // the environment is optional on the public API; absent means LIV
         p_environment ? *p_environment : TEE_ATT_ENV_LIV,
         expiration_check_date,
         p_collateral_expiration_status,

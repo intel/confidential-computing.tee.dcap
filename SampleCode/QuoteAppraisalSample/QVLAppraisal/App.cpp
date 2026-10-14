@@ -35,10 +35,17 @@
 #include <string>
 #include <assert.h>
 #include <fstream>
+#include <map>
 #include <sgx_ql_quote.h>
 #include <sgx_dcap_qal.h>  // Provided by libsgx-dcap-quote-verify-dev DEB/RPM package
 #include "sgx_dcap_quoteverify.h"
 #include "jwt-cpp/jwt.h"
+
+// attestation environments
+#define ENV_LIV "LIV"
+#define ENV_SBX "SBX"
+#define ENV_VAL "VAL"
+#define DEFAULT_ENV ENV_LIV
 
 #define DEFAULT_QUOTE   "../../QuoteGenerationSample/quote.dat"
 #define PUBKEY_FILENAME "../Policies/ec_pub.pem"
@@ -154,9 +161,9 @@ int get_policy_token(char **p_qap, const char *policy_token_file)
 
 /**
  * @param quote - ECDSA quote buffer
+ * @param environment - TEE attestation environment
  */
-
-int ecdsa_quote_verification(vector<uint8_t> quote)
+int ecdsa_quote_verification(vector<uint8_t> quote, tee_attestation_env_t environment)
 {
     quote3_error_t dcap_ret = SGX_QL_ERROR_UNEXPECTED;
 
@@ -175,13 +182,31 @@ int ecdsa_quote_verification(vector<uint8_t> quote)
     const uint8_t *key_list[1];
     key_list[0] = pub_key.data();
 
-    dcap_ret = tee_verify_quote_qvt(
-                 quote.data(), (uint32_t)quote.size(),
-                 NULL,
-                 NULL,
-                 NULL,
-                 &jwt_token_size,
-                 &jwt_token);
+    // verify quote and generate JWT token
+    // if the environment is not specified by the caller, it defaults to production (LIV) and use tee_verify_quote_qvt
+    // if the environment is specified to different than LIV, it uses tee_verify_quote_qvt_env
+    if (environment == tee_attestation_env_t::TEE_ATT_ENV_LIV)
+    {
+        dcap_ret = tee_verify_quote_qvt(
+                     quote.data(), (uint32_t)quote.size(),
+                     NULL,
+                     NULL,
+                     NULL,
+                     &jwt_token_size,
+                     &jwt_token);
+    }
+    else
+    {
+        dcap_ret = tee_verify_quote_qvt_env(
+                     quote.data(), (uint32_t)quote.size(),
+                     NULL,
+                     0,
+                     NULL,
+                     NULL,
+                     &jwt_token_size,
+                     &jwt_token,
+                     environment);
+    }
 
     if(dcap_ret ==  SGX_QL_SUCCESS){
         printf("Info: tee_verify_quote_qvt successfully returned\n");
@@ -325,8 +350,15 @@ CLEANUP:
 void usage()
 {
     printf("\nUsage:\n");
+#ifdef TEE_ATT_ENV
+    printf("\tPlease specify quote path, e.g. \"./app -quote <path/to/quote> -env <%s|%s|%s>\"\n", ENV_LIV, ENV_SBX, ENV_VAL);
+#else
     printf("\tPlease specify quote path, e.g. \"./app -quote <path/to/quote>\"\n");
-    printf("\tDefault quote path is %s when no command line args\n\n", DEFAULT_QUOTE);
+#endif
+    printf("\tDefault quote path is %s when no command line args\n", DEFAULT_QUOTE);
+#ifdef TEE_ATT_ENV
+    printf("\tDefault environment is %s\n\n", DEFAULT_ENV);
+#endif
 }
 
 
@@ -335,33 +367,90 @@ int main(int argc, char *argv[])
 {
     vector<uint8_t> quote;
 
-    char quote_path[PATHSIZE] = { '\0' };
+    std::string quote_path = DEFAULT_QUOTE;
+    std::string env = DEFAULT_ENV;
+    const std::map<std::string, tee_attestation_env_t> envMap = {
+        {ENV_LIV, tee_attestation_env_t::TEE_ATT_ENV_LIV},
+        {ENV_SBX, tee_attestation_env_t::TEE_ATT_ENV_SBX},
+        {ENV_VAL, tee_attestation_env_t::TEE_ATT_ENV_VAL}
+    };
+    tee_attestation_env_t environment = envMap.at(env);
 
     //Just for sample use, better to change solid command line args solution in production env
-    if (argc != 1 && argc != 3) {
+    if (argc != 1 && argc != 3 && argc != 5) {
         usage();
         return 0;
     }
 
-    if (argv[1] && argv[2]) {
-        if (!strcmp(argv[1], "-quote")) {
-            strncpy(quote_path, argv[2], PATHSIZE - 1);
+    // Parse command-line arguments
+    for (int i = 1; i < argc; ++i)
+    {
+        if (strcmp(argv[i], "-quote") == 0)
+        {
+            if (i + 1 < argc)
+            {
+                quote_path = argv[++i];
+            }
+            else
+            {
+                printf("Error: -quote requires a value.\n");
+                usage();
+                return -1;
+            }
         }
-    }
-
-    if (*quote_path == '\0') {
-        strncpy(quote_path, DEFAULT_QUOTE, PATHSIZE - 1);
+#ifdef TEE_ATT_ENV
+        else if (strcmp(argv[i], "-env") == 0)
+        {
+            if (i + 1 < argc)
+            {
+                env = argv[++i];
+                if (envMap.find(env) == envMap.end())
+                {
+                    std::string separator = "";
+                    std::string envs = "";
+                    for (const auto& pair : envMap)
+                    {
+                        envs += separator + pair.first;
+                        separator = "|";
+                    }
+                    printf("Error: Invalid -env value: \"%s\". Allowed values are: %s.", env.c_str(), envs.c_str());
+                    usage();
+                    return -1;
+                }
+                else
+                {
+                    auto it = envMap.find(env);
+                    if (it != envMap.end()) {
+                        environment = it->second;
+                    }
+                }
+            }
+            else
+            {
+                printf("Error: -env requires a value.");
+                usage();
+                return -1;
+            }
+        }
+#endif
+        else
+        {
+            printf("Error: Unknown parameter: %s\n", argv[i]);
+            usage();
+            return -1;
+        }
     }
 
     //read quote from file
     //
-    quote = readBinaryContent(quote_path);
+    quote = readBinaryContent(quote_path.c_str());
     if (quote.empty()) {
         usage();
         return -1;
     }
 
-    printf("Info: ECDSA quote path: %s\n", quote_path);
+    printf("Info: ECDSA quote path: %s\n", quote_path.c_str());
+    printf("Info: Environment : %s\n", env.c_str());
 
     // check quote type and specify the policy files
     if (0 != check_quote_type(quote.data())) {
@@ -370,7 +459,8 @@ int main(int argc, char *argv[])
     }
 
     // Unrusted quote verification
-    ecdsa_quote_verification(quote);
+    if (ecdsa_quote_verification(quote, environment) != 0)
+        return -1;
 
     printf("\n");
 

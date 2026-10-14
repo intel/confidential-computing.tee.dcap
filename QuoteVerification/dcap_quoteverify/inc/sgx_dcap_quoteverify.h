@@ -466,8 +466,8 @@ typedef enum _tee_tcb_level_type_t {
     TD_DICE_ATTESTATION_TCB_LEVEL
 } tee_tcb_level_type_t;
 
-#define MODEL_SIZE 13 // model size string is 12 + 1 byte for null
-typedef uint8_t tee_fmspc_t[MODEL_SIZE];
+#define INTEL_TEE_MODEL_SIZE 13 // model size string is 12 + 1 byte for null
+typedef uint8_t tee_fmspc_t[INTEL_TEE_MODEL_SIZE];
 
 /**
  * tee_platform_tcb_info_t is a structure to specify the platform TCB information

@@ -148,6 +148,21 @@ quote3_error_t qvl_core_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t
     unsigned char* p_ca_from_quote, uint32_t ca_from_quote_size);
 
 /**
+ * Convert an initTeeFmspc from quote to a model string.
+ *
+ * @param initTeeFmspc[IN] - FMSPC to convert.
+ * @param initTeeFmspcSize[IN] - Size of the FMSPC buffer.
+ * @param model[OUT] - Buffer receiving the model string.
+ * @param modelSize[IN] - Size of the model buffer.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ */
+quote3_error_t qvl_core_init_tee_fmspc_to_model_string(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize,
+                                         uint8_t model[], uint8_t modelSize);
+
+/**
     * Map a model string to an FMSPC and environment.
     *
     * @param model[IN] - Model string to map.

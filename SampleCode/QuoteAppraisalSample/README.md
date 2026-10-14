@@ -75,15 +75,18 @@ Prerequisite:
    ```
    <change directory to QVLAppraisal folder>
    $ make SGX_DEBUG=1
-   $ ./app
+   $ ./app -quote </path/to/quote.dat> [default=../../QuoteGenerationSample/quote.dat]
+           -env <LIV|SBX|VAL> [default=LIV]
    ```
 
 5. Build and run the sample code in Release build
    ```
    <change directory to QVLAppraisal folder>
    $ make
-   $ ./app
+   $ ./app -quote </path/to/quote.dat> [default=../../QuoteGenerationSample/quote.dat]
+           -env <LIV|SBX|VAL> [default=LIV]
    ```
+**Note**: To use `-env` parameter to specify sandbox or validation PCS environment for quote verification, please set environment variable `TEE_ATT_ENV`.
 
 QAE Appraisal
 -------------

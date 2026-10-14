@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+# Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
 #
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted provided that the following conditions
@@ -33,6 +33,7 @@
 
 SGX_ARCH ?= x64
 SGX_DEBUG ?= 0
+TEE_ATT_ENV ?= 0
 
 # Don't support 32bit in this sample
 SGX_COMMON_FLAGS := -m64
@@ -62,6 +63,9 @@ ifeq ($(SGX_DEBUG), 1)
         App_C_Flags += -DDEBUG -UNDEBUG -UEDEBUG
 else
         App_C_Flags += -DNDEBUG -UEDEBUG -UDEBUG
+endif
+ifeq ($(TEE_ATT_ENV), 1)
+        App_C_Flags += -DTEE_ATT_ENV
 endif
 
 App_Cpp_Flags := $(App_C_Flags)

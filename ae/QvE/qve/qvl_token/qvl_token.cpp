@@ -819,8 +819,16 @@ static void tdx_td_report_generator(
                 std::string s_init_tee_tcb_svn  = byte_to_hexstring((uint8_t *) &(tmp_report.init_tee_tcb_svn), sizeof(tee_tcb_svn_t), true);
                 Add_Mem(s_init_tee_tcb_svn, "tdx_init_tee_tcb_svn");
 
-                std::string s_init_tee_fmspc  = byte_to_hexstring((uint8_t *) &(tmp_report.init_tee_fmspc), sizeof(tee_fmspc_t), true);
-                Add_Mem(s_init_tee_fmspc, "tdx_init_tee_fmspc");
+                constexpr uint8_t TEE_MODEL_SIZE = 6;
+                uint8_t model[TEE_MODEL_SIZE] = {0};
+                if (qvl_core_init_tee_fmspc_to_model_string(reinterpret_cast<const uint8_t *>(&tmp_report.init_tee_fmspc),
+                                                            static_cast<uint8_t>(sizeof(tmp_report.init_tee_fmspc)),
+                                                            model,
+                                                            static_cast<uint8_t>(sizeof(model))) == SGX_QL_SUCCESS)
+                {
+                    std::string s_init_tee_fmspc = byte_to_hexstring(model, sizeof(model), false);
+                    Add_Mem(s_init_tee_fmspc, "tdx_init_tee_fmspc");
+                }
 
                 std::string s_curr_server_td_hash  = byte_to_hexstring((uint8_t *) &(tmp_report.curr_server_td_hash), sizeof(tee_measurement_t), true);
                 Add_Mem(s_curr_server_td_hash, "tdx_curr_server_td_hash");

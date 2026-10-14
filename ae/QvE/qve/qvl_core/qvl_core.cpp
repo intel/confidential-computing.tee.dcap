@@ -441,7 +441,19 @@ quote3_error_t qvl_core_get_fmspc_ca_from_quote(const uint8_t* p_quote, uint32_t
 
     return ret;
 }
-static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, uint8_t model[], uint8_t modelSize)
+
+/**
+ * Convert initTeeFmspc to Model string.
+ * @param initTeeFmspc[IN] - Pointer to a buffer containing initTeeFmspc from quote.
+ * @param initTeeFmspcSize[IN] - Size of initTeeFmspc buffer.
+ * @param model[OUT] - Pointer to a buffer to write model string to.
+ * @param modelSize[IN] - Size of model buffer.
+ *
+ * @return Status code of the operation, one of:
+ *      - SGX_QL_SUCCESS
+ *      - SGX_QL_ERROR_INVALID_PARAMETER
+ **/
+quote3_error_t qvl_core_init_tee_fmspc_to_model_string(const uint8_t initTeeFmspc[], uint8_t initTeeFmspcSize, uint8_t model[], uint8_t modelSize)
 {
     if (initTeeFmspc == NULL || model == NULL || initTeeFmspcSize != 12 || modelSize != 6) {
         return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -450,7 +462,7 @@ static quote3_error_t initTeeFmspcToModelString(const uint8_t initTeeFmspc[], ui
         (uint8_t)(((initTeeFmspc[7]) & 0xF0) |      // Ext Family ID high
         ((initTeeFmspc[6] >> 4) & 0x0F)),           // Ext Family ID low
         (uint8_t)((initTeeFmspc[6] << 4 & 0xF0) |   // Ext Model ID
-        ((initTeeFmspc[5] >> 4) & 0x0F)),           // 0 / 4 (DMR)
+        ((initTeeFmspc[5] >> 4) & 0x0F)),           // Zero
         (uint8_t)((initTeeFmspc[5] << 4 & 0xF0) |   // Family ID
         ((initTeeFmspc[4] >> 4) & 0x0F)),           // Model
         (uint8_t)((initTeeFmspc[4] << 4 & 0xF0) |   // Stepping
@@ -621,7 +633,7 @@ quote3_error_t qve_set_quote_supplemental_data(const Quote &quote,
                     // TDX 1.5 EX required for TCB evaluation
                     memcpy(supplemental_data->tdx_init_cpu_svn, quote.getTdReport15Ex().initCpuSvn.data(), sizeof(supplemental_data->tdx_init_cpu_svn));
                     memcpy(supplemental_data->tdx_init_tee_tcb_svn, quote.getTdReport15Ex().initTeeTcbSvn.data(), sizeof(supplemental_data->tdx_init_tee_tcb_svn));
-                    if (initTeeFmspcToModelString(quote.getTdReport15Ex().initTeeFmspc.data(), (uint8_t)quote.getTdReport15Ex().initTeeFmspc.size(),
+                    if (qvl_core_init_tee_fmspc_to_model_string(quote.getTdReport15Ex().initTeeFmspc.data(), (uint8_t)quote.getTdReport15Ex().initTeeFmspc.size(),
                                                   supplemental_data->tdx_init_tee_fmspc, (uint8_t)sizeof(supplemental_data->tdx_init_tee_fmspc)) != SGX_QL_SUCCESS)
                     {
                         ret = SGX_QL_ERROR_INVALID_PARAMETER;

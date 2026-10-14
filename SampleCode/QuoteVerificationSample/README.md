@@ -50,7 +50,7 @@ $ ./app -quote </path/to/quote.dat> [default=../QuoteGenerationSample/quote.dat]
         -tcb_level_type <TCB_ONLY|SGX|DICE> [default=TCB_ONLY]
 ```
 
-**Note**: To use `-env` parameter to specify  sandbox or validation PCS environment for quote verification, please set environment variable `TEE_ATT_ENV`.
+**Note**: To use `-env` parameter to specify sandbox or validation PCS environment for quote verification, please set environment variable `TEE_ATT_ENV`.
 
 SGX_QPL_LOGGING will be set to 1 by default, enabling error level logging for QCNL&QPL. SGX_QPL_LOGGING can be set to 2 for info log level, 0 for no QCNL&QPL log.
 
