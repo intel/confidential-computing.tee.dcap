@@ -36,7 +36,8 @@ if verification is None:
         # pyopenssl is not available
         crypto = None
         import tempfile
-        import subprocess
+        # Safe fallback: arguments are passed directly without invoking a shell.
+        import subprocess  # nosec B404
 
 from platform import system
 if system() == 'Windows':
