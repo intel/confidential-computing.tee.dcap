@@ -68,10 +68,6 @@ if test $retval -ne 0; then
     exit 6
 fi
 
-# DEPRECATED: compat symlink for users upgrading from packages older than 1.27.
-# Planned for removal in release 1.28.
-ln -sf /opt/intel/sgx-pck-id-retrieval-tool/PCKIDRetrievalTool /usr/local/bin/PCKIDRetrievalTool || true
-
 echo -e "Installation succeed!"
 
 %postun
