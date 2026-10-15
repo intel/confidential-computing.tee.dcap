@@ -78,15 +78,15 @@ endif
 App_Cpp_Flags := $(App_C_Flags) -std=c++17
 ifeq ($(QVL_ONLY), 1)
 ifeq ($(DCAP_LINUX_BUILD_DIR),)
-App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lcrypto -lpthread -ldl
+App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lpthread -ldl
 else
-App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lcrypto -lpthread -ldl
+App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lpthread -ldl
 endif
 else
 ifeq ($(DCAP_LINUX_BUILD_DIR),)
-App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -lcrypto -l$(Urts_Library_Name) -lpthread -ldl
+App_Link_Flags := -L$(SGX_LIBRARY_PATH) -lsgx_dcap_quoteverify -l$(Urts_Library_Name) -lpthread -ldl
 else
-App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -lcrypto -l$(Urts_Library_Name) -lpthread -ldl
+App_Link_Flags := -L$(DCAP_LINUX_BUILD_DIR) -lsgx_dcap_quoteverify -l$(Urts_Library_Name) -lpthread -ldl
 endif
 endif
 
@@ -122,7 +122,15 @@ Crypto_Library_Name := sgx_tcrypto
 DCAP_DIR  ?= ../../
 
 Enclave_Cpp_Files := Enclave/Enclave.cpp
-Enclave_Include_Paths := -IEnclave -I$(SGX_SDK)/include -I$(SGX_SDK)/include/tlibc -I$(SGX_SDK)/include/libcxx
+# sgx_dcap_root_key_id.h for the enclave: from this DCAP tree, else from the
+# installed dev package. An enclave build must not search the host's
+# /usr/include, so the installed header is used through a copy of its own.
+DCAP_QV_HEADER ?= /usr/include/sgx_dcap_root_key_id.h
+Enclave_QV_Inc := $(DCAP_DIR)QuoteVerification/dcap_quoteverify/inc
+ifeq ($(wildcard $(Enclave_QV_Inc)/sgx_dcap_root_key_id.h),)
+Enclave_QV_Inc := Enclave/qv_inc
+endif
+Enclave_Include_Paths := -IEnclave -I$(SGX_SDK)/include -I$(SGX_SDK)/include/tlibc -I$(SGX_SDK)/include/libcxx -I$(Enclave_QV_Inc)
 
 Enclave_C_Flags := $(Enclave_Include_Paths) -nostdinc -fvisibility=hidden -fpie -ffunction-sections -fdata-sections -fstack-protector-strong
 
@@ -233,11 +241,14 @@ Enclave/Enclave_t.h: $(SGX_EDGER8R) Enclave/Enclave.edl
 
 Enclave/Enclave_t.c: Enclave/Enclave_t.h
 
-Enclave/Enclave_t.o: Enclave/Enclave_t.c
+Enclave/Enclave_t.o: Enclave/Enclave_t.c | $(Enclave_QV_Inc)/sgx_dcap_root_key_id.h
 	@$(CC) $(SGX_COMMON_CFLAGS) $(Enclave_C_Flags) -c $< -o $@
 	@echo "CC   <=  $<"
 
-Enclave/%.o: Enclave/%.cpp Enclave/Enclave_t.h
+Enclave/qv_inc/sgx_dcap_root_key_id.h: $(DCAP_QV_HEADER)
+	@mkdir -p $(@D) && cp $< $@
+
+Enclave/%.o: Enclave/%.cpp Enclave/Enclave_t.h $(Enclave_QV_Inc)/sgx_dcap_root_key_id.h
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(Enclave_Cpp_Flags) -c $< -o $@
 	@echo "CXX  <=  $<"
 
@@ -258,4 +269,5 @@ endif
 
 clean:
 	@rm -f .config_* $(App_Name) $(Enclave_Name) $(Signed_Enclave_Name) $(App_Cpp_Objects) App/*_u.* $(Enclave_Cpp_Objects) Enclave/Enclave_t.*
+	@rm -rf Enclave/qv_inc
 

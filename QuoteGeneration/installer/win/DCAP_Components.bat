@@ -28,6 +28,7 @@ if not exist "%pwd%\lib\native\Libraries\" mkdir "%pwd%\lib\native\Libraries"
 
 copy /y "%QGFOLDER%\quote_wrapper\ql\inc\sgx_dcap_ql_wrapper.h" "%pwd%\Header Files\sgx_dcap_ql_wrapper.h" ^
  && copy /y "%QVFOLDER%\dcap_quoteverify\inc\sgx_dcap_quoteverify.h" "%pwd%\Header Files\sgx_dcap_quoteverify.h" ^
+ && copy /y "%QVFOLDER%\dcap_quoteverify\inc\sgx_dcap_root_key_id.h" "%pwd%\Header Files\sgx_dcap_root_key_id.h" ^
  && copy /y "%QGFOLDER%\qpl\inc\sgx_default_quote_provider.h" "%pwd%\Header Files\sgx_default_quote_provider.h" ^
  || (popd & exit /b 1)
 

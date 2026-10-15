@@ -211,18 +211,22 @@ clean:
 	+@$(MAKE) -C $(QAL_APPRAISAL_DIR) clean
 	+$(MAKE) -C ../test       clean
 	+$(MAKE) -C ../test/linux clean
+	+$(MAKE) -C ../test/root_key_id clean
 
 # Unit tests for ../ (portable sources) and for ./ (the Linux back end); neither
-# directory has a Makefile of its own, both are compiled here.
+# directory has a Makefile of its own, both are compiled here. Plus the
+# header-only ../inc/sgx_dcap_root_key_id.h.
 .PHONY: unittests test
 
 unittests:
 	+$(MAKE) -C ../test       all
 	+$(MAKE) -C ../test/linux all
+	+$(MAKE) -C ../test/root_key_id all
 
 test:
 	+$(MAKE) -C ../test       test
 	+$(MAKE) -C ../test/linux test
+	+$(MAKE) -C ../test/root_key_id test
 
 # Objects land next to the sources, in the component directory above this one.
 COV_CAPTURE := $(CURDIR)/..

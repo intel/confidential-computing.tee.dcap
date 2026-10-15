@@ -37,7 +37,6 @@
 #include <assert.h>
 #include <fstream>
 #include <ctime>
-#include <openssl/sha.h>
 #include <algorithm>
 #include <stdexcept>
 #ifndef QVL_ONLY
@@ -52,6 +51,7 @@
 #endif
 #include <sgx_ql_quote.h>
 #include "sgx_dcap_quoteverify.h"
+#include "sgx_dcap_root_key_id.h"
 #include <cstring>
 
 #define TDX_QUOTE_TYPE 0x81
@@ -118,35 +118,6 @@ typedef union _supp_ver_t
         uint16_t minor_version;
     };
 } supp_ver_t;
-
-//Intel Root Public Key in LIV
-uint8_t INTEL_ROOT_PUB_KEY_LIV[] =
-{
-    0x04, 0x0b, 0xa9, 0xc4, 0xc0, 0xc0, 0xc8, 0x61, 0x93, 0xa3, 0xfe, 0x23, 0xd6, 0xb0, 0x2c,
-    0xda, 0x10, 0xa8, 0xbb, 0xd4, 0xe8, 0x8e, 0x48, 0xb4, 0x45, 0x85, 0x61, 0xa3, 0x6e, 0x70,
-    0x55, 0x25, 0xf5, 0x67, 0x91, 0x8e, 0x2e, 0xdc, 0x88, 0xe4, 0x0d, 0x86, 0x0b, 0xd0, 0xcc,
-    0x4e, 0xe2, 0x6a, 0xac, 0xc9, 0x88, 0xe5, 0x05, 0xa9, 0x53, 0x55, 0x8c, 0x45, 0x3f, 0x6b,
-    0x09, 0x04, 0xae, 0x73, 0x94
-};
-//Intel Root Public Key in SBX
-uint8_t INTEL_ROOT_PUB_KEY_SBX[] =
-{
-    0x04, 0x4f, 0xfa, 0x0f, 0xfd, 0x56, 0x1c, 0xda, 0xd6, 0xc0, 0xf9, 0x8d, 0x30, 0x8c, 0x81,
-    0x28, 0xc5, 0xb9, 0x27, 0xa2, 0x73, 0x32, 0xc8, 0xe8, 0xeb, 0x13, 0xf6, 0xbe, 0x42, 0xb5,
-    0x71, 0xd6, 0x46, 0x6f, 0x53, 0xc6, 0x44, 0xff, 0xc2, 0xff, 0xc1, 0x02, 0x82, 0x20, 0xe4,
-    0x9a, 0x49, 0x66, 0xcf, 0x02, 0xf3, 0x2e, 0x2f, 0xb4, 0xd3, 0x49, 0xbb, 0x2c, 0xba, 0xed,
-    0x28, 0x90, 0x37, 0xa0, 0x2d
-};
-
-//Intel Root Public Key in VAL
-uint8_t INTEL_ROOT_PUB_KEY_VAL[] =
-{
-   0x04, 0x22, 0x9E, 0xB2, 0x65, 0x5A, 0xFA, 0x2D, 0xEE, 0xFB, 0x9D, 0xB0, 0xFB, 0x56, 0xEF,
-   0x3E, 0x95, 0x88, 0x59, 0x99, 0x58, 0x0E, 0x1F, 0x2F, 0xE3, 0x43, 0x37, 0xF7, 0xC1, 0x64,
-   0x5F, 0x0C, 0xD2, 0xBA, 0x08, 0xA6, 0x3A, 0xEB, 0x48, 0x18, 0xA7, 0x6C, 0x76, 0x51, 0x11,
-   0x3A, 0x18, 0xB5, 0x93, 0xE7, 0x91, 0x61, 0xDA, 0xD5, 0xAC, 0x9F, 0xA5, 0x92, 0x64, 0x43,
-   0x5B, 0x3C, 0xBB, 0x68, 0x04
-};
 
 // Thread-safe replacement for asctime(gmtime(...)); returned string has no trailing newline
 string format_time_utc(time_t t)
@@ -380,29 +351,37 @@ int ecdsa_quote_verification(vector<uint8_t> quote, tee_attestation_env_t enviro
         //
         sgx_isv_svn_t qve_isvsvn_threshold = 7;
 
-        // call sgx_dcap_tvl API in SampleISVEnclave to verify QvE's report and identity
+        // In SampleISVEnclave: verify QvE's report and identity (sgx_dcap_tvl), then
+        // the root key id. The root key id check is redundant after TVL (a genuine
+        // QvE always uses the LIV root); it shows how a verifier that does not use
+        // QvE and TVL can still check it. See Enclave/Enclave.cpp.
+        // Without that check, call the imported TVL ECALL directly instead:
+        // sgx_tvl_verify_qve_report_and_identity(eid, &verify_qveid_ret, <same arguments>).
         //
-        sgx_ret = sgx_tvl_verify_qve_report_and_identity(eid,
-                                                         &verify_qveid_ret,
-                                                         quote.data(),
-                                                         (uint32_t)quote.size(),
-                                                         &qve_report_info,
-                                                         current_time,
-                                                         collateral_expiration_status,
-                                                         quote_verification_result,
-                                                         supp_data.p_data,
-                                                         supp_data.data_size,
-                                                         qve_isvsvn_threshold);
+        sgx_ret = ecall_verify_qve_report_and_root_key_id(eid,
+                                                          &verify_qveid_ret,
+                                                          quote.data(),
+                                                          (uint32_t)quote.size(),
+                                                          &qve_report_info,
+                                                          current_time,
+                                                          collateral_expiration_status,
+                                                          quote_verification_result,
+                                                          supp_data.p_data,
+                                                          supp_data.data_size,
+                                                          qve_isvsvn_threshold);
 
         if (sgx_ret != SGX_SUCCESS || verify_qveid_ret != TEE_SUCCESS)
         {
-            log("Error: Ecall: Verify QvE report and identity failed. 0x%04x", verify_qveid_ret);
+            if (sgx_ret == SGX_SUCCESS && verify_qveid_ret == TEE_ROOT_CA_UNTRUSTED)
+                log("Error: Ecall: Root key id does not match the expected Intel root CA.");
+            else
+                log("Error: Ecall: Verify QvE report and identity failed. 0x%04x", verify_qveid_ret);
             ret = -1;
             goto cleanup;
         }
         else
         {
-            log("Info: Ecall: Verify QvE report and identity successfully returned.");
+            log("Info: Ecall: Verify QvE report, identity and root key id successfully returned.");
         }
 
         // check verification result
@@ -633,23 +612,19 @@ int ecdsa_quote_verification(vector<uint8_t> quote, tee_attestation_env_t enviro
                 }
             }
 
-            // Verify if the digest of the public key present in the supplemental data matches the expected digest
-            std::vector<uint8_t> supp_data_pub_key_dgst(SHA384_DIGEST_LENGTH);
-
-            std::memcpy(&supp_data_pub_key_dgst[0], p->root_key_id, ROOT_KEY_ID_SIZE);
-
-            std::vector<uint8_t> root_pub_key_dgst(SHA384_DIGEST_LENGTH);
+            // Check the quote chained up to the expected Intel root CA
+            const char *expected_root_key_id = nullptr;
 
             switch (environment)
             {
                 case tee_attestation_env_t::TEE_ATT_ENV_LIV:
-                    SHA384(INTEL_ROOT_PUB_KEY_LIV, sizeof(INTEL_ROOT_PUB_KEY_LIV), root_pub_key_dgst.data());
+                    expected_root_key_id = INTEL_ROOT_KEY_ID_LIV;
                     break;
                 case tee_attestation_env_t::TEE_ATT_ENV_SBX:
-                    SHA384(INTEL_ROOT_PUB_KEY_SBX, sizeof(INTEL_ROOT_PUB_KEY_SBX), root_pub_key_dgst.data());
+                    expected_root_key_id = INTEL_ROOT_KEY_ID_SBX;
                     break;
                 case tee_attestation_env_t::TEE_ATT_ENV_VAL:
-                    SHA384(INTEL_ROOT_PUB_KEY_VAL, sizeof(INTEL_ROOT_PUB_KEY_VAL), root_pub_key_dgst.data());
+                    expected_root_key_id = INTEL_ROOT_KEY_ID_VAL;
                     break;
                 default:
                     log("Error: Unknown attestation environment.");
@@ -657,7 +632,7 @@ int ecdsa_quote_verification(vector<uint8_t> quote, tee_attestation_env_t enviro
                     goto cleanup;
             }
 
-            if (supp_data_pub_key_dgst != root_pub_key_dgst)
+            if (!tee_qv_root_key_id_matches(p->root_key_id, sizeof(p->root_key_id), expected_root_key_id))
             {
                 log("Error: Root public key's digest from supplemental data does not match the expected digest.");
                 ret = -1;
