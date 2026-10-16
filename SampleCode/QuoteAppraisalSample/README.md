@@ -59,6 +59,7 @@ Prerequisite:
 
   * Platform Policy
    - Sample platform policies are provided in Policies/ folder. Please customize the policy in the sample policies before running the sample.
+   - Configure `rejected_advisory_ids` in the platform policy. For TDX, the platform report's advisory IDs also include the TD QE identity advisories; the TD QE identity policy does not support `rejected_advisory_ids`.
 
 3. Generate an ECDSA signing key
   * The sample code generates the key automatically. If you want to generate your own ECDSA signing key, run the following command:
@@ -131,6 +132,7 @@ Prerequisite:
 
   * Platform Policy
    - Sample platform policies are provided in Policies/ folder. Please customize the policy in the sample policies before running the sample.
+   - Configure `rejected_advisory_ids` in the platform policy. For TDX, the platform report's advisory IDs also include the TD QE identity advisories; the TD QE identity policy does not support `rejected_advisory_ids`.
 
 3. Generate an ECDSA signing key
   * The sample code generates the key automatically. If you want to generate your own ECDSA signing key, run the following command:

@@ -7,7 +7,7 @@
             },
             "reference": {
                 "#NOTE": "Replace the following configurations based on your own requirements",
-                "allow_dynamic_plaform": true,
+                "allow_dynamic_platform": true,
                 "accepted_tcb_status": [
                     "UpToDate"
                 ],

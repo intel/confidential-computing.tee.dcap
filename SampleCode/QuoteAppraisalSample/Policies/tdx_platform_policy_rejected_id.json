@@ -7,7 +7,7 @@
             },
             "reference": {
                 "#NOTE": "Replace the following configurations based on your own requirements",
-                "allow_dynamic_plaform": true,
+                "allow_dynamic_platform": true,
                 "accepted_tcb_status": [
                     "UpToDate",
                     "OutOfDate",
@@ -15,22 +15,19 @@
                 ],
                 "rejected_advisory_ids": [ 
                     "INTEL-SA-00617" 
-                ]
+                ],
+                "#NOTE": "The platform report's advisory IDs also include TD QE identity advisories, so list every rejected advisory here."
             }
         },
         {
             "environment": {
                 "class_id": "3769258c-75e6-4bc7-8d72-d2b0e224cad2",
-                "description": "Verified TDQE Identity policy with rejected security advisories"
+                "description": "Verified TDQE Identity policy"
             },
-            "allow_dynamic_plaform": true,
             "reference": {
                 "accepted_tcb_status": [
                     "UpToDate",
                     "OutOfDate"
-                ],
-                "rejected_advisory_ids": [ 
-                    "INTEL-SA-00617" 
                 ]
             }
         }

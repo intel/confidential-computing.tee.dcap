@@ -7,7 +7,7 @@
             },
             "reference": {
                 "#NOTE": "Replace the following configurations based on your own requirements",
-                "allow_dynamic_plaform": true,
+                "allow_dynamic_platform": true,
                 "#NOTE": "'accepted_tcb_status' must include 'UpToDate' and 'OutOfDate' if 'platform_grace_period' is defined",
                 "accepted_tcb_status": [
                     "UpToDate",

@@ -7,7 +7,7 @@
             },
             "reference": {
                 "#NOTE": "Replace the following configurations based on your own requirements",
-                "allow_dynamic_plaform": true,
+                "allow_dynamic_platform": true,
                 "#NOTE": "'accepted_tcb_status' must include 'UpToDate' if 'min_eval_num' is defined.",
                 "accepted_tcb_status": [
                     "UpToDate",
