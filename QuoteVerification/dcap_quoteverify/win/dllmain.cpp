@@ -115,8 +115,7 @@ bool sgx_dcap_load_qpl()
     do {
 
         //try to dynamically load dcap_quoteprov.dll
-        //
-        g_qpl_handle = LoadLibrary(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME));
+        g_qpl_handle = LoadLibraryEx(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
         if (g_qpl_handle == NULL) {
             SE_TRACE(SE_TRACE_ERROR, "Couldn't load the Quote Provider library %s.\n", SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME);
             break;
@@ -240,7 +239,7 @@ bool sgx_dcap_load_urts()
 
         //try to dynamically load sgx_urts.dll
         //
-		g_urts_handle = LoadLibrary(TEXT(SGX_URTS_LIB_FILE_NAME));
+		g_urts_handle = LoadLibraryEx(TEXT(SGX_URTS_LIB_FILE_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
         if (g_urts_handle == NULL) {
             SE_TRACE(SE_TRACE_DEBUG, "Couldn't load urts library %s.\n", SGX_URTS_LIB_FILE_NAME);
             break;

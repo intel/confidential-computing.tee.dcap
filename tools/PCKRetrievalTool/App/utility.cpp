@@ -173,7 +173,7 @@ bool get_urts_library_handle()
 {
     // try to sgx_urts library to create enclave.
 #if defined(_MSC_VER)
-    sgx_urts_handle = LoadLibrary(SGX_URTS_LIBRARY);
+    sgx_urts_handle = LoadLibraryEx(SGX_URTS_LIBRARY, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (sgx_urts_handle == NULL) {
         printf("ERROR: didn't find the sgx_urts.dll library, please make sure you have installed PSW installer package. \n");
         return false;
@@ -283,7 +283,7 @@ uefi_status_t get_platform_manifest(uint8_t ** buffer, uint32_t &out_buffer_size
     }
 
 #ifdef _MSC_VER
-    HINSTANCE uefi_lib_handle = LoadLibrary(SGX_MULTI_PACKAGE_AGENT_UEFI_LIBRARY);
+    HINSTANCE uefi_lib_handle = LoadLibraryEx(SGX_MULTI_PACKAGE_AGENT_UEFI_LIBRARY, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (uefi_lib_handle != NULL) {
         PRINT_MESSAGE("Found the UEFI library. \n");
     }
@@ -406,7 +406,8 @@ uefi_status_t set_registration_status()
 {
     uefi_status_t ret = UEFI_OPERATION_UNEXPECTED_ERROR;
 #ifdef _MSC_VER
-    HINSTANCE uefi_lib_handle = LoadLibrary(SGX_MULTI_PACKAGE_AGENT_UEFI_LIBRARY);
+    HINSTANCE uefi_lib_handle = LoadLibraryEx(SGX_MULTI_PACKAGE_AGENT_UEFI_LIBRARY, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
+
     if (uefi_lib_handle != NULL) {
         PRINT_MESSAGE("Found the UEFI library. \n");
     }

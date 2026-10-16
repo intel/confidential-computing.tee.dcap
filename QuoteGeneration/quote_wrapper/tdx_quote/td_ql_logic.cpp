@@ -157,7 +157,7 @@ tee_att_config_t::get_qpl_handle()
     return m_qpl_handle;
 }
 #else
-    m_qpl_handle = LoadLibrary(TEE_ATT_QUOTE_CONFIG_LIB_FILE_NAME);
+    m_qpl_handle = LoadLibraryEx(TEE_ATT_QUOTE_CONFIG_LIB_FILE_NAME, NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (m_qpl_handle == NULL) {
         SE_PROD_LOG("Couldn't find the platform library. %d\n", GetLastError());
         return NULL;

@@ -417,7 +417,7 @@ static quote3_error_t get_platform_quote_cert_data(sgx_ql_pck_cert_id_t *p_pck_c
         dlclose(handle);
     }
     #else
-    handle = LoadLibrary(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME));
+    handle = LoadLibraryEx(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle != NULL) {
         SE_TRACE(SE_TRACE_NOTICE, "Found the Quote's dependent library. %s.\n", SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME);
 
@@ -996,7 +996,7 @@ static quote3_error_t write_persistent_data(const uint8_t *p_buf,
         SE_PROD_LOG("Couldn't find the platform library. %s\n", dlerror());
     }
     #else
-    handle = LoadLibrary(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME));
+    handle = LoadLibraryEx(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle != NULL) {
         SE_TRACE(SE_TRACE_NOTICE, "Found the Quote's dependent library. %s.\n", SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME);
         p_sgx_qe_write_persistent_data = (sgx_write_persistent_data_func_t)GetProcAddress(handle, "sgx_ql_write_persistent_data");
@@ -1077,7 +1077,7 @@ static quote3_error_t read_persistent_data(uint8_t *p_buf,
         SE_PROD_LOG("Couldn't find the platform library. %s\n", dlerror());
     }
     #else
-    handle = LoadLibrary(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME));
+    handle = LoadLibraryEx(TEXT(SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (handle != NULL) {
         SE_TRACE(SE_TRACE_NOTICE, "Found the Quote's dependent library. %s.\n", SGX_QL_QUOTE_CONFIG_LIB_FILE_NAME);
         p_sgx_qe_read_persistent_data = (sgx_read_persistent_data_func_t)GetProcAddress(handle, "sgx_ql_read_persistent_data");

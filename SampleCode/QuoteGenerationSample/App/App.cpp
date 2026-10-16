@@ -237,7 +237,7 @@ int main(int argc, char* argv[])
 
 #if SGX_QPL_LOGGING
 #if defined(_MSC_VER)
-    qpl_library_handle = LoadLibrary(TEXT(QPL_LIB_NAME));
+    qpl_library_handle = LoadLibraryEx(TEXT(QPL_LIB_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
     if (qpl_library_handle != NULL) {
         sgx_ql_set_logging_callback_t p_sgx_ql_set_logging_callback = (sgx_ql_set_logging_callback_t)GetProcAddress(qpl_library_handle, "sgx_ql_set_logging_callback");
         if (NULL != p_sgx_ql_set_logging_callback) {
@@ -366,7 +366,7 @@ int main(int argc, char* argv[])
                 }
 #else
                 if (qpl_library_handle == NULL) {
-                    qpl_library_handle = LoadLibrary(TEXT(QPL_LIB_NAME));
+                    qpl_library_handle = LoadLibraryEx(TEXT(QPL_LIB_NAME), NULL, LOAD_LIBRARY_SEARCH_DEFAULT_DIRS);
                     if (qpl_library_handle == NULL) {
                         printf("Error loading dcap_quoteprov.dll: %lu\n", GetLastError());
                         return 1;
