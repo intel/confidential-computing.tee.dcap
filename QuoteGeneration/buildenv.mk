@@ -6,6 +6,26 @@
 
 BUILDENV_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
 
+# Normalize DEBUG: 0 or empty behaves as unset, any other value becomes 1.
+# Drop the original override so recursive makes receive the normalized value.
+ifneq ($(origin DEBUG),undefined)
+    override MAKEOVERRIDES := $(filter-out DEBUG=%,$(MAKEOVERRIDES))
+    ifeq ($(filter-out 0,$(strip $(DEBUG))),)
+        override undefine DEBUG
+        unexport DEBUG
+    else
+        override DEBUG := 1
+        export DEBUG
+    endif
+endif
+
+ifeq ($(DEBUG), 1)
+    COMMON_FLAGS += -O0 -ggdb -DDEBUG -UNDEBUG
+    COMMON_FLAGS += -DSE_DEBUG_LEVEL=SE_TRACE_DEBUG -DDEBUG_MODE=1
+else
+    COMMON_FLAGS += -O2 -D_FORTIFY_SOURCE=$(FORTIFY_SOURCE_VAL) -UDEBUG -DNDEBUG
+endif
+
 include $(BUILDENV_DIR)/version.mk
 
 JOBS_FLAG = $(findstring -j,$(MAKEFLAGS))
@@ -109,13 +129,6 @@ else
     FORTIFY_SOURCE_VAL:= 2
 endif
 
-
-ifdef DEBUG
-    COMMON_FLAGS += -O0 -ggdb -DDEBUG -UNDEBUG
-    COMMON_FLAGS += -DSE_DEBUG_LEVEL=SE_TRACE_DEBUG -DDEBUG_MODE=1
-else
-    COMMON_FLAGS += -O2 -D_FORTIFY_SOURCE=$(FORTIFY_SOURCE_VAL) -UDEBUG -DNDEBUG
-endif
 
 ifdef SE_SIM
     COMMON_FLAGS += -DSE_SIM
