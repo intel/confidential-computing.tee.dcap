@@ -42,4 +42,5 @@ install:
 	install ${LIB_DIR}/* $(USR_LIB_PATH)
 	cd $(USR_LIB_PATH) && \
 	mv libsgx_tdqe.signed.so libsgx_tdqe.signed.so.$(USR_LIB_VER) && \
-	ln -fs libsgx_tdqe.signed.so.$(USR_LIB_VER) libsgx_tdqe.signed.so.$(call SPLIT_VERSION,$(USR_LIB_VER),1)
+	ln -fs libsgx_tdqe.signed.so.$(USR_LIB_VER) libsgx_tdqe.signed.so.$(call SPLIT_VERSION,$(USR_LIB_VER),1) && \
+	ln -fs libsgx_tdqe.signed.so.$(call SPLIT_VERSION,$(USR_LIB_VER),1) libsgx_tdqe.signed.so
