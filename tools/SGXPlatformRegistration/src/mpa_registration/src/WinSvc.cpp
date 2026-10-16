@@ -41,6 +41,10 @@ bool SvcUninstall();
 //
 int __cdecl _tmain(int argc, TCHAR *argv[])
 {
+    if (!SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)) {
+        SvcReportEvent(TEXT("SetDefaultDllDirectories"));
+        return 1;
+    }
 
 	if (argc > 1 && lstrcmpi(argv[1], TEXT("/Install")) == 0)
 	{
@@ -55,8 +59,8 @@ int __cdecl _tmain(int argc, TCHAR *argv[])
 			return 1;
 		return 0;
 	}
-	
-	SERVICE_TABLE_ENTRY DispatchTable[] =
+
+    SERVICE_TABLE_ENTRY DispatchTable[] =
 	{
 		{ (LPWSTR)SVCNAME, (LPSERVICE_MAIN_FUNCTION)SvcMain },
 		{ NULL, NULL }
