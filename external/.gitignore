@@ -1,0 +1,2 @@
+# flock marker for parallel-safe submodule preparation.
+/.sgx_prepare.lock

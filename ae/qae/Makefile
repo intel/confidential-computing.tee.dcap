@@ -111,9 +111,7 @@ Enclave_Edl_Search_Path :=  --search-path $(SGX_SDK)/include
 .PHONY: all PREPARE_SGX_SSL wasm_sgx_lib prepare
 
 prepare:
-ifeq ($(shell grep -c SGX_JWT $(JWT_CPP_Path)/include/jwt-cpp/jwt.h), 0)
-	cd $(JWT_CPP_Path) && patch -p1 <../0001-Add-a-macro-to-disable-time-support-in-jwt-for-SGX.patch && cd -
-endif
+	+$(MAKE) -C $(DCAP_EXTERNAL_DIR) preparation
 
 
 # build SGXSSL

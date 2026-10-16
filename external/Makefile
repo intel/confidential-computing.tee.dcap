@@ -15,7 +15,20 @@ FLOCK := $(shell command -v flock 2>/dev/null)
 # Deferred (=): evaluates at recipe time; same -j probe idiom as QuoteGeneration/buildenv.mk.
 LOCK = $(if $(findstring -j,$(MAKEFLAGS)),$(if $(FLOCK),flock $(GTEST_BUILD_LOCK),$(error parallel build (-j) needs 'flock'; install util-linux or build without -j)))
 
-.PHONY: all clean force
+PREP_INSTANCES := jwt
+PREP_SRC_jwt := jwt-cpp
+PREP_PATCH_jwt := 0001-Add-a-macro-to-disable-time-support-in-jwt-for-SGX.patch
+PREP_PROBE_jwt := $(PREP_SRC_jwt)/include/jwt-cpp/jwt.h
+PREP_PATCHED_PROBE_jwt := include/jwt-cpp/jwt.h:SGX_JWT
+include prepare_submodule.mk
+
+.DEFAULT_GOAL := all
+
+.PHONY: all clean force preparation preparation_jwt
+
+preparation: preparation_jwt
+
+preparation_jwt: check_stale_jwt apply_patch_jwt
 
 # Components recurse here concurrently under -j, sharing gtest/cmake-build and
 # gtest/build; $(LOCK) serializes the real build so they can't clobber it.

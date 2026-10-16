@@ -127,9 +127,7 @@ endif
 .PHONY: all PREPARE_SGX_SSL prepare
 
 prepare:
-ifeq ($(shell grep -c SGX_JWT $(JWT_CPP_DIR)/include/jwt-cpp/jwt.h), 0)
-	cd $(JWT_CPP_DIR) && patch -p1 <../0001-Add-a-macro-to-disable-time-support-in-jwt-for-SGX.patch && cd -
-endif
+	+$(MAKE) -C $(DCAP_EXTERNAL_DIR) preparation
 
 ifdef SERVTD_ATTEST
 all: $(QVE_NAME) PREPARE_SGX_SSL
