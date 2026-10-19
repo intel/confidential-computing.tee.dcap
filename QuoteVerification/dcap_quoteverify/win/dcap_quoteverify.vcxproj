@@ -114,7 +114,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>libsgx_usgxssl.lib;OneCore.lib;ucrtd.lib;user32.lib;Ws2_32.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sgx_dcap_qvl_core.lib;libsgx_usgxssl.lib;OneCore.lib;ucrtd.lib;user32.lib;Ws2_32.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\package\lib\$(Platform)\$(Configuration);$(VC_LibraryPath_VC_x64_OneCore);$(SGXSDKInstallPath)bin\$(Platform)\Debug;$(OutDir);..\..\..\..\external\openssl3\lib\win64</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>sgx_dcap_quoteverify.def</ModuleDefinitionFile>
       <ShowProgress>NotSet</ShowProgress>
@@ -147,7 +147,7 @@
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>libsgx_usgxssl.lib;OneCore.lib;ucrtd.lib;user32.lib;Ws2_32.lib;sgx_urtsd.lib;sgx_uae_service.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sgx_dcap_qvl_core.lib;libsgx_usgxssl.lib;OneCore.lib;ucrtd.lib;user32.lib;Ws2_32.lib;sgx_urtsd.lib;sgx_uae_service.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\package\lib\$(Platform)\$(Configuration);$(SGXSDKInstallPath)\bin\$(Platform)\Debug;$(OutDir);..\..\..\..\external\openssl3\lib\win64</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>sgx_dcap_quoteverify.def</ModuleDefinitionFile>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
@@ -180,7 +180,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>libsgx_usgxssl.lib;OneCore.lib;ucrt.lib;user32.lib;Ws2_32.lib;sgx_urts.lib;sgx_uae_service.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sgx_dcap_qvl_core.lib;libsgx_usgxssl.lib;OneCore.lib;ucrt.lib;user32.lib;Ws2_32.lib;sgx_urts.lib;sgx_uae_service.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\package\lib\$(Platform)\$(Configuration);$(SGXSDKInstallPath)\bin\$(Platform)\Release;$(OutDir);..\..\..\..\external\openssl3\lib\win64</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>sgx_dcap_quoteverify.def</ModuleDefinitionFile>
       <AdditionalOptions>/ignore:4099 %(AdditionalOptions)</AdditionalOptions>
@@ -213,7 +213,7 @@
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>libsgx_usgxssl.lib;OneCore.lib;ucrt.lib;user32.lib;Ws2_32.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>sgx_dcap_qvl_core.lib;libsgx_usgxssl.lib;OneCore.lib;ucrt.lib;user32.lib;Ws2_32.lib;sgx_dcap_qvl_parser.lib;sgx_dcap_qvl_attestation.lib;libcrypto.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <AdditionalLibraryDirectories>..\..\package\lib\$(Platform)\$(Configuration);$(VC_LibraryPath_VC_x64_OneCore);$(SGXSDKInstallPath)bin\$(Platform)\Release;$(OutDir);..\..\..\..\external\openssl3\lib\win64</AdditionalLibraryDirectories>
       <ModuleDefinitionFile>sgx_dcap_quoteverify.def</ModuleDefinitionFile>
       <IgnoreSpecificDefaultLibraries>kernel32.lib;libucrt.lib</IgnoreSpecificDefaultLibraries>
@@ -231,10 +231,6 @@
   <ItemGroup>
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_thread.c" />
     <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_trace.c" />
-    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qve_logic.cpp" />
-    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.cpp" />
-    <ClCompile Include="..\..\..\ae\QvE\qve\qvl_core\qvl_utils.cpp" />
-    <ClCompile Include="..\..\QVL\Src\AttestationLibrary\src\QuoteVerification\VerificationCollateralInfo.cpp" />
     <ClCompile Include="..\sgx_dcap_quoteverify.cpp" />
     <ClCompile Include="..\sgx_dcap_pcs_com.cpp" />
     <ClCompile Include="..\sgx_urts_wrapper.cpp" />
@@ -270,7 +266,6 @@
     <None Include="sgx_dcap_quoteverify.def" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\ae\QvE\qve\qvl_core\qvl_core.h" />
     <ClInclude Include="..\inc\sgx_dcap_pcs_com.h" />
     <ClInclude Include="..\inc\sgx_dcap_quoteverify.h" />
     <ClInclude Include="..\inc\sgx_dcap_qv_internal.h" />

@@ -3,17 +3,10 @@
   <ItemGroup>
     <ClCompile Include="qve.cpp" />
     <ClCompile Include="qve_t.c" />
-    <ClCompile Include="qvl_core\qve_logic.cpp" />
-    <ClCompile Include="qvl_core\qvl_core.cpp" />
-    <ClCompile Include="qvl_core\qvl_utils.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Include\sgx_qve_header.h" />
     <ClInclude Include="..\Include\sgx_qve_def.h" />
-    <ClInclude Include="qvl_core\qve_logic.h" />
-    <ClInclude Include="qvl_core\qvl_core.h" />
-    <ClInclude Include="qvl_core\qvl_verify_details.h" />
-    <ClInclude Include="qvl_core\qvl_utils.h" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="qve.edl" />
