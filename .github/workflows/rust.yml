@@ -292,11 +292,20 @@ jobs:
         set -uo pipefail
         W="${GITHUB_WORKSPACE}"
 
-        # RustQuoteVerificationSample depends on the published crates.io versions of the
-        # quote verification wrappers. Redirect them to the in-tree sources so that CI
-        # validates this repository's code rather than the last release.
-        QV_PATCH=(
+        # The quote verification wrappers depend on each other (and on the published
+        # crates.io versions of one another):
+        #   * sgx-dcap-quoteverify-rs depends on intel-tee-quote-verification-sys;
+        #   * RustQuoteVerificationSample depends on both -sys and -rs.
+        # In-tree versions may be ahead of what has been published to crates.io (e.g.
+        # -rs requires a -sys release that is not published yet), so redirect these
+        # dependencies to the in-tree sources. That way CI validates this repository's
+        # code rather than the last release.
+        # NB: a crate must not be patched with itself, hence two separate sets.
+        QV_SYS_PATCH=(
           --config "patch.crates-io.intel-tee-quote-verification-sys.path='${W}/QuoteVerification/dcap_quoteverify/sgx-dcap-quoteverify-sys'"
+        )
+        QV_PATCH=(
+          "${QV_SYS_PATCH[@]}"
           --config "patch.crates-io.intel-tee-quote-verification-rs.path='${W}/QuoteVerification/dcap_quoteverify/sgx-dcap-quoteverify-rs'"
         )
 
@@ -327,9 +336,14 @@ jobs:
 
         for crate in "${CRATES[@]}"; do
           extra=()
-          if [ "${crate}" = "SampleCode/RustQuoteVerificationSample" ]; then
-            extra=( "${QV_PATCH[@]}" )
-          fi
+          case "${crate}" in
+            "QuoteVerification/dcap_quoteverify/sgx-dcap-quoteverify-rs")
+              extra=( "${QV_SYS_PATCH[@]}" )
+              ;;
+            "SampleCode/RustQuoteVerificationSample")
+              extra=( "${QV_PATCH[@]}" )
+              ;;
+          esac
 
           pushd "${W}/${crate}" > /dev/null
 
