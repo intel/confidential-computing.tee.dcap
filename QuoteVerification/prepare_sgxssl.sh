@@ -8,15 +8,15 @@
 top_dir="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 sgxssl_dir=$top_dir/sgxssl
 openssl_out_dir=$sgxssl_dir/openssl_source
-openssl_ver_name=openssl-3.0.21
+openssl_ver_name=openssl-3.5.9
 sgxssl_github_archive=https://github.com/intel/intel-sgx-ssl/archive
-sgxssl_file_name=3.0_Rev5.4
+sgxssl_file_name=3.5.9
 build_script=$sgxssl_dir/Linux/build_openssl.sh
 server_url_path=https://www.openssl.org/source
 full_openssl_url=$server_url_path/$openssl_ver_name.tar.gz
 
-sgxssl_chksum=e6891fa0e527de24d241343e593b7ccfb516bd44564415bfbee0228a82387e3e
-openssl_chksum=617e29af8e421f46649484a4937e48c685e47f46488167c982f88bc4ec1d522f
+sgxssl_chksum=0923ca54adb5b6b68264be3c2e3b6fd963b1a52c629018ffbaa0f9bb6d0ff0f7
+openssl_chksum=603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a
 rm -f "$sgxssl_dir/check_sum_sgxssl.txt" "$sgxssl_dir/check_sum_openssl.txt"
 if [ ! -f "$build_script" ]; then
   wget "$sgxssl_github_archive/$sgxssl_file_name.zip" -P "$sgxssl_dir/" || exit 1

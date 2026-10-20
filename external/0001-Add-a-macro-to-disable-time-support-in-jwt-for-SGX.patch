@@ -5,15 +5,23 @@ Subject: [PATCH] Add a macro to disable time support in jwt for SGX.
 
 Signed-off-by: Zhang, Lili Z <lili.z.zhang@intel.com>
 ---
- include/jwt-cpp/jwt.h                         | 55 ++++++++++++++++---
+ include/jwt-cpp/jwt.h                         | 56 ++++++++++++++++---
  .../jwt-cpp/traits/kazuho-picojson/defaults.h | 11 +++-
- 2 files changed, 58 insertions(+), 8 deletions(-)
+ 2 files changed, 58 insertions(+), 9 deletions(-)
 
 diff --git a/include/jwt-cpp/jwt.h b/include/jwt-cpp/jwt.h
 index 211305e..3b00e2b 100644
 --- a/include/jwt-cpp/jwt.h
 +++ b/include/jwt-cpp/jwt.h
-@@ -72,11 +72,12 @@
+@@ -18,7 +18,6 @@
+ #include <openssl/evp.h>
+ #include <openssl/hmac.h>
+ #include <openssl/pem.h>
+-#include <openssl/ssl.h>
+ 
+ #include <algorithm>
+ #include <chrono>
+@@ -72,11 +71,12 @@
   * JWS (JSON Web Signature) from [RFC7515](https://tools.ietf.org/html/rfc7515)
   */
  namespace jwt {
@@ -27,7 +35,7 @@ index 211305e..3b00e2b 100644
  	/**
  	 * \brief Everything related to error codes issued by the library
  	 */
-@@ -2148,8 +2149,10 @@ namespace jwt {
+@@ -2148,8 +2148,10 @@ namespace jwt {
  		~basic_claim() = default;
  
  		JWT_CLAIM_EXPLICIT basic_claim(typename json_traits::string_type s) : val(std::move(s)) {}
@@ -38,7 +46,7 @@ index 211305e..3b00e2b 100644
  		JWT_CLAIM_EXPLICIT basic_claim(typename json_traits::array_type a) : val(std::move(a)) {}
  		JWT_CLAIM_EXPLICIT basic_claim(typename json_traits::value_type v) : val(std::move(v)) {}
  		JWT_CLAIM_EXPLICIT basic_claim(const set_t& s) : val(typename json_traits::array_type(s.begin(), s.end())) {}
-@@ -2188,13 +2191,14 @@ namespace jwt {
+@@ -2188,13 +2190,14 @@ namespace jwt {
  		 */
  		typename json_traits::string_type as_string() const { return json_traits::as_string(val); }
  
@@ -54,7 +62,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Get the contained JSON value as an array
  		 * \return content as array
-@@ -2402,6 +2406,7 @@ namespace jwt {
+@@ -2402,6 +2405,7 @@ namespace jwt {
  
  			return aud.as_set();
  		}
@@ -62,7 +70,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Get expires claim
  		 * \return expires as a date in utc
-@@ -2423,6 +2428,7 @@ namespace jwt {
+@@ -2423,6 +2427,7 @@ namespace jwt {
  		 * \throw std::bad_cast Claim was present but not a date (Should not happen in a valid token)
  		 */
  		date get_issued_at() const { return get_payload_claim("iat").as_date(); }
@@ -70,7 +78,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Get id claim
  		 * \return id as string
-@@ -2780,6 +2786,7 @@ namespace jwt {
+@@ -2780,6 +2785,7 @@ namespace jwt {
  		builder& set_audience(typename json_traits::string_type aud) {
  			return set_payload_claim("aud", typename json_traits::value_type(aud));
  		}
@@ -78,7 +86,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Set expires at claim
  		 * \param d Expires time
-@@ -2798,6 +2805,7 @@ namespace jwt {
+@@ -2798,6 +2804,7 @@ namespace jwt {
  		 * \return *this to allow for method chaining
  		 */
  		builder& set_issued_at(const date& d) { return set_payload_claim("iat", basic_claim<json_traits>(d)); }
@@ -86,7 +94,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Set id claim
  		 * \param str ID to set
-@@ -2898,10 +2906,15 @@ namespace jwt {
+@@ -2898,10 +2905,15 @@ namespace jwt {
  		 */
  		template<typename json_traits>
  		struct verify_context {
@@ -102,7 +110,7 @@ index 211305e..3b00e2b 100644
  			// The jwt passed to the verifier
  			const decoded_jwt<json_traits>& jwt;
  			// The configured default leeway for this verification
-@@ -2969,6 +2982,7 @@ namespace jwt {
+@@ -2969,6 +2981,7 @@ namespace jwt {
  			}
  		};
  
@@ -110,7 +118,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Checks that the current time is before the time specified in the given
  		 * claim. This is identical to how the "exp" check works.
-@@ -3002,7 +3016,7 @@ namespace jwt {
+@@ -3002,7 +3015,7 @@ namespace jwt {
  				}
  			}
  		};
@@ -119,7 +127,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Checks if the given set is a subset of the set inside the token.
  		 * If the token value is a string it is traited as a set of a single element.
-@@ -3053,11 +3067,16 @@ namespace jwt {
+@@ -3053,11 +3066,16 @@ namespace jwt {
  			}
  
  			static std::string to_lower_unicode(const std::string& str, const std::locale& loc) {
@@ -136,7 +144,7 @@ index 211305e..3b00e2b 100644
  			}
  		};
  	} // namespace verify_ops
-@@ -3066,7 +3085,11 @@ namespace jwt {
+@@ -3066,7 +3084,11 @@ namespace jwt {
  	 * Verifier class used to check if a decoded token contains all claims required by your application and has a valid
  	 * signature.
  	 */
@@ -148,7 +156,7 @@ index 211305e..3b00e2b 100644
  	class verifier {
  	public:
  		using basic_claim_t = basic_claim<json_traits>;
-@@ -3099,8 +3122,10 @@ namespace jwt {
+@@ -3099,8 +3121,10 @@ namespace jwt {
  		std::unordered_map<typename json_traits::string_type, verify_check_fn_t> claims;
  		/// Leeway time for exp, nbf and iat
  		size_t default_leeway = 0;
@@ -159,7 +167,7 @@ index 211305e..3b00e2b 100644
  		/// Supported algorithms
  		std::unordered_map<std::string, std::shared_ptr<algo_base>> algs;
  
-@@ -3109,6 +3134,7 @@ namespace jwt {
+@@ -3109,6 +3133,7 @@ namespace jwt {
  		 * Constructor for building a new verifier instance
  		 * \param c Clock instance
  		 */
@@ -167,7 +175,7 @@ index 211305e..3b00e2b 100644
  		explicit verifier(Clock c) : clock(c) {
  			claims["exp"] = [](const verify_ops::verify_context<json_traits>& ctx, std::error_code& ec) {
  				if (!ctx.jwt.has_expires_at()) return;
-@@ -3132,6 +3158,7 @@ namespace jwt {
+@@ -3132,6 +3157,7 @@ namespace jwt {
  				}
  			};
  		}
@@ -175,7 +183,7 @@ index 211305e..3b00e2b 100644
  
  		/**
  		 * Set default leeway to use.
-@@ -3142,6 +3169,7 @@ namespace jwt {
+@@ -3142,6 +3168,7 @@ namespace jwt {
  			default_leeway = leeway;
  			return *this;
  		}
@@ -183,7 +191,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Set leeway for expires at.
  		 * If not specified the default leeway will be used.
-@@ -3172,7 +3200,7 @@ namespace jwt {
+@@ -3172,7 +3199,7 @@ namespace jwt {
  			claims["iat"] = verify_ops::date_after_claim<json_traits>{leeway};
  			return *this;
  		}
@@ -192,7 +200,7 @@ index 211305e..3b00e2b 100644
  		/**
  		 * Set an type to check for.
  		 *
-@@ -3294,8 +3322,11 @@ namespace jwt {
+@@ -3294,8 +3321,11 @@ namespace jwt {
  			}
  			algs.at(algo)->verify(data, sig, ec);
  			if (ec) return;
@@ -205,7 +213,7 @@ index 211305e..3b00e2b 100644
  			for (auto& c : claims) {
  				ctx.claim_key = c.first;
  				c.second(ctx, ec);
-@@ -3569,7 +3600,7 @@ namespace jwt {
+@@ -3569,7 +3599,7 @@ namespace jwt {
  			});
  		}
  	};
@@ -214,7 +222,7 @@ index 211305e..3b00e2b 100644
  	/**
  	 * Create a verifier using the given clock
  	 * \param c Clock instance to use
-@@ -3596,7 +3627,17 @@ namespace jwt {
+@@ -3596,7 +3626,17 @@ namespace jwt {
  	verifier<default_clock, json_traits> verify(default_clock c = {}) {
  		return verifier<default_clock, json_traits>(c);
  	}

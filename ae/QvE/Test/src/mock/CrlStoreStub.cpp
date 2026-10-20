@@ -74,10 +74,7 @@ bool CrlStore::isRevoked(const dcap::parser::x509::Certificate& cert) const {
 
 }}}} // namespace intel::sgx::dcap::pckparser
 
-#if defined(__GNUC__)
-__attribute__((weak))
+#ifdef _WIN32
+// qve_test does not link libcrypto on Windows.
+void X509_CRL_free(X509_CRL*) {}
 #endif
-void X509_CRL_free(X509_CRL* crl) {
-    // No-op for testing purposes
-}
-
