@@ -2,7 +2,7 @@
     <IntelSigned>1</IntelSigned>
     <ProvisionKey>1</ProvisionKey>
     <ProdID>0x1</ProdID>
-    <ISVSVN>0xC</ISVSVN>
+    <ISVSVN>0xD</ISVSVN>
     <TCSNum>1</TCSNum>
     <TCSPolicy>1</TCSPolicy>
     <HW>0</HW>
@@ -12,4 +12,6 @@
     <!-- Recommend changing 'DisableDebug' to 1 to make the enclave undebuggable for enclave release -->
     <DisableDebug>1</DisableDebug>
     <EnableIPPFIPS>1</EnableIPPFIPS>
+    <!-- AEX Notify is only supported on Linux -->
+    <EnableAEXNotify>1</EnableAEXNotify>
 </EnclaveConfiguration>
