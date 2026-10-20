@@ -112,7 +112,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(DcapRoot)..\external\openssl3\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(SolutionDir)prebuilt\openssl\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -130,7 +130,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(DcapRoot)..\external\openssl3\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -150,7 +150,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(DcapRoot)..\external\openssl3\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -169,7 +169,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(DcapRoot)..\external\openssl3\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;$(DcapRoot)QuoteVerification\dcap_quoteverify\inc;$(DcapRoot)QuoteGeneration\quote_wrapper\common\inc;$(DcapRoot)QuoteGeneration\common\inc\internal;$(DcapRoot)ae\QvE\Include;$(QvlCoreSrcDir);$(QvlCoreSrcDir)include;$(SolutionDir)prebuilt\openssl\inc;$(QvlSrcDir);$(QvlSrcDir)AttestationCommons\include;$(QvlSrcDir)AttestationParsers\include;$(QvlSrcDir)ThirdParty\rapidjson\include;$(QvlSrcDir)AttestationLibrary\include;$(QvlSrcDir)AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
