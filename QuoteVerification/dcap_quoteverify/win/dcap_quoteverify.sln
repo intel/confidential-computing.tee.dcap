@@ -10,11 +10,11 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dcap_quoteverify", "dcap_qu
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14} = {7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "..\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "..\..\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "..\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "..\..\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "..\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "..\..\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

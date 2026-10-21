@@ -46,14 +46,14 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dcap_quoteverify", "QuoteVe
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "QuoteVerification\dcap_quoteverify\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "QuoteVerification\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "QuoteVerification\dcap_quoteverify\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "QuoteVerification\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
 	ProjectSection(ProjectDependencies) = postProject
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "QuoteVerification\dcap_quoteverify\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "QuoteVerification\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
 	ProjectSection(ProjectDependencies) = postProject
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
@@ -69,9 +69,9 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "tdx_logic", "QuoteGeneratio
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PCKCertSelectionStaticLib", "tools\PCKCertSelection\PCKCertSelectionLib\PCKCertSelectionStaticLib.vcxproj", "{01DE0E1E-C95D-4F0B-B7FA-6D22D260ADDF}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary", "ae\QvE\AttestationLibrary\AttestationLibrary.vcxproj", "{89A634D7-814D-44C2-89EB-E273A579BCB6}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary", "QuoteVerification\QVL\Src\AttestationLibrary\win\AttestationLibrary\AttestationLibrary.vcxproj", "{89A634D7-814D-44C2-89EB-E273A579BCB6}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers", "ae\QvE\AttestationParsers\AttestationParsers.vcxproj", "{94C65EAA-A60A-427C-885E-E520A62B745C}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers", "QuoteVerification\QVL\Src\AttestationParsers\win\AttestationParsers\AttestationParsers.vcxproj", "{94C65EAA-A60A-427C-885E-E520A62B745C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve", "ae\QvE\qve\qve.vcxproj", "{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}"
 	ProjectSection(ProjectDependencies) = postProject
@@ -80,7 +80,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve", "ae\QvE\qve\qve.vcxpr
 		{89A634D7-814D-44C2-89EB-E273A579BCB6} = {89A634D7-814D-44C2-89EB-E273A579BCB6}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_trusted", "ae\QvE\QvlCore_trusted\QvlCore_trusted.vcxproj", "{3F2A6B51-9C44-4E18-8D73-2B5E7A1C9F06}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_trusted", "QuoteVerification\QVL\qvl_core\win\QvlCore_trusted\QvlCore_trusted.vcxproj", "{3F2A6B51-9C44-4E18-8D73-2B5E7A1C9F06}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve_test", "ae\QvE\Test\win\qve_test.vcxproj", "{1C19D1C4-99ED-4F59-9000-13676EA6F36B}"
 EndProject

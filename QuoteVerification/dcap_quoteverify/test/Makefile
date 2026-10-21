@@ -33,14 +33,14 @@ INCLUDE = -I$(INC_PATH) -I$(SRC_PATH) -I$(LINUX_PATH) \
           -I$(ROOT_PATH)/QuoteVerification/QAL/common \
           -I$(QVE_EDL_DIR) -I$(BUILD_PATH)/gen \
           -I$(ROOT_PATH)/ae/QvE/Include \
-          -I$(ROOT_PATH)/ae/QvE/qve/qvl_core/include \
+          -I$(QVL_ROOT_PATH)/qvl_core/include \
           -I$(ROOT_PATH)/QuoteGeneration/qpl/inc \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal/linux \
           -I$(ROOT_PATH)/QuoteGeneration/quote_wrapper/common/inc \
-          -I$(ROOT_PATH)/QuoteVerification/QVL/Src/AttestationParsers/include \
-          -I$(ROOT_PATH)/QuoteVerification/QVL/Src/AttestationLibrary/include \
-          -I$(ROOT_PATH)/ae/QvE/qve/qvl_core \
+          -I$(QVL_SRC_PATH)/AttestationParsers/include \
+          -I$(QVL_SRC_PATH)/AttestationLibrary/include \
+          -I$(QVL_ROOT_PATH)/qvl_core \
           -isystem$(SGX_SDK)/include
 
 TEST_CXXFLAGS := -USGX_TRUSTED -UGEN_STATIC

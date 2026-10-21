@@ -21,9 +21,9 @@ QVL_LIB_INC		+= -I$(PREBUILD_OPENSSL_PATH)/inc -I$(QVE_SRC_PATH)/Include
 QVL_PARSER_INC  += -I$(PREBUILD_OPENSSL_PATH)/inc
 QVL_VERIFY_INC	:= -I$(QVE_SRC_PATH)/Include \
                    -I$(QVE_SRC_PATH)/qve \
-                   -I$(QVE_SRC_PATH)/qve/qvl_core \
-                   -I$(QVE_SRC_PATH)/qve/qvl_core/include \
-                   -I$(QVE_SRC_PATH)/qve/qvl_token \
+                   -I$(QVL_ROOT_PATH)/qvl_core \
+                   -I$(QVL_ROOT_PATH)/qvl_core/include \
+                   -I$(QVL_ROOT_PATH)/qvl_token \
                    -I../inc \
                    -I$(DCAP_QG_DIR)/quote_wrapper/common/inc \
                    -I$(SGX_SDK)/include \
@@ -57,15 +57,17 @@ QVL_VERIFY_CPP_OBJS_STATIC := $(QVL_VERIFY_CPP_SRCS:.cpp=_s.o)
 QVL_VERIFY_C_OBJS := $(QVL_VERIFY_C_SRCS:.c=.o)
 QVL_LIB_COMMON_OBJS := ec_key.o qal_trace.o
 
-QVE_LOGIC_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qve_logic.cpp
+# Sources now live in the QVL submodule; objects stay in DCAP's tree so the
+# submodule working copy is not dirtied by this build.
+QVE_LOGIC_CPP_SRC ?= $(QVL_ROOT_PATH)/qvl_core/qve_logic.cpp
 QVE_LOGIC_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qve_logic.o
-QVL_CORE_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_core.cpp
+QVL_CORE_CPP_SRC ?= $(QVL_ROOT_PATH)/qvl_core/qvl_core.cpp
 QVL_CORE_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_core.o
-QVL_UTILS_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_core/qvl_utils.cpp
+QVL_UTILS_CPP_SRC ?= $(QVL_ROOT_PATH)/qvl_core/qvl_utils.cpp
 QVL_UTILS_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_utils.o
-QVL_TOKEN_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token.cpp
+QVL_TOKEN_CPP_SRC ?= $(QVL_ROOT_PATH)/qvl_token/qvl_token.cpp
 QVL_TOKEN_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token.o
-QVL_TOKEN_UTILS_CPP_SRC ?= $(QVE_SRC_PATH)/qve/qvl_token/qvl_token_utils.cpp
+QVL_TOKEN_UTILS_CPP_SRC ?= $(QVL_ROOT_PATH)/qvl_token/qvl_token_utils.cpp
 QVL_TOKEN_UTILS_CPP_OBJ ?= $(QVE_SRC_PATH)/qve/untrusted_qvl_token_utils.o
 
 # qve.cpp is not here: it is the ECALL glue and builds only into the enclave.

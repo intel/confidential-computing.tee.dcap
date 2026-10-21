@@ -26,8 +26,8 @@ JWT_CPP_DIR := $(DCAP_EXTERNAL_DIR)/jwt-cpp
 QVL_LIB_OBJS := $(QVL_LIB_FILES:.cpp=.o)
 QVL_PARSER_OBJS := $(QVL_PARSER_FILES:.cpp=.o)
 QVE_DIR := qve
-QVE_CORE_DIR := $(QVE_DIR)/qvl_core
-QVE_TOKEN_DIR := $(QVE_DIR)/qvl_token
+QVE_CORE_DIR := $(QVL_ROOT_PATH)/qvl_core
+QVE_TOKEN_DIR := $(QVL_ROOT_PATH)/qvl_token
 ifndef SERVTD_ATTEST
 QVL_LIB_COMMON_OBJS := $(QVE_TOKEN_DIR)/ec_key.o
 endif
@@ -189,9 +189,9 @@ $(QVE_DIR)/qve_t.o: $(QVE_DIR)/qve_t.c
 endif
 
 ifdef SERVTD_ATTEST
-$(QVE_DIR)/%.o: $(QVE_DIR)/%.cpp $(SGXSSL_HEADER_CHECK)
+$(QVE_FILES:.cpp=.o): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
 else
-$(QVE_DIR)/%.o: $(QVE_DIR)/%.cpp $(QVE_DIR)/qve_t.h $(SGXSSL_HEADER_CHECK)
+$(QVE_FILES:.cpp=.o): %.o: %.cpp $(QVE_DIR)/qve_t.h $(SGXSSL_HEADER_CHECK)
 endif
 	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) $(QVL_LIB_INC) -I$(QVL_SRC_PATH) -c $< -o $@
 	@echo "CXX  <=  $<"
