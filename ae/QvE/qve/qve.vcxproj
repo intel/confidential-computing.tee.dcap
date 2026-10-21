@@ -436,7 +436,7 @@
       <OptimizeReferences>true</OptimizeReferences>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <GenerateMapFile>true</GenerateMapFile>
-      <AdditionalOptions>/PDBALTPATH:qve.pdb %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/PDBALTPATH:qve.pdb /Brepro %(AdditionalOptions)</AdditionalOptions>
     </Link>
     <PostBuildEvent>
       <Command>"$(SGXSDKInstallPath)bin\x64\release\sgx_sign.exe" sign -key "..\..\dep\dcap_ae_test_key.pem" -enclave "$(OutDir)qve.dll" -out "$(OutDir)qve.signed.dll" -config "win\config.xml"</Command>
