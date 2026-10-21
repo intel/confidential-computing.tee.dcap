@@ -80,6 +80,22 @@ echo -e "Uninstallation succeed!"
 
 %changelog
 * @date@ Intel Confidential Computing Team <confidential.computing@intel.com> - @version@-1
+- Release v1.28
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+- Key changes:
+  1. Fixed command-line parsing for explicit help flags and for options that
+     follow an interactive -platform_id value.
+  2. Fixed multi-package registration status persistence so only initialized
+     UEFI NVRAM state is written.
+    3. Removed the deprecated /usr/local/bin/PCKIDRetrievalTool compatibility
+      symlink. Use /usr/bin/PCKIDRetrievalTool instead.
+
+* Tue Aug 11 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.101.1-1
+- Release v1.27.1
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+* Fri Jul 31 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.100.1-1
 - Release v1.27
   See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 

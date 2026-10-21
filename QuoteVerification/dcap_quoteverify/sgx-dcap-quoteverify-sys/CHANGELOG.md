@@ -2,6 +2,20 @@
 
 All notable changes to `intel-tee-quote-verification-sys` are documented here.
 
+## [0.3.2] - DCAP 1.28
+
+### Added
+- Bindings generated against DCAP 1.28 headers expose
+  `tee_verify_quote_env`/`tee_verify_quote_qvt_env` and
+  `tee_attestation_env_t`, allowing callers to select the live, sandbox, or
+  validation trust anchor for non-QvE verification.
+- Added raw FFI for `tee_evaluate_tcb` and its platform TCB/model types.
+- `sgx_ql_qv_supplemental_t` now includes supplemental data v3 minor version 6
+  fields for TD Migration state, TDQE SVN, and `tee_report_type`.
+
+### Changed
+- Updated native compatibility to DCAP 1.28 and SGX SDK 2.31 headers.
+
 ## [0.3.1] - DCAP 1.27
 
 ### Fixed

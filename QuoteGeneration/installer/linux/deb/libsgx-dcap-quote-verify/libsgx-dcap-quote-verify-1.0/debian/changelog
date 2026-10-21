@@ -1,5 +1,36 @@
 libsgx-dcap-quote-verify (9.9.9.9-1) unstable; urgency=low
 
+  * Release v1.28
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+  * Key changes:
+    1. sgx_ql_qv_supplemental_t extended to supplemental data minor
+       version 6 with Migration TD fields. Recompile callers that allocate this
+       structure by sizeof() against the updated headers.
+    2. Added tee_evaluate_tcb() support and QVL APIs for model-to-FMSPC mapping
+       and TDX TCB evaluation.
+    3. Refactored QvE/QVL and QAL into independently layered components while
+       preserving the existing quote-verification entry points.
+    4. Added sgx_dcap_root_key_id.h to the '-dev' package: the Intel SGX root key
+       ids and header-only checks of the reported root_key_id, usable without
+       linking the library.
+     5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
+       verification with a caller-selected attestation environment and its PCS
+       root of trust.
+     6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
+       quote verification with the live, sandbox, or validation environment.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+
+libsgx-dcap-quote-verify (1.27.101.1-all1) unstable; urgency=low
+
+  * Release v1.27.1
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Tue, 11 Aug 2026 00:00:00 +0000
+
+libsgx-dcap-quote-verify (1.27.100.1-all1) unstable; urgency=low
+
   * Release v1.27
     See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 
@@ -10,7 +41,7 @@ libsgx-dcap-quote-verify (9.9.9.9-1) unstable; urgency=low
        against older headers will receive SGX_QL_ERROR_QVL_QVE_MISMATCH (when using
        QvE) due to a supplemental data size mismatch. Recompile against the updated headers.
 
- -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 31 Jul 2026 00:00:00 +0000
 
 libsgx-dcap-quote-verify (1.26.100.1-all1) unstable; urgency=low
 

@@ -2,6 +2,21 @@
 
 All notable changes to `intel-tee-quote-verification-rs` are documented here.
 
+## [0.4.2] - DCAP 1.28
+
+### Added
+- The re-exported `sgx_ql_qv_supplemental_t` includes supplemental data v3
+  minor version 6 fields for TD Migration state, TDQE SVN, and
+  `tee_report_type` when built with DCAP 1.28 and SGX SDK 2.31 headers.
+
+### Changed
+- Added compatibility with the DCAP 1.28 native quote-verification library.
+  Existing quote-verification entry points retain their API while using the
+  refactored QvE/QVL and QAL implementation.
+- New DCAP 1.28 low-level APIs for attestation-environment selection and TCB
+  evaluation are available through `intel-tee-quote-verification-sys`; safe
+  wrappers are not yet provided by this crate.
+
 ## [0.4.1] - DCAP 1.27
 
 ### Changed

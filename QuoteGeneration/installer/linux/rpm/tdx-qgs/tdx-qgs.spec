@@ -46,6 +46,20 @@ if [ -x %{_install_path}/cleanup.sh ]; then %{_install_path}/cleanup.sh; fi
 
 %changelog
 * @date@ Intel Confidential Computing Team <confidential.computing@intel.com> - @version@-1
+- Release v1.28
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+- Key changes:
+  1. QGS now rejects a zero worker-thread count supplied through either the
+     command line or configuration file.
+  2. The qgs daemon is linked as a position-independent executable to retain
+     ASLR on toolchains that do not enable PIE by default.
+
+* Tue Aug 11 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.101.1-1
+- Release v1.27.1
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+* Fri Jul 31 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.100.1-1
 - Release v1.27
   See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 

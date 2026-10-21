@@ -1,9 +1,29 @@
 sgx-pck-id-retrieval-tool (9.9.9.9-1) unstable; urgency=low
 
+  * Release v1.28
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+  * Key changes:
+    1. Fixed command-line parsing for explicit help flags and for options that
+       follow an interactive -platform_id value.
+    2. Fixed multi-package registration status persistence so only initialized
+       UEFI NVRAM state is written.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+
+sgx-pck-id-retrieval-tool (1.27.101.1-all1) unstable; urgency=low
+
+  * Release v1.27.1
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Tue, 11 Aug 2026 00:00:00 +0000
+
+sgx-pck-id-retrieval-tool (1.27.100.1-all1) unstable; urgency=low
+
   * Release v1.27
     See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 
- -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 31 Jul 2026 00:00:00 +0000
 
 sgx-pck-id-retrieval-tool (1.26.100.1-all1) unstable; urgency=low
 

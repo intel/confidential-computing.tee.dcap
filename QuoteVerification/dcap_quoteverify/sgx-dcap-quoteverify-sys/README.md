@@ -23,7 +23,7 @@ Use the table below to pick the right crate for your installed native library.
 
 | `intel-tee-quote-verification-sys` | DCAP release |
 |---|---|
-| 0.3.x | 1.27 |
+| 0.3.x | 1.27 – 1.28 |
 | 0.2.1 | 1.17 – 1.26 |
 | 0.2.0 | 1.16 |
 | 0.1.x | 1.14 – 1.15 |

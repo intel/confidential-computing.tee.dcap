@@ -1,5 +1,25 @@
 tdx-qgs (9.9.9.9-1) unstable; urgency=low
 
+  * Release v1.28
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+  * Key changes:
+    1. QGS now rejects a zero worker-thread count supplied through either the
+       command line or configuration file.
+    2. The qgs daemon is linked as a position-independent executable to retain
+       ASLR on toolchains that do not enable PIE by default.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+
+tdx-qgs (1.27.101.1-all1) unstable; urgency=low
+
+  * Release v1.27.1
+    See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Tue, 11 Aug 2026 00:00:00 +0000
+
+tdx-qgs (1.27.100.1-all1) unstable; urgency=low
+
   * Release v1.27
     See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 
@@ -10,7 +30,7 @@ tdx-qgs (9.9.9.9-1) unstable; urgency=low
        Existing directories with a broken mode are repaired automatically during
        package upgrade.
 
- -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
+ -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 31 Jul 2026 00:00:00 +0000
 
 tdx-qgs (1.26.100.1-all1) unstable; urgency=low
 

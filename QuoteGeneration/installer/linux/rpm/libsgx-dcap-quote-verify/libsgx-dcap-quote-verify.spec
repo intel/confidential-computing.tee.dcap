@@ -72,6 +72,31 @@ rm -fr %{?buildroot}/%{name}-dev
 
 %changelog
 * @date@ Intel Confidential Computing Team <confidential.computing@intel.com> - @version@-1
+- Release v1.28
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28 for full release notes.
+
+- Key changes:
+  1. sgx_ql_qv_supplemental_t extended to supplemental data minor
+     version 6 with Migration TD fields. Recompile callers that allocate this
+     structure by sizeof() against the updated headers.
+  2. Added tee_evaluate_tcb() support and QVL APIs for model-to-FMSPC mapping
+     and TDX TCB evaluation.
+  3. Refactored QvE/QVL and QAL into independently layered components while
+     preserving the existing quote-verification entry points.
+  4. Added sgx_dcap_root_key_id.h to the '-devel' package: the Intel SGX root key
+     ids and header-only checks of the reported root_key_id, usable without
+     linking the library.
+    5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
+      verification with a caller-selected attestation environment and its PCS
+      root of trust.
+    6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
+      quote verification with the live, sandbox, or validation environment.
+
+* Tue Aug 11 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.101.1-1
+- Release v1.27.1
+  See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27.1 for full release notes.
+
+* Fri Jul 31 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.100.1-1
 - Release v1.27
   See https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.27 for full release notes.
 
