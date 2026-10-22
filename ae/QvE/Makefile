@@ -20,9 +20,6 @@ else
         SGXSSL_TCRYPTO = sgx_tsgxssl_crypto
 endif
 
-DCAP_QPL_DIR := $(DCAP_QG_DIR)/qpl
-JWT_CPP_DIR := $(DCAP_EXTERNAL_DIR)/jwt-cpp
-
 QVL_LIB_OBJS := $(QVL_LIB_FILES:.cpp=.o)
 QVL_PARSER_OBJS := $(QVL_PARSER_FILES:.cpp=.o)
 QVE_DIR := qve
@@ -70,7 +67,7 @@ QVE_CONFIG_FILE := $(QVE_DIR)/linux/config$(if $(FIPS),.fips).xml
 QVE_VER:= $(shell awk '$$2 ~ /QVE_VERSION/ { print substr($$3, 2, length($$3) - 2); }' $(DCAP_QG_DIR)/common/inc/internal/se_version.h)
 
 
-ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -IInclude -I$(QVE_DIR) -I$(QVE_CORE_DIR) -I$(QVE_CORE_DIR)/include -I$(QVE_TOKEN_DIR) -I$(DCAP_QG_DIR)/quote_wrapper/common/inc -I$(DCAP_QPL_DIR)/inc
+ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -IInclude -I$(QVE_DIR) -I$(QVE_CORE_DIR) -I$(QVE_CORE_DIR)/include -I$(QVE_TOKEN_DIR)
 
 ifdef SERVTD_ATTEST
 	ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(DCAP_QG_DIR)/quote_wrapper/tdx_verify -I$(DCAP_QG_DIR)/quote_wrapper/servtd_attest/inc

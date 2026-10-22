@@ -51,7 +51,6 @@ Enclave_Include_Paths := -I./ -I$(WARM_Top_Path)/core/iwasm/include \
                          -I$(JWT_CPP_Path)/include \
                          -I$(SGXSSL_PACKAGE_PATH)/include/ \
                          -I$(RAPIDJSON_DIR)/  \
-                         -I$(DCAP_QV_DIR)/appraisal/qal \
                          -I$(QAL_DIR)/qal_core \
                          -I$(QAL_DIR)/qal_token \
                          -I$(QAL_DIR)/common \
@@ -147,8 +146,8 @@ $(Enclave_Cpp_Objects): %.o: %.cpp qae_t.h $(SGXSSL_HEADER_CHECK)
 
 # Build each engine layer through its own Makefile: a phony helper per layer runs
 # the sub-make and the layer objects depend on it. No chdir, so the relative -I
-# still resolve; OUTDIR=$(CURDIR) places the objects here. Under BUILD_QAE the engine
-# includes the generated qae_t.h, so it and $(SGXSSL_HEADER_CHECK) gate the helpers.
+# still resolve; OUTDIR=$(CURDIR) places the objects here. The engine includes the
+# sgxssl headers, so $(SGXSSL_HEADER_CHECK) gates the helpers; qae_t.h only orders them.
 .PHONY: qal_core_objs qal_token_objs
 qal_core_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
 	+$(MAKE) -f $(QAL_DIR)/qal_core/Makefile qal_core CXX='$(CXX)' QAL_CORE_OUTDIR='$(CURDIR)' QAL_CORE_CXXFLAGS='$(Enclave_Compile_CXXFlags)'
