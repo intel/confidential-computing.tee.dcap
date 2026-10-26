@@ -6,8 +6,53 @@ Rem
 
 setlocal enabledelayedexpansion
 
-set PFM=%1
-set CFG=%2
+set "PFM=%~1"
+set "CFG=%~2"
+set "sgxssl_build_mode="
+
+if "%PFM%"=="" (
+	echo Error: missing platform argument.
+	goto :usage
+)
+if "%CFG%"=="" (
+	echo Error: missing configuration argument.
+	goto :usage
+)
+if not "%~3"=="" (
+	echo Error: unexpected argument "%~3".
+	goto :usage
+)
+if /I not "%PFM%"=="x64" (
+	echo Error: unsupported platform "%PFM%". Only x64 is supported.
+	goto :usage
+)
+
+set "PFM=x64"
+if /I "%CFG%"=="Debug" (
+	set "CFG=Debug"
+	set "sgxssl_build_mode=x64_debug"
+) else if /I "%CFG%"=="Release" (
+	set "CFG=Release"
+	set "sgxssl_build_mode=x64_release"
+) else if /I "%CFG%"=="CVE-2020-0551-CF-Release" (
+	set "CFG=CVE-2020-0551-CF-Release"
+	set "sgxssl_build_mode=x64_release_cve-2020-0551-cf"
+) else if /I "%CFG%"=="CVE-2020-0551-Load-Release" (
+	set "CFG=CVE-2020-0551-Load-Release"
+	set "sgxssl_build_mode=x64_release_cve-2020-0551-load"
+) else (
+	echo Error: unsupported configuration "%CFG%".
+	goto :usage
+)
+
+goto :arguments_valid
+
+:usage
+echo Usage: %~nx0 x64 ^<Debug^|Release^|CVE-2020-0551-CF-Release^|CVE-2020-0551-Load-Release^>
+echo Example: %~nx0 x64 Release
+exit /b 1
+
+:arguments_valid
 
 set top_dir=%~dp0
 set sgxssl_dir=%top_dir%\sgxssl
@@ -57,6 +102,13 @@ if not exist %build_script% (
 	>"%sgxssl_src_stamp%" echo(%sgxssl_ver_name%
 )
 
+REM Windows cmd.exe treats the UTF-8 BOM in upstream build_package.cmd as part of its first command.
+call powershell -NoProfile -Command "$p='%build_script%'; $b=[IO.File]::ReadAllBytes($p); if ($b.Length -ge 3 -and $b[0] -eq 239 -and $b[1] -eq 187 -and $b[2] -eq 191) { [IO.File]::WriteAllBytes($p, [byte[]]($b[3..($b.Length - 1)])) }"
+if !errorlevel! NEQ 0 (
+	echo Error: failed to remove the UTF-8 BOM from %build_script%.
+	exit /b 1
+)
+
 if not exist %openssl_out_dir%\%openssl_ver_name%.tar.gz (
 	call powershell -Command "Invoke-WebRequest -URI %full_openssl_url% -OutFile %openssl_out_dir%\%openssl_ver_name%.tar.gz"
 )
@@ -87,9 +139,9 @@ if exist "%sgxssl_dir%\Windows\package\lib\%PFM%\%CFG%\libsgx_tsgxssl.lib" (
 
 if not "!sgxssl_cached_id!"=="!sgxssl_build_id!" (
 	cd /d "%sgxssl_dir%\Windows"
-	cmd /C (echo | call "%build_script%" %PFM%_%CFG% %openssl_ver_name% no-clean SIM)
+	cmd /C (echo | call "%build_script%" %sgxssl_build_mode% %openssl_ver_name% no-clean SIM)
 	if !errorlevel! NEQ 0  (
-		echo "Error calling %build_script% %PFM%_%CFG% %openssl_ver_name% no-clean SIM"
+		echo "Error calling %build_script% %sgxssl_build_mode% %openssl_ver_name% no-clean SIM"
 		exit /b 1
 	)
     xcopy /E /H /I /y "%sgxssl_dir%\Windows\package" "%top_dir%\package"

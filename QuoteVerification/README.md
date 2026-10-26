@@ -63,6 +63,8 @@ Pre-requisites:
 > Prepare SgxSSL by running script "prepare_sgxssl.cmd" in dcap_source\QuoteVerification
   > prepare_sgxssl.cmd x64 Debug
   > prepare_sgxssl.cmd x64 Release
+  > prepare_sgxssl.cmd x64 CVE-2020-0551-CF-Release
+  > prepare_sgxssl.cmd x64 CVE-2020-0551-Load-Release
 
 > In dcap_source directory, use Visual Studio to open ``SGX_DCAP.sln`` and build
 ````
