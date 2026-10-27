@@ -33,7 +33,7 @@ CUR_MKFILE:= $(lastword $(MAKEFILE_LIST))
 
 QVE_DIR := ../ae/QvE
 
-.PHONY: all clean $(QVE_DIR) dcap_quoteverify tee_appraisal_tool
+.PHONY: all clean $(QVE_DIR) dcap_quoteverify tee_appraisal_tool common verification appraisal
 
 all: $(QVE_DIR) dcap_quoteverify
 
@@ -45,6 +45,17 @@ dcap_quoteverify: $(QVE_DIR)
 
 tee_appraisal_tool:
 	+$(MAKE) -C appraisal/tee_appraisal_tool
+
+# Standalone component builds (static archives). `dcap_quoteverify` links them
+# all into libsgx_dcap_quoteverify; these only exist to build one part alone.
+common:
+	+$(MAKE) -C common/linux
+
+verification:
+	+$(MAKE) -C verification/qvl_wrapper/linux
+
+appraisal:
+	+$(MAKE) -C appraisal/qal_wrapper libdcap_qal.a
 
 clean:
 	+$(MAKE) -C dcap_quoteverify/linux clean
@@ -58,15 +69,19 @@ clean:
 .PHONY: unittests test
 
 unittests:
-	+$(MAKE) -C $(QVE_DIR)              unittests
-	+$(MAKE) -C dcap_quoteverify/linux  unittests
-	+$(MAKE) -C appraisal/qal           unittests
+	+$(MAKE) -C $(QVE_DIR)                       unittests
+	+$(MAKE) -C common/linux                     unittests
+	+$(MAKE) -C verification/qvl_wrapper/linux   unittests
+	+$(MAKE) -C dcap_quoteverify/linux           unittests
+	+$(MAKE) -C appraisal/qal_wrapper            unittests
 	+$(MAKE) -C appraisal/tee_appraisal_tool/test all
 
 test:
-	+$(MAKE) -C $(QVE_DIR)              test
-	+$(MAKE) -C dcap_quoteverify/linux  test
-	+$(MAKE) -C appraisal/qal           test
+	+$(MAKE) -C $(QVE_DIR)                       test
+	+$(MAKE) -C common/linux                     test
+	+$(MAKE) -C verification/qvl_wrapper/linux   test
+	+$(MAKE) -C dcap_quoteverify/linux           test
+	+$(MAKE) -C appraisal/qal_wrapper            test
 	+$(MAKE) -C appraisal/tee_appraisal_tool/test test
 
 rebuild:

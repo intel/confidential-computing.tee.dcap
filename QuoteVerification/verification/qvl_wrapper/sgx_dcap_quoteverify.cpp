@@ -1249,7 +1249,7 @@ end:
 }
 
 #ifndef _MSC_VER
-#include "qal_common.h"
+quote3_error_t tee_qae_get_target_info(sgx_target_info_t *p_target_info); // Forward declaration; defined in appraisal/qal_wrapper/appraisal.cpp (was declared in QAL's qal_common.h)
 
 static quote3_error_t tee_verify_quote_qvt_internal(
     const uint8_t *p_quote,

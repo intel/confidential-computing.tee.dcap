@@ -5,16 +5,22 @@ VisualStudioVersion = 16.0.29806.167
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dcap_quoteverify", "dcap_quoteverify.vcxproj", "{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}"
 	ProjectSection(ProjectDependencies) = postProject
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21} = {6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13} = {B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}
 		{D122E31E-FDAC-4505-BCF2-285758985635} = {D122E31E-FDAC-4505-BCF2-285758985635}
 		{D860F500-9B86-43AC-AAF3-51173AC75B25} = {D860F500-9B86-43AC-AAF3-51173AC75B25}
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14} = {7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "..\..\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qv_common", "..\..\common\win\qv_common.vcxproj", "{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "..\..\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qvl_wrapper", "..\..\verification\qvl_wrapper\win\qvl_wrapper.vcxproj", "{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "..\..\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "..\..\verification\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "..\..\verification\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "..\..\verification\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -26,6 +32,14 @@ Global
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Debug|x64.Build.0 = Debug|x64
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Release|x64.ActiveCfg = Release|x64
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Release|x64.Build.0 = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Debug|x64.ActiveCfg = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Debug|x64.Build.0 = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Release|x64.ActiveCfg = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Release|x64.Build.0 = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Debug|x64.ActiveCfg = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Debug|x64.Build.0 = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Release|x64.ActiveCfg = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Release|x64.Build.0 = Release|x64
 		{D122E31E-FDAC-4505-BCF2-285758985635}.Debug|x64.ActiveCfg = Debug|x64
 		{D122E31E-FDAC-4505-BCF2-285758985635}.Debug|x64.Build.0 = Debug|x64
 		{D122E31E-FDAC-4505-BCF2-285758985635}.Release|x64.ActiveCfg = Release|x64

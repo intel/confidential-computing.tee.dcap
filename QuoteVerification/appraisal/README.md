@@ -1,10 +1,12 @@
+Layout: `QAL/` is the Quote Appraisal Library core (submodule), `qal_wrapper/` implements the APIs below on top of it, `tee_appraisal_tool/` is the tool described further down.
+
 ## Introduction
 The SGX/TDX Attestation Appraisal functionality is part of DCAP Attestation. Several APIs and one tool are provided for the appraisal functionality:
 
 > [!NOTE]
 > ### 🧩 This directory consumes the extracted Intel® DCAP Quote Appraisal Library
 >
-> Starting with [release 1.28](https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28), the *Quote Appraisal Library* sources (previously here, under `QuoteVerification/QAL/`) were split out into the dedicated [:octocat: confidential-computing.tee.dcap.qal](https://github.com/intel/confidential-computing.tee.dcap.qal) project, and are vendored back here as the `QuoteVerification/QAL` submodule.[^qal-split]
+> Starting with [release 1.28](https://github.com/intel/confidential-computing.tee.dcap/releases/tag/DCAP_1.28), the *Quote Appraisal Library* sources (previously here, under `QuoteVerification/QAL/`) were split out into the dedicated [:octocat: confidential-computing.tee.dcap.qal](https://github.com/intel/confidential-computing.tee.dcap.qal) project, and are vendored back here as the `QuoteVerification/appraisal/QAL` submodule.[^qal-split]
 >  - The `qal-extraction-1.28` *tag* captures the same source state ([🏷️ DCAP](https://github.com/intel/confidential-computing.tee.dcap/tree/qal-extraction-1.28) ↔ [🏷️ DCAP QAL](https://github.com/intel/confidential-computing.tee.dcap.qal/tree/qal-extraction-1.28)) at split.
 
 [^qal-split]: This is a source-layout change only: the consolidated build is unchanged and the released packages, installers and download locations are not affected.

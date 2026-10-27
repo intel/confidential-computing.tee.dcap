@@ -24,7 +24,7 @@ For more info visit: http://www.doxygen.nl/index.html.
 
 ## Build
 Requirements:
-The library is using the AttestationParsers code from the QuoteVerification\QVL project in this repository.
+The library is using the AttestationParsers code from the QuoteVerification\verification\QVL project in this repository.
 
 Linux:
 * make

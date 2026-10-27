@@ -123,7 +123,7 @@ jobs:
         patterns: |
           -external/**/*
           -QuoteVerification/QuoteVerificationService/**/*
-          -QuoteVerification/QVL/**/*
+          -QuoteVerification/verification/QVL/**/*
           -QuoteVerification/sgxssl/**/*
         input: sarif-results/${{ matrix.sarif-name }}.sarif
         output: sarif-results/${{ matrix.sarif-name }}.sarif

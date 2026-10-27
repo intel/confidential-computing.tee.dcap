@@ -18,7 +18,6 @@
 #define SGX_TRUSTED
 #endif
 
-#include "sgx_dcap_qv_internal.h"
 #include "qvl_compat_mem_s.h"
 
 #pragma GCC diagnostic push

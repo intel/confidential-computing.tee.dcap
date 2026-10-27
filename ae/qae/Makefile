@@ -38,9 +38,9 @@ WARM_Top_Path = $(DCAP_EXTERNAL_DIR)/wasm-micro-runtime
 WARM_Lib_SGX_Path = $(WARM_Top_Path)/product-mini/platforms/linux-sgx
 WARM_Lib_SGX_Build = $(WARM_Lib_SGX_Path)/build
 JWT_CPP_Path = $(DCAP_EXTERNAL_DIR)/jwt-cpp
-RAPIDJSON_DIR =  $(DCAP_QV_DIR)/QVL/Src/ThirdParty/rapidjson/include
+RAPIDJSON_DIR =  $(QVL_SRC_PATH)/ThirdParty/rapidjson/include
 SGXSSL_PACKAGE_PATH := $(DCAP_QV_DIR)/sgxssl/Linux/package
-QAL_DIR := $(DCAP_QV_DIR)/QAL
+QAL_DIR := $(QAL_ROOT_PATH)
 # TODO(QAL submodule): collapse the per-layer QAL -I below via the include/src split (all are used today).
 Enclave_Include_Paths := -I./ -I$(WARM_Top_Path)/core/iwasm/include \
                          -I$(WARM_Top_Path)/core/shared/utils \

@@ -11,7 +11,7 @@ PREBUILD_OPENSSL_PATH := $(DCAP_TOPDIR)/prebuilt/openssl
 FLAGS := -fpie -g -I./ \
 		-I$(SGX_SDK)/include \
 		-I$(DCAP_TOPDIR)/external/jwt-cpp/include \
-		-I../../QVL/Src/ThirdParty/rapidjson/include \
+		-I../../verification/QVL/Src/ThirdParty/rapidjson/include \
 		-I$(DCAP_TOPDIR)/QuoteGeneration/common/inc/internal/ \
 		-I$(DCAP_TOPDIR)/QuoteGeneration/common/inc/internal/linux/ \
 		-I$(PREBUILD_OPENSSL_PATH)/inc

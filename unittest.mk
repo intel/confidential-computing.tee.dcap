@@ -24,7 +24,9 @@ OBJ_COMMON_PATH := $(OBJ_PATH)/common
 OBJ_GEN_PATH    := $(OBJ_PATH)/gen
 
 SRC_TEST ?= $(wildcard $(TEST_PATH)/*.cpp)
-SRC_MOCK ?= $(wildcard $(TEST_PATH)/mock/*.cpp)
+# Overridable so components sharing test doubles can point at one copy.
+MOCK_PATH ?= $(TEST_PATH)/mock
+SRC_MOCK ?= $(wildcard $(MOCK_PATH)/*.cpp)
 
 # Generated thunks are SDK boilerplate; they live under build/ so the lcov
 # filters keep them out of the report.
@@ -33,7 +35,7 @@ GEN_HDR  := $(addprefix $(GEN_PATH)/,$(notdir $(EDL_FILES:.edl=_u.h)))
 GEN_SRC  := $(if $(EDL_HEADER_ONLY),,$(addprefix $(GEN_PATH)/,$(notdir $(EDL_FILES:.edl=_u.c))))
 
 OBJS_TEST   := $(patsubst $(TEST_PATH)/%.cpp,$(OBJ_TEST_PATH)/%.o,$(SRC_TEST))
-OBJS_MOCK   := $(patsubst $(TEST_PATH)/mock/%.cpp,$(OBJ_MOCK_PATH)/%.o,$(SRC_MOCK))
+OBJS_MOCK   := $(patsubst $(MOCK_PATH)/%.cpp,$(OBJ_MOCK_PATH)/%.o,$(SRC_MOCK))
 OBJS_SRC    := $(patsubst $(SRC_PATH)/%.cpp,$(OBJ_SRC_PATH)/%.o,$(SRC_UNDER_TEST)) \
                $(patsubst $(SRC_PATH)/%.c,$(OBJ_SRC_PATH)/%.o,$(C_SRC_UNDER_TEST))
 OBJS_COMMON := $(patsubst $(COMMON_SRC_PATH)/%.c,$(OBJ_COMMON_PATH)/%.o,$(C_SRC_COMMON))
@@ -116,7 +118,7 @@ $(OBJ_TEST_PATH)/%.o: $(TEST_PATH)/%.cpp | $(GEN_HDR)
 	@mkdir -p $(@D)
 	$(CXX) -c $(CXXFLAGS) $(TEST_INCLUDE) $< -o $@
 
-$(OBJ_MOCK_PATH)/%.o: $(TEST_PATH)/mock/%.cpp | $(GEN_HDR)
+$(OBJ_MOCK_PATH)/%.o: $(MOCK_PATH)/%.cpp | $(GEN_HDR)
 	@mkdir -p $(@D)
 	$(CXX) -c $(CXXFLAGS) $(TEST_INCLUDE) $< -o $@
 

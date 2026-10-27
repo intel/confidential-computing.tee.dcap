@@ -40,20 +40,26 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qpl", "QuoteGeneration\qpl\
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "dcap_quoteverify", "QuoteVerification\dcap_quoteverify\win\dcap_quoteverify.vcxproj", "{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}"
 	ProjectSection(ProjectDependencies) = postProject
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21} = {6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13} = {B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14} = {7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}
 		{D860F500-9B86-43AC-AAF3-51173AC75B25} = {D860F500-9B86-43AC-AAF3-51173AC75B25}
 		{D122E31E-FDAC-4505-BCF2-285758985635} = {D122E31E-FDAC-4505-BCF2-285758985635}
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "QuoteVerification\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qv_common", "QuoteVerification\common\win\qv_common.vcxproj", "{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "QuoteVerification\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qvl_wrapper", "QuoteVerification\verification\qvl_wrapper\win\qvl_wrapper.vcxproj", "{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_untrusted", "QuoteVerification\verification\QVL\qvl_core\win\QvlCore_untrusted\QvlCore_untrusted.vcxproj", "{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers_untrusted", "QuoteVerification\verification\QVL\Src\AttestationParsers\win\AttestationParsers_untrusted\AttestationParsers_untrusted.vcxproj", "{D122E31E-FDAC-4505-BCF2-285758985635}"
 	ProjectSection(ProjectDependencies) = postProject
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "QuoteVerification\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary_untrusted", "QuoteVerification\verification\QVL\Src\AttestationLibrary\win\AttestationLibrary_untrusted\AttestationLibrary_untrusted.vcxproj", "{D860F500-9B86-43AC-AAF3-51173AC75B25}"
 	ProjectSection(ProjectDependencies) = postProject
 		{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3} = {D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}
 	EndProjectSection
@@ -69,9 +75,9 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "tdx_logic", "QuoteGeneratio
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "PCKCertSelectionStaticLib", "tools\PCKCertSelection\PCKCertSelectionLib\PCKCertSelectionStaticLib.vcxproj", "{01DE0E1E-C95D-4F0B-B7FA-6D22D260ADDF}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary", "QuoteVerification\QVL\Src\AttestationLibrary\win\AttestationLibrary\AttestationLibrary.vcxproj", "{89A634D7-814D-44C2-89EB-E273A579BCB6}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationLibrary", "QuoteVerification\verification\QVL\Src\AttestationLibrary\win\AttestationLibrary\AttestationLibrary.vcxproj", "{89A634D7-814D-44C2-89EB-E273A579BCB6}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers", "QuoteVerification\QVL\Src\AttestationParsers\win\AttestationParsers\AttestationParsers.vcxproj", "{94C65EAA-A60A-427C-885E-E520A62B745C}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "AttestationParsers", "QuoteVerification\verification\QVL\Src\AttestationParsers\win\AttestationParsers\AttestationParsers.vcxproj", "{94C65EAA-A60A-427C-885E-E520A62B745C}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve", "ae\QvE\qve\qve.vcxproj", "{D3FBC2A5-18F3-4073-ABD9-74612E17A0C3}"
 	ProjectSection(ProjectDependencies) = postProject
@@ -80,7 +86,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve", "ae\QvE\qve\qve.vcxpr
 		{89A634D7-814D-44C2-89EB-E273A579BCB6} = {89A634D7-814D-44C2-89EB-E273A579BCB6}
 	EndProjectSection
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_trusted", "QuoteVerification\QVL\qvl_core\win\QvlCore_trusted\QvlCore_trusted.vcxproj", "{3F2A6B51-9C44-4E18-8D73-2B5E7A1C9F06}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_trusted", "QuoteVerification\verification\QVL\qvl_core\win\QvlCore_trusted\QvlCore_trusted.vcxproj", "{3F2A6B51-9C44-4E18-8D73-2B5E7A1C9F06}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve_test", "ae\QvE\Test\win\qve_test.vcxproj", "{1C19D1C4-99ED-4F59-9000-13676EA6F36B}"
 EndProject
@@ -221,6 +227,34 @@ Global
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Release|x64.Build.0 = Release|x64
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Simulation|x64.ActiveCfg = Release|x64
 		{977019E4-F963-49D2-B3CD-B0CE2FFB3FD0}.Simulation|x64.Build.0 = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.CVE-2020-0551-CF-Release|x64.ActiveCfg = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.CVE-2020-0551-CF-Release|x64.Build.0 = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.CVE-2020-0551-Load-Release|x64.ActiveCfg = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.CVE-2020-0551-Load-Release|x64.Build.0 = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Debug|x64.ActiveCfg = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Debug|x64.Build.0 = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Infra|x64.ActiveCfg = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Infra|x64.Build.0 = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Prerelease|x64.ActiveCfg = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Prerelease|x64.Build.0 = Debug|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Release|x64.ActiveCfg = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Release|x64.Build.0 = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Simulation|x64.ActiveCfg = Release|x64
+		{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}.Simulation|x64.Build.0 = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.CVE-2020-0551-CF-Release|x64.ActiveCfg = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.CVE-2020-0551-CF-Release|x64.Build.0 = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.CVE-2020-0551-Load-Release|x64.ActiveCfg = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.CVE-2020-0551-Load-Release|x64.Build.0 = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Debug|x64.ActiveCfg = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Debug|x64.Build.0 = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Infra|x64.ActiveCfg = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Infra|x64.Build.0 = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Prerelease|x64.ActiveCfg = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Prerelease|x64.Build.0 = Debug|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Release|x64.ActiveCfg = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Release|x64.Build.0 = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Simulation|x64.ActiveCfg = Release|x64
+		{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}.Simulation|x64.Build.0 = Release|x64
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}.CVE-2020-0551-CF-Release|x64.ActiveCfg = Release|x64
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}.CVE-2020-0551-CF-Release|x64.Build.0 = Release|x64
 		{7C4E1A92-5B38-4D6F-9E21-3A8F0C5D7B14}.CVE-2020-0551-Load-Release|x64.ActiveCfg = Release|x64

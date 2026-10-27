@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <_QvParentBuildTargets>$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))</_QvParentBuildTargets>
+  </PropertyGroup>
+  <Import Project="$(_QvParentBuildTargets)" Condition="Exists('$(_QvParentBuildTargets)')" />
+  <!--
+    A wrong DcapRoot does not fail on its own: missing include directories are
+    skipped silently, and same-named headers in the SGX SDK would be used instead.
+  -->
+  <Target Name="QvCheckDcapRoot" BeforeTargets="PrepareForBuild">
+    <Error Condition="'$(DcapRoot)' != '' and !Exists('$(DcapRoot)QuoteGeneration\common\inc\internal')"
+           Text="DcapRoot ($(DcapRoot)) does not point at the DCAP repository root." />
+  </Target>
+</Project>

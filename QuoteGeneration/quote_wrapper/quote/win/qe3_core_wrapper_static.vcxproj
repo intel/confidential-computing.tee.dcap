@@ -127,7 +127,7 @@
       <WarningLevel>Level4</WarningLevel>
       <Optimization>Disabled</Optimization>
       <PreprocessorDefinitions>_DEBUG;_WINDOWS;_USRDLL;QE3_CORE_WRAPPER_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)\include;.;..\inc;..\..\common\inc;..\..\..\pce_wrapper\inc;..\..\..\..\ae\qe3;..\..\..\common\inc\internal;..\..\..\common\inc\internal\win;..\..\..\..\ae\dep\inc;..\..\..\..\ae\dep\inc\internal;..\..\..\..\QuoteVerification\QVL\qvl_core</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)\include;.;..\inc;..\..\common\inc;..\..\..\pce_wrapper\inc;..\..\..\..\ae\qe3;..\..\..\common\inc\internal;..\..\..\common\inc\internal\win;..\..\..\..\ae\dep\inc;..\..\..\..\ae\dep\inc\internal;..\..\..\..\QuoteVerification\verification\QVL\qvl_core</AdditionalIncludeDirectories>
       <InterproceduralOptimization>NoIPO</InterproceduralOptimization>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <TreatWarningAsError>true</TreatWarningAsError>
@@ -200,7 +200,7 @@
       <FunctionLevelLinking>true</FunctionLevelLinking>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <PreprocessorDefinitions>NDEBUG;_WINDOWS;_USRDLL;QE3_CORE_WRAPPER_EXPORTS;DISABLE_TRACE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)\include;.;..\inc;..\..\common\inc;..\..\..\pce_wrapper\inc;..\..\..\..\ae\qe3;..\..\..\common\inc\internal;..\..\..\common\inc\internal\win;..\..\..\..\ae\dep\inc;..\..\..\..\ae\dep\inc\internal;..\..\..\..\QuoteVerification\QVL\qvl_core</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)\include;.;..\inc;..\..\common\inc;..\..\..\pce_wrapper\inc;..\..\..\..\ae\qe3;..\..\..\common\inc\internal;..\..\..\common\inc\internal\win;..\..\..\..\ae\dep\inc;..\..\..\..\ae\dep\inc\internal;..\..\..\..\QuoteVerification\verification\QVL\qvl_core</AdditionalIncludeDirectories>
       <InterproceduralOptimization>NoIPO</InterproceduralOptimization>
       <MultiProcessorCompilation>true</MultiProcessorCompilation>
       <TreatWarningAsError>true</TreatWarningAsError>

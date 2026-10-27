@@ -30,8 +30,9 @@ DCAP_QG_DIR				:= $(ROOT_DIR)
 PREBUILD_PATH	        := $(abspath $(DCAP_QG_DIR)/../prebuilt)
 DCAP_QV_DIR				:= $(abspath $(DCAP_QG_DIR)/../QuoteVerification)
 # QvlCore/QvlToken live at the QVL repo root, alongside Src/ rather than inside it.
-QVL_ROOT_PATH 			?= $(DCAP_QV_DIR)/QVL
+QVL_ROOT_PATH 			?= $(DCAP_QV_DIR)/verification/QVL
 QVL_SRC_PATH 			?= $(QVL_ROOT_PATH)/Src
+QAL_ROOT_PATH 			?= $(DCAP_QV_DIR)/appraisal/QAL
 SGXSSL_PACKAGE_PATH 	?= $(DCAP_QV_DIR)/sgxssl/Linux/package
 PREBUILD_OPENSSL_PATH	?= $(PREBUILD_PATH)/openssl
 

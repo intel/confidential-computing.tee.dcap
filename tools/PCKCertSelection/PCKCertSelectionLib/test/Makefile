@@ -6,7 +6,7 @@ include $(ROOT_PATH)/QuoteVerification/buildenv.mk
 
 SRC_PATH    := ..
 INC_PATH    := $(SRC_PATH)/../include
-QVL_PATH    := $(ROOT_PATH)/QuoteVerification/QVL/Src
+QVL_PATH    := $(ROOT_PATH)/QuoteVerification/verification/QVL/Src
 OPENSSL_DIR := $(ROOT_PATH)/prebuilt/openssl
 
 SRC_UNDER_TEST := $(SRC_PATH)/config_selector.cpp \

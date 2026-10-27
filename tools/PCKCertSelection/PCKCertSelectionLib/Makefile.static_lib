@@ -53,7 +53,7 @@ endif
 # QVL Attestation Parsers root directory
 # other projects, like tests project, that needs to build this library from a different tree must define QVL_DIR
 ifndef QVL_DIR
-	QVL_DIR		:= $(PROJ_ROOT_DIR)/../../QuoteVerification/QVL/Src
+	QVL_DIR		:= $(PROJ_ROOT_DIR)/../../QuoteVerification/verification/QVL/Src
 endif
 
 # QG root directory

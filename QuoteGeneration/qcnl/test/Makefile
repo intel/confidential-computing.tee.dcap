@@ -8,8 +8,8 @@ SRC_PATH := ..
 INC_PATH := $(SRC_PATH)/inc
 
 # rapidjson is pulled in transitively through qcnl_config.h. It ships in the
-# QVL submodule under QuoteVerification/.
-RAPIDJSON_PATH := $(ROOT_PATH)/QuoteVerification/QVL/Src/ThirdParty/rapidjson/include/rapidjson
+# QVL submodule under QuoteVerification/verification/.
+RAPIDJSON_PATH := $(ROOT_PATH)/QuoteVerification/verification/QVL/Src/ThirdParty/rapidjson/include/rapidjson
 
 SRC_UNDER_TEST := $(SRC_PATH)/qcnl_util.cpp \
                   $(SRC_PATH)/certification_service.cpp \

@@ -68,3 +68,21 @@ Pre-requisites:
 
 > In dcap_source directory, use Visual Studio to open ``SGX_DCAP.sln`` and build
 ````
+
+## Layout
+| Directory | Role |
+| --- | --- |
+| [`dcap_quoteverify/`](dcap_quoteverify) | `libsgx_dcap_quoteverify`: public headers, exports, packaging and Rust bindings. Links the parts below; no logic of its own. |
+| [`verification/`](verification) | Quote verification: QVL core (submodule) and its wrapper. |
+| [`appraisal/`](appraisal) | Quote appraisal: QAL core (submodule), its wrapper and `tee_appraisal_tool`. |
+| [`common/`](common) | QPL / uRTS loading and configuration shared by both wrappers. |
+
+`make` here builds everything above; `make verification`, `make appraisal` and `make common` build a single part (Linux).
+On Windows each part is its own project in `SGX_DCAP.sln`.
+
+Dependencies: `verification` and `appraisal` both use `common`.
+`verification` also calls `tee_qae_get_target_info` from `appraisal` for the QVT APIs (`tee_verify_quote_qvt*`), so its archive does not link on its own.
+The standalone archives are for building one part; `libsgx_dcap_quoteverify` links the component objects directly.
+
+> [!TIP]
+> Updating a checkout from before this layout: run `git submodule update --init --recursive`, then delete the leftover `QuoteVerification/QVL` and `QuoteVerification/QAL` directories (git cannot remove populated submodule directories on checkout).

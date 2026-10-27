@@ -1,5 +1,5 @@
 [submodule "QuoteVerification/QVL"]
-	path = QuoteVerification/QVL
+	path = QuoteVerification/verification/QVL
 	url = ../confidential-computing.tee.dcap.qvl.git
 	branch = .
 [submodule "external/wasm-micro-runtime"]
@@ -26,6 +26,6 @@
 	url = ../confidential-computing.tee.dcap.poe.git
 	branch = .
 [submodule "QuoteVerification/QAL"]
-	path = QuoteVerification/QAL
+	path = QuoteVerification/appraisal/QAL
 	url = ../confidential-computing.tee.dcap.qal.git
 	branch = .

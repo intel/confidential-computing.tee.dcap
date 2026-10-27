@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <!--
+    Picked up by every project below this directory, including the QVL
+    submodule. QVL's QvlPaths.props defaults DcapRoot to two levels above the
+    submodule; since the relayout the submodule sits one level deeper, so DCAP
+    supplies the right root here instead of changing the submodule.
+  -->
+  <PropertyGroup>
+    <_QvParentBuildProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))</_QvParentBuildProps>
+  </PropertyGroup>
+  <Import Project="$(_QvParentBuildProps)" Condition="Exists('$(_QvParentBuildProps)')" />
+  <PropertyGroup>
+    <DcapRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\'))</DcapRoot>
+  </PropertyGroup>
+</Project>

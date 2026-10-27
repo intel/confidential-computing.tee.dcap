@@ -11,9 +11,22 @@ WARM_Top_Path :=../../../external/wasm-micro-runtime/
 WARM_Lib_Path := $(WARM_Top_Path)/product-mini/platforms/linux/build/
 
 JWT_CPP_Path := ../../../external/jwt-cpp/
-RAPIDJSON_DIR :=  ../../QVL/Src/ThirdParty/rapidjson/include
+RAPIDJSON_DIR :=  ../../verification/QVL/Src/ThirdParty/rapidjson/include
 PREBUILD_OPENSSL_PATH := ../../../prebuilt/openssl
-QAL_DIR := $(DCAP_QV_DIR)/QAL
+QAL_DIR := $(QAL_ROOT_PATH)
+
+# DCAP owns sgx_dcap_qal.h (dcap_quoteverify/inc) and wrapped_sgx_dcap_qal.h
+# (here). Until QAL stops shipping its own copies, which the QAL sources still
+# include, fail the build and test targets (not clean) if a pair drifts.
+QAL_PUBLIC_HEADER := ../../dcap_quoteverify/inc/sgx_dcap_qal.h
+QAL_WRAPPED_HEADER := wrapped_sgx_dcap_qal.h
+.PHONY: check_qal_header
+check_qal_header:
+	@test ! -f $(QAL_DIR)/include/sgx_dcap_qal.h || cmp -s $(QAL_PUBLIC_HEADER) $(QAL_DIR)/include/sgx_dcap_qal.h || \
+		{ echo "$(QAL_PUBLIC_HEADER) differs from $(QAL_DIR)/include/sgx_dcap_qal.h" >&2; exit 1; }
+	@test ! -f $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h || cmp -s $(QAL_WRAPPED_HEADER) $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h || \
+		{ echo "$(QAL_WRAPPED_HEADER) differs from $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h" >&2; exit 1; }
+
 # All four QAL layer -I (qal_core/qal_token/common/include) are used: appraisal.cpp includes a header from each, and the engine layers compile with these flags.
 QAL_Include_Path := -I. \
                 -I$(SGX_SDK)/include \
@@ -23,6 +36,7 @@ QAL_Include_Path := -I. \
                 -I$(JWT_CPP_Path)/include   \
                 -I$(COMMON_DIR)/inc/internal \
                 -I../../dcap_quoteverify/inc \
+                -I../../common/inc \
                 -I$(QAL_DIR)/qal_core \
                 -I$(QAL_DIR)/qal_token \
                 -I$(QAL_DIR)/common \
@@ -82,19 +96,19 @@ all: $(Target_Lib_Name) $(Target_Static_Lib_Name) | $(BUILD_DIR)
 $(BUILD_DIR):
 	@$(MKDIR) $@
 
-$(Target_Lib_Name): $(QAL_Obj_Files) wasm_lib $(QVL_Cpp_Obj_Files)
+$(Target_Lib_Name): $(QAL_Obj_Files) wasm_lib $(QVL_Cpp_Obj_Files) | check_qal_header
 	$(CXX) $(CXXFLAGS) $(QAL_Obj_Files) $(QVL_Cpp_Obj_Files) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(QAL_Link_Flags) -o $@
 	ln -sf $(Target_Lib_Name) $(Target_Lib_Name).$(SGX_MAJOR_VER)
 
-$(Target_Static_Lib_Name): $(QAL_Obj_Files) wasm_lib
+$(Target_Static_Lib_Name): $(QAL_Obj_Files) wasm_lib | check_qal_header
 	 $(CP) $(WARM_Lib_Path)/libiwasm.a $@
 	 $(AR) rsD $@ $(QAL_Obj_Files)
 
-sgx_dcap_pcs_com.o: %.o:../../dcap_quoteverify/%.cpp
+sgx_dcap_pcs_com.o: %.o:../../common/%.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
-config.o: %.o:../../dcap_quoteverify/linux/%.cpp
+config.o: %.o:../../common/linux/%.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
-sgx_urts_wrapper.o: %.o:../../dcap_quoteverify/sgx_urts_wrapper.cpp
+sgx_urts_wrapper.o: %.o:../../common/sgx_urts_wrapper.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
 
 qae_u.h: $(SGX_EDGER8R) ../../../ae/qae/qae.edl
@@ -139,7 +153,7 @@ clean:
 	$(RM) $(QAL_Obj_Files) $(Target_Lib_Name) $(Target_Lib_Name).$(SGX_MAJOR_VER) $(Target_Static_Lib_Name) $(BUILD_DIR)/$(Target_Lib_Name) $(QVL_Cpp_Obj_Files)
 	$(RM) -r $(WARM_Lib_Path) qae_u.*
 	+$(MAKE) -C test        clean
-	+$(MAKE) -C ../../QAL/common/test clean
+	+$(MAKE) -C $(QAL_DIR)/common/test clean $(QAL_TEST_EXTERNALS)
 
 rebuild:
 	$(MAKE)  clean
@@ -148,13 +162,17 @@ rebuild:
 # Unit tests for ./ and for the QAL engine common layer.
 .PHONY: unittests test
 
-unittests:
-	+$(MAKE) -C test        all
-	+$(MAKE) -C ../../QAL/common/test all
+# QAL's own test Makefile looks for gtest/jwt-cpp two levels above the submodule;
+# point it at DCAP's external/ explicitly.
+QAL_TEST_EXTERNALS := GTEST_SRC=$(abspath $(DCAP_EXTERNAL_DIR))/gtest/src JWT_ROOT=$(abspath $(DCAP_EXTERNAL_DIR))/jwt-cpp
 
-test:
+unittests: | check_qal_header
+	+$(MAKE) -C test        all
+	+$(MAKE) -C $(QAL_DIR)/common/test all $(QAL_TEST_EXTERNALS)
+
+test: | check_qal_header
 	+$(MAKE) -C test        test
-	+$(MAKE) -C ../../QAL/common/test test
+	+$(MAKE) -C $(QAL_DIR)/common/test test $(QAL_TEST_EXTERNALS)
 
 # Last, not first: its `coverage` target would otherwise become the default
 # goal ahead of `all`.

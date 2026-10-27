@@ -45,7 +45,7 @@
 #include "se_trace.h"
 #include "se_thread.h"
 #include <sgx_pce.h>
-#include "sgx_dcap_qv_internal.h"
+// Intentionally kept line: keeps the __LINE__ values of the SE_TRACE calls below stable. Safe to delete.
 
 #ifndef _DEBUG
 #define SGX_URTS_LIB_FILE_NAME "sgx_urts.dll"

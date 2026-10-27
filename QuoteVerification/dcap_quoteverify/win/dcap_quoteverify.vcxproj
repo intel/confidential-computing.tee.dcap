@@ -104,7 +104,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL/Src;$(ProjectDir)..\..\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;..\..\common\inc;..\..\verification\qvl_wrapper\inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\verification\QVL\qvl_core\;..\..\verification\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\verification\QVL/Src;$(ProjectDir)..\..\verification\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\verification\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -137,7 +137,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL/Src;$(ProjectDir)..\..\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;..\..\common\inc;..\..\verification\qvl_wrapper\inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\verification\QVL\qvl_core\;..\..\verification\QVL\qvl_core\include;$(ProjectDir)..\..\verification\QVL/Src;$(ProjectDir)..\..\verification\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\verification\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -169,7 +169,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL/Src;$(ProjectDir)..\..\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;..\..\common\inc;..\..\verification\qvl_wrapper\inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\verification\QVL\qvl_core\;..\..\verification\QVL\qvl_core\include;$(ProjectDir)..\..\verification\QVL/Src;$(ProjectDir)..\..\verification\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\verification\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -202,7 +202,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL/Src;$(ProjectDir)..\..\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;../inc;..\..\common\inc;..\..\verification\qvl_wrapper\inc;$(ProjectDir)..\..\/../QuoteGeneration/quote_wrapper/common/inc;$(ProjectDir)..\..\/../QuoteGeneration/common/inc/internal;..\..\..\ae\QvE\Include;..\..\verification\QVL\qvl_core\;..\..\verification\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\verification\QVL/Src;$(ProjectDir)..\..\verification\QVL/Src/AttestationCommons/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\verification\QVL/Src/ThirdParty/rapidjson/include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\verification\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -229,53 +229,28 @@
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_thread.c" />
-    <ClCompile Include="..\..\..\QuoteGeneration\common\src\se_trace.c" />
-    <ClCompile Include="..\sgx_dcap_quoteverify.cpp" />
-    <ClCompile Include="..\sgx_dcap_pcs_com.cpp" />
-    <ClCompile Include="..\sgx_urts_wrapper.cpp" />
-    <ClCompile Include="..\tee_qv_class.cpp" />
-    <ClCompile Include="dllmain.cpp" />
-    <ClCompile Include="qve_parser.cpp" />
-    <ClCompile Include="qve_u.c">
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
-      </PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
-      </PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
-      </PrecompiledHeader>
-      <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-      </PrecompiledHeader>
-    </ClCompile>
-  </ItemGroup>
-  <ItemGroup>
-    <CustomBuild Include="..\..\..\ae\QvE\qve\qve.edl">
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Creating untrusted proxy/bridge routines</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Creating untrusted proxy/bridge routines</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">Creating untrusted proxy/bridge routines</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-      <Command Condition="'$(Configuration)|$(Platform)'=='Release|x64'">"$(SGXSDKInstallPath)\bin\x64\Release\sgx_edger8r.exe" --untrusted ".\..\..\..\ae\QvE\qve\qve.edl" --search-path ".\..\..\..\ae\QvE\qve" --search-path "$(SGXSDKInstallPath)\include" --search-path "$(ProjectDir)..\..\package\include"</Command>
-      <Message Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Creating untrusted proxy/bridge routines</Message>
-      <Outputs Condition="'$(Configuration)|$(Platform)'=='Release|x64'">$(ProjectDir)%(Filename)_u.h;$(ProjectDir)%(Filename)_u.c;%(Outputs)</Outputs>
-    </CustomBuild>
     <None Include="sgx_dcap_quoteverify.def" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\inc\sgx_dcap_pcs_com.h" />
     <ClInclude Include="..\inc\sgx_dcap_quoteverify.h" />
-    <ClInclude Include="..\inc\sgx_dcap_qv_internal.h" />
-    <ClInclude Include="..\inc\tee_qv_class.h" />
-    <ClInclude Include="qve_u.h" />
     <ClInclude Include="resource.h" />
     <ClInclude Include="resource1.h" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="sgx_dcap_quoteverify.rc" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Objects, not .lib: UseLibraryDependencyInputs keeps the link identical to compiling them here. -->
+    <ProjectReference Include="..\..\common\win\qv_common.vcxproj">
+      <Project>{6E3B8A51-2C4D-4F7E-9A1B-3D5C7E9F0A21}</Project>
+      <LinkLibraryDependencies>true</LinkLibraryDependencies>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
+    <ProjectReference Include="..\..\verification\qvl_wrapper\win\qvl_wrapper.vcxproj">
+      <Project>{B4D2F6A8-1E3C-4B5D-8F7A-9C0E2D4B6A13}</Project>
+      <LinkLibraryDependencies>true</LinkLibraryDependencies>
+      <UseLibraryDependencyInputs>true</UseLibraryDependencyInputs>
+    </ProjectReference>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

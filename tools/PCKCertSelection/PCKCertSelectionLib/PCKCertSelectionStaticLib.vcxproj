@@ -128,7 +128,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;PCKCertSelectionLIB_EXPORTS;_WINDOWS;_USRDLL;ATTESTATIONPARSERS_STATIC;%(PreprocessorDefinitions);IS_STATIC_LIB</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal</AdditionalIncludeDirectories>
       <ExceptionHandling>SyncCThrow</ExceptionHandling>
       <LanguageStandard>stdcpp14</LanguageStandard>
     </ClCompile>
@@ -149,7 +149,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>_DEBUG;PCKCertSelectionLIB_EXPORTS;_WINDOWS;_USRDLL;ATTESTATIONPARSERS_STATIC;PCK_CERT_SELECTION_WITH_COMPONENT;IS_STATIC_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src;$(ProjectDir)..\..\..\prebuilt\openssl\inc;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationCommons/include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationCommons/include/Utils</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src;$(ProjectDir)..\..\..\prebuilt\openssl\inc;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons/include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons/include/Utils</AdditionalIncludeDirectories>
       <ExceptionHandling>SyncCThrow</ExceptionHandling>
       <LanguageStandard>stdcpp14</LanguageStandard>
       <TreatWarningAsError>true</TreatWarningAsError>
@@ -187,7 +187,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;PCKCertSelectionLIB_EXPORTS;_WINDOWS;_USRDLL;ATTESTATIONPARSERS_STATIC;%(PreprocessorDefinitions);IS_STATIC_LIB</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal</AdditionalIncludeDirectories>
       <ExceptionHandling>SyncCThrow</ExceptionHandling>
       <LanguageStandard>stdcpp14</LanguageStandard>
     </ClCompile>
@@ -212,7 +212,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>NDEBUG;PCKCertSelectionLIB_EXPORTS;_WINDOWS;_USRDLL;ATTESTATIONPARSERS_STATIC;PCK_CERT_SELECTION_WITH_COMPONENT;IS_STATIC_LIB;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
-      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src;$(ProjectDir)..\..\..\prebuilt\openssl\inc;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationCommons/include;$(ProjectDir)\..\..\..\QuoteVerification\QVL\Src\AttestationCommons/include/Utils</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(ProjectDir)\..\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src;$(ProjectDir)..\..\..\prebuilt\openssl\inc;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\..\QuoteGeneration\common\inc\internal;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons/include;$(ProjectDir)\..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons/include/Utils</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ExceptionHandling>SyncCThrow</ExceptionHandling>
       <LanguageStandard>stdcpp14</LanguageStandard>
@@ -266,19 +266,19 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\JsonParser.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TcbComponent.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TcbInfo.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TcbLevel.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TdxModule.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TdxModuleIdentity.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TdxModuleTcb.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\TdxModuleTcbLevel.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\OpensslHelpers\OidUtils.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509/ProcessorPckCertificate.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\ParserUtils.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\src\Utils\GMTime.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\src\Utils\TimeUtils.cpp">
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\JsonParser.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TcbComponent.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TcbInfo.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TcbLevel.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TdxModule.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TdxModuleIdentity.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TdxModuleTcb.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\TdxModuleTcbLevel.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\OpensslHelpers\OidUtils.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509/ProcessorPckCertificate.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\ParserUtils.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons\src\Utils\GMTime.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons\src\Utils\TimeUtils.cpp">
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">4996;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">4996;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Infra|Win32'">4996;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
@@ -286,13 +286,13 @@
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Release|x64'">4996;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
       <DisableSpecificWarnings Condition="'$(Configuration)|$(Platform)'=='Infra|x64'">4996;4267;%(DisableSpecificWarnings)</DisableSpecificWarnings>
     </ClCompile>
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\Certificate.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\DistinguishedName.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\Extension.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\PckCertificate.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\Signature.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\Tcb.cpp" />
-    <ClCompile Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509\Validity.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\Certificate.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\DistinguishedName.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\Extension.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\PckCertificate.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\Signature.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\Tcb.cpp" />
+    <ClCompile Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509\Validity.cpp" />
     <ClCompile Include="config_selector.cpp" />
     <ClCompile Include="dllmain.cpp" />
     <ClCompile Include="pck_cert_selection.cpp" />
@@ -303,50 +303,50 @@
     <ClCompile Include="tcb_manager.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\include\SgxEcdsaAttestation\AttestationParsers.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\Json\JsonParser.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\OpensslHelpers\Bytes.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\OpensslHelpers\OidUtils.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\OpensslHelpers\OpensslInit.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\OpensslHelpers\OpensslTypes.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\ParserUtils.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationCommons\include\Utils\TimeUtils.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\AttestationParsers\src\X509Constants.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\allocators.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\document.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\encodedstream.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\encodings.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\error\en.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\error\error.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\filereadstream.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\filewritestream.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\fwd.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\biginteger.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\diyfp.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\dtoa.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\ieee754.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\itoa.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\meta.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\pow10.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\regex.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\stack.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\strfunc.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\strtod.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\swap.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\istreamwrapper.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\memorybuffer.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\memorystream.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\msinttypes\inttypes.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\msinttypes\stdint.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\ostreamwrapper.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\pointer.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\prettywriter.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\rapidjson.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\reader.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\schema.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\stream.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\stringbuffer.h" />
-    <ClInclude Include="..\..\..\QuoteVerification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\writer.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\include\SgxEcdsaAttestation\AttestationParsers.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\Json\JsonParser.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\OpensslHelpers\Bytes.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\OpensslHelpers\OidUtils.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\OpensslHelpers\OpensslInit.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\OpensslHelpers\OpensslTypes.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\ParserUtils.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationCommons\include\Utils\TimeUtils.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\AttestationParsers\src\X509Constants.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\allocators.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\document.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\encodedstream.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\encodings.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\error\en.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\error\error.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\filereadstream.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\filewritestream.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\fwd.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\biginteger.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\diyfp.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\dtoa.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\ieee754.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\itoa.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\meta.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\pow10.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\regex.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\stack.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\strfunc.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\strtod.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\internal\swap.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\istreamwrapper.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\memorybuffer.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\memorystream.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\msinttypes\inttypes.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\msinttypes\stdint.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\ostreamwrapper.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\pointer.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\prettywriter.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\rapidjson.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\reader.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\schema.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\stream.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\stringbuffer.h" />
+    <ClInclude Include="..\..\..\QuoteVerification\verification\QVL\Src\ThirdParty\rapidjson\include\rapidjson\writer.h" />
     <ClInclude Include="..\include\pck_cert_selection.h" />
     <ClInclude Include="config_selector.h" />
     <ClInclude Include="constants.h" />

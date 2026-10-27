@@ -2,5 +2,5 @@ name: "CodeQL config"
 paths-ignore:
   - external
   - QuoteVerification/QuoteVerificationService
-  - QuoteVerification/QVL
+  - QuoteVerification/verification/QVL
   - QuoteVerification/sgxssl
