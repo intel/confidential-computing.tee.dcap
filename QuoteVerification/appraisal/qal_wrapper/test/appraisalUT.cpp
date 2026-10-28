@@ -5,7 +5,7 @@
 #include <cstring>
 #include <cstdlib>
 
-#include "sgx_dcap_qal.h"
+#include "wrapped_sgx_dcap_qal.h"
 #include "qal_common.h"
 
 namespace {

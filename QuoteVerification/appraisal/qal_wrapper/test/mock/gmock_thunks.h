@@ -6,7 +6,6 @@
 
 #include <gmock/gmock.h>
 
-#include "sgx_dcap_qal.h"
 #include "wrapped_sgx_dcap_qal.h"
 #include "qae_wrapper.h"
 #include "qal_json.h"

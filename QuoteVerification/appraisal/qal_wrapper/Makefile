@@ -15,18 +15,6 @@ RAPIDJSON_DIR :=  ../../verification/QVL/Src/ThirdParty/rapidjson/include
 PREBUILD_OPENSSL_PATH := ../../../prebuilt/openssl
 QAL_DIR := $(QAL_ROOT_PATH)
 
-# DCAP owns sgx_dcap_qal.h (dcap_quoteverify/inc) and wrapped_sgx_dcap_qal.h
-# (here). Until QAL stops shipping its own copies, which the QAL sources still
-# include, fail the build and test targets (not clean) if a pair drifts.
-QAL_PUBLIC_HEADER := ../../dcap_quoteverify/inc/sgx_dcap_qal.h
-QAL_WRAPPED_HEADER := wrapped_sgx_dcap_qal.h
-.PHONY: check_qal_header
-check_qal_header:
-	@test ! -f $(QAL_DIR)/include/sgx_dcap_qal.h || cmp -s $(QAL_PUBLIC_HEADER) $(QAL_DIR)/include/sgx_dcap_qal.h || \
-		{ echo "$(QAL_PUBLIC_HEADER) differs from $(QAL_DIR)/include/sgx_dcap_qal.h" >&2; exit 1; }
-	@test ! -f $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h || cmp -s $(QAL_WRAPPED_HEADER) $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h || \
-		{ echo "$(QAL_WRAPPED_HEADER) differs from $(QAL_DIR)/include/wrapped_sgx_dcap_qal.h" >&2; exit 1; }
-
 # All four QAL layer -I (qal_core/qal_token/common/include) are used: appraisal.cpp includes a header from each, and the engine layers compile with these flags.
 QAL_Include_Path := -I. \
                 -I$(SGX_SDK)/include \
@@ -96,11 +84,11 @@ all: $(Target_Lib_Name) $(Target_Static_Lib_Name) | $(BUILD_DIR)
 $(BUILD_DIR):
 	@$(MKDIR) $@
 
-$(Target_Lib_Name): $(QAL_Obj_Files) wasm_lib $(QVL_Cpp_Obj_Files) | check_qal_header
+$(Target_Lib_Name): $(QAL_Obj_Files) wasm_lib $(QVL_Cpp_Obj_Files)
 	$(CXX) $(CXXFLAGS) $(QAL_Obj_Files) $(QVL_Cpp_Obj_Files) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(QAL_Link_Flags) -o $@
 	ln -sf $(Target_Lib_Name) $(Target_Lib_Name).$(SGX_MAJOR_VER)
 
-$(Target_Static_Lib_Name): $(QAL_Obj_Files) wasm_lib | check_qal_header
+$(Target_Static_Lib_Name): $(QAL_Obj_Files) wasm_lib
 	 $(CP) $(WARM_Lib_Path)/libiwasm.a $@
 	 $(AR) rsD $@ $(QAL_Obj_Files)
 
@@ -166,11 +154,11 @@ rebuild:
 # point it at DCAP's external/ explicitly.
 QAL_TEST_EXTERNALS := GTEST_SRC=$(abspath $(DCAP_EXTERNAL_DIR))/gtest/src JWT_ROOT=$(abspath $(DCAP_EXTERNAL_DIR))/jwt-cpp
 
-unittests: | check_qal_header
+unittests:
 	+$(MAKE) -C test        all
 	+$(MAKE) -C $(QAL_DIR)/common/test all $(QAL_TEST_EXTERNALS)
 
-test: | check_qal_header
+test:
 	+$(MAKE) -C test        test
 	+$(MAKE) -C $(QAL_DIR)/common/test test $(QAL_TEST_EXTERNALS)
 

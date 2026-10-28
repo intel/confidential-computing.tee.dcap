@@ -32,6 +32,7 @@
 #include "sgx_error.h"
 #include <sgx_ql_quote.h>
 #include <time.h>
+#include <sgx_dcap_qal_types.h>  // from SGX SDK / libsgx-headers >= 2.29
 
 #if defined(__cplusplus)
 extern "C"
