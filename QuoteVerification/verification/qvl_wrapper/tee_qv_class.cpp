@@ -203,8 +203,8 @@ quote3_error_t sgx_qv::tee_get_verify_token(
     uint8_t **p_verification_result_token,
     tee_attestation_env_t att_env) {
 
-    // No QvE report on the untrusted path; the parameter exists for the enclave
-    // override of this virtual.
+    // No QvE report on the untrusted path, so no caller nonce in the token either;
+    // the parameter exists for the enclave override of this virtual.
     (void)p_qve_report_info;
 
     const uint8_t *root_pub_key = NULL;
@@ -220,6 +220,7 @@ quote3_error_t sgx_qv::tee_get_verify_token(
         p_quote_collateral,
         p_user_data,
         user_data_size,
+        NULL,
         verification_result_token_buffer_size,
         p_verification_result_token,
         root_pub_key,

@@ -74,11 +74,12 @@ quote3_error_t qvl_token_verify_quote_qvt(
     time_t c,
     const struct _sgx_ql_qve_collateral_t *d,
     const uint8_t *f, uint32_t g,
+    const sgx_quote_nonce_t *n,
     uint32_t *h, uint8_t **i,
     const uint8_t *j, uint32_t k)
 {
     if (g_qvl_mock) {
-        return g_qvl_mock->qvl_token_verify_quote_qvt(a, b, c, d, f, g, h, i, j, k);
+        return g_qvl_mock->qvl_token_verify_quote_qvt(a, b, c, d, f, g, n, h, i, j, k);
     }
     return SGX_QL_SUCCESS;
 }

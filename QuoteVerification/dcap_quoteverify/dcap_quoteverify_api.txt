@@ -197,6 +197,9 @@ Parameters:
     p_quote, quote_size, p_quote_collateral, p_qve_report_info, p_user_data,
     p_verification_result_token_buffer_size, p_verification_result_token
         As for tee_verify_quote_qvt.
+        When p_qve_report_info is not NULL, its nonce.rand is echoed in every
+        audit section of the token as audit.caller_nonce (base64). The relying
+        party should compare it with the nonce it sent.
     collateral_size [In] - size of the quote collateral
     att_env [In]
         As for tee_verify_quote_env, including the same QvE and collateral notes.

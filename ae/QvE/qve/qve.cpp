@@ -491,6 +491,7 @@ quote3_error_t  tee_qve_verify_quote_qvt(
     quote3_error_t dcap_ret = qvl_token_verify_quote_qvt(p_quote, quote_size, current_time,
         p_quote_collateral,
         p_user_data, user_data_size,
+        (p_qve_report_info != NULL ? &p_qve_report_info->nonce : NULL),
         p_verification_result_token_buffer_size, &tmp_result_token,
         INTEL_ROOT_PUB_KEY, sizeof(INTEL_ROOT_PUB_KEY));
 

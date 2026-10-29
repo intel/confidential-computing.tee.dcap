@@ -50,6 +50,7 @@ public:
                  time_t,
                  const struct _sgx_ql_qve_collateral_t *,
                  const uint8_t *, uint32_t,
+                 const sgx_quote_nonce_t *,
                  uint32_t *, uint8_t **,
                  const uint8_t *, uint32_t));
     MOCK_METHOD(quote3_error_t, sgx_qvl_get_fmspc_ca_from_quote,

@@ -159,3 +159,26 @@ TEST(TeeQvClassTest, SgxQv_MapModelToFmspc_UnknownEnvironmentRejectedBeforeQvl)
               qv.tee_map_model_to_fmspc("00000000FX060C0000000080",
                                         static_cast<tee_attestation_env_t>(99), fmspc));
 }
+
+// An untrusted token cannot prove freshness, so it must not echo a caller nonce.
+TEST(TeeQvClassTest, SgxQv_GetVerifyToken_DoesNotForwardCallerNonce)
+{
+    dcap_qv_test::QvlMockScope qvl;
+    const sgx_quote_nonce_t *seen_nonce = reinterpret_cast<const sgx_quote_nonce_t *>(1);
+    EXPECT_CALL(*qvl, qvl_token_verify_quote_qvt(_, _, _, _, _, _, _, _, _, _, _))
+        .Times(1)
+        .WillOnce(DoAll(SaveArg<6>(&seen_nonce), Return(SGX_QL_SUCCESS)));
+
+    uint8_t quote[1] = {0};
+    sgx_ql_qve_collateral_t collateral{};
+    sgx_ql_qe_report_info_t report_info{};
+    std::memset(report_info.nonce.rand, 0xA5, sizeof(report_info.nonce.rand));
+    uint32_t token_size = 0;
+    uint8_t *token = nullptr;
+
+    sgx_qv qv;
+    EXPECT_EQ(SGX_QL_SUCCESS,
+              qv.tee_get_verify_token(quote, sizeof(quote), 1, &collateral, &report_info,
+                                      nullptr, 0, &token_size, &token, TEE_ATT_ENV_LIV));
+    EXPECT_EQ(nullptr, seen_nonce);
+}

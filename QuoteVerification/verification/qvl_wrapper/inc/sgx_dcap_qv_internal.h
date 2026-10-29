@@ -87,6 +87,7 @@ quote3_error_t  qvl_token_verify_quote_qvt(
     const sgx_ql_qve_collateral_t *p_quote_collateral,
     const uint8_t *p_user_data,
     uint32_t user_data_size,
+    const sgx_quote_nonce_t *p_caller_nonce,
     uint32_t *verification_result_token_buffer_size,
     uint8_t **p_verification_result_token,
     const uint8_t *root_pub_key,

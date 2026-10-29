@@ -1357,6 +1357,10 @@ static quote3_error_t tee_verify_quote_qvt_internal(
                 SE_TRACE(SE_TRACE_DEBUG,"Error: tee_qae_get_target_info failed: 0x%04x\n", qve_ret);
                 break;
             }
+
+            // QvE echoes it into the token as audit.caller_nonce.
+            static_assert(sizeof(tmp_report_info.nonce) == sizeof(p_qve_report_info->nonce), "Nonce size mismatch between tmp_report_info and p_qve_report_info");
+            memcpy_s(&tmp_report_info.nonce, sizeof(tmp_report_info.nonce), &p_qve_report_info->nonce, sizeof(p_qve_report_info->nonce));
         }
 
         //in case input collateral is NULL, dynamically load and call QPL to retrieve verification collateral
