@@ -93,7 +93,7 @@ Gen_Trusted_Source := qae_t.c
 Gen_Trusted_Object := qae_t.o
 
 COMMON_Cpp_Objects := ec_key.o
-QAL_CORE_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o
+QAL_CORE_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o qal_engine.o
 QAL_TOKEN_Cpp_Objects := qal_json.o qal_auth.o
 
 Enclave_Objects := $(sort $(Gen_Trusted_Object) $(COMMON_Cpp_Objects) $(QAL_CORE_Cpp_Objects) $(QAL_TOKEN_Cpp_Objects) $(Enclave_Cpp_Objects))

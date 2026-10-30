@@ -54,7 +54,8 @@ QV_QVLW_INC     := -I$(QVE_SRC_PATH)/Include \
 QV_QAL_COMMON_INC := -I$(PREBUILD_OPENSSL_PATH)/inc \
                    -I$(QVL_SRC_PATH)/ThirdParty/rapidjson/include \
                    -isystem$(DCAP_EXTERNAL_DIR)/jwt-cpp/include \
-                   -I$(QAL_DIR)/common
+                   -I$(QAL_DIR)/common \
+                   -I$(QAL_DIR)/include
 
 SGX_COMMON_CFLAGS	+= $(CFLAGS) -g -fPIC -Wno-attributes -USGX_TRUSTED
 SGX_COMMON_CXXFLAGS	+= $(CXXFLAGS) -g -fPIC -USGX_TRUSTED

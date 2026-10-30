@@ -57,7 +57,7 @@ QAL_CXX_Obj_Files := $(QAL_Cpp_Files:.cpp=.o)
 QAL_CXX_Common_Objs := ec_key.o qal_trace.o
 
 QAL_CORE_DIR := $(QAL_DIR)/qal_core
-QAL_CORE_Obj_Files := opa_wasm.o opa_helper.o opa_builtins.o
+QAL_CORE_Obj_Files := opa_wasm.o opa_helper.o opa_builtins.o qal_engine.o
 
 QAL_TOKEN_DIR := $(QAL_DIR)/qal_token
 QAL_TOKEN_Obj_Files := qal_json.o qal_auth.o

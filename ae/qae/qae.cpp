@@ -5,10 +5,7 @@
 
 #include "pthread.h"
 #include "qae_t.h"
-#include "opa_wasm.h"
-#include "qal_common.h"
-#include "qal_auth.h"
-#include "qal_json.h"
+#include <qal_engine.h> // From QAL
 #include "sgx_trts.h"
 #include "sgx_report.h"
 #include "sgx_utils.h"
@@ -20,6 +17,11 @@
 #include <stdarg.h>
 #include <string.h>
 #include <assert.h>
+#include <algorithm>
+#include <iterator>
+#include <vector>
+
+#define CHECK_SGX_ERROR_BREAK(sgx_ret) if(sgx_ret != SGX_SUCCESS){ break;}
 
 /* Maximum byte length (excluding NUL) accepted for a single policy or token
  * string. ECALL entry validation and copy loops enforce this via
@@ -40,7 +42,7 @@ static quote3_error_t qae_fetch_default_platform_policy(const uint8_t *fmspc,
     quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
     uint8_t *p_tmp = NULL;
     uint32_t tmp_size = 0;
-    sgx_status_t sgx_ret = ocall_get_default_platform_policy(&ret, fmspc, FMSPC_SIZE, &p_tmp, &tmp_size);
+    sgx_status_t sgx_ret = ocall_get_default_platform_policy(&ret, fmspc, QAL_FMSPC_SIZE, &p_tmp, &tmp_size);
     if (sgx_ret != SGX_SUCCESS || ret != SGX_QL_SUCCESS)
         return SGX_QL_ERROR_UNEXPECTED;
     if (tmp_size == 0 || p_tmp == NULL || !sgx_is_outside_enclave(p_tmp, tmp_size))
@@ -174,13 +176,7 @@ static quote3_error_t verify_jwt_is_signed(const char *p_jwt_str)
     {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    std::string sig = "", jwk_str = "";
-    auto payload = get_info_from_jwt(p_jwt_str, NULL, PAYLOAD, sig, jwk_str);
-    if (payload.empty() || sig.empty() || jwk_str.empty())
-    {
-        return SGX_QL_ERROR_INVALID_PARAMETER;
-    }
-    return SGX_QL_SUCCESS;
+    return qal_check_jwt_signed(p_jwt_str);
 }
 
 static quote3_error_t generate_qae_report_for_appraisal(const char *p_verification_result_token,
@@ -318,7 +314,6 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
     quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
     uint32_t tmp_appraisal_result_buf_size = 0;
     uint8_t *tmp_appraisal_result_token = NULL;
-    std::string json_str = "";
     uint8_t **tmp_qaps = NULL;
     int res = 0;
     uint8_t *buf = NULL;
@@ -361,46 +356,31 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
         }
         try
         {
-            uint8_t fmspc[FMSPC_SIZE] = {0};
+            uint8_t fmspc[QAL_FMSPC_SIZE] = {0};
             bool need_policy = false;
-            construct_json_ctx *ctx = NULL;
-            ret = construct_complete_json_parse(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            qal_appraisal_ctx_t *ctx = NULL;
+            ret = qal_appraisal_parse(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, &ctx, fmspc, &need_policy);
             if (ret != SGX_QL_SUCCESS)
             {
                 break;
             }
             uint8_t *p_platform_policy = NULL;
             uint32_t platform_policy_size = 0;
-            quote3_error_t fetch_ret = SGX_QL_SUCCESS;
             if (need_policy)
             {
                 // OOM is fatal; any other fetch failure -> NULL -> strict fallback.
-                fetch_ret = qae_fetch_default_platform_policy(fmspc, &p_platform_policy, &platform_policy_size);
+                if (qae_fetch_default_platform_policy(fmspc, &p_platform_policy, &platform_policy_size) == SGX_QL_ERROR_OUT_OF_MEMORY)
+                {
+                    free(p_platform_policy);
+                    qal_appraisal_ctx_free(ctx);
+                    ret = SGX_QL_ERROR_OUT_OF_MEMORY;
+                    break;
+                }
             }
-            // finalize consumes ctx (frees it even on error).
-            ret = construct_complete_json_finalize(ctx, p_platform_policy, platform_policy_size, json_str);
-            if (p_platform_policy != NULL)
-            {
-                free(p_platform_policy);
-            }
-            if (fetch_ret == SGX_QL_ERROR_OUT_OF_MEMORY)
-            {
-                ret = fetch_ret;
-            }
-            if (ret != SGX_QL_SUCCESS)
-            {
-                break;
-            }
-
-            OPAEvaluateEngine instance;
-            ret = instance.prepare_wasm();
-            if (ret != SGX_QL_SUCCESS)
-            {
-                break;
-            }
-
-            ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1),
-                                      appraisal_check_date, &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token);
+            ret = qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
+                                         &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token);
+            qal_appraisal_ctx_free(ctx);
+            free(p_platform_policy);
             if (ret != SGX_QL_SUCCESS)
             {
                 break;
@@ -458,7 +438,7 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
     }
     if (tmp_appraisal_result_token)
     {
-        free(tmp_appraisal_result_token);
+        qal_free_appraisal_result_token(tmp_appraisal_result_token);
     }
     return ret;
 }
@@ -642,7 +622,7 @@ quote3_error_t qae_authenticate_appraisal_result(const uint8_t *p_quote,
 
         try
         {
-            ret = authenticate_appraisal_result_internal(p_quote, quote_size, p_appraisal_result_token, &tmp_policies, result);
+            ret = qal_authenticate_appraisal_result(p_quote, quote_size, p_appraisal_result_token, &tmp_policies, result);
             if (ret != SGX_QL_SUCCESS)
                 break;
         }
@@ -759,13 +739,13 @@ quote3_error_t qae_authenticate_policy_owner(const uint8_t *p_quote,
     // policy_key_list is declared `[in, count=list_size] const uint8_t **` in
     // qae.edl: edger8r deep-copies only the outer pointer array into EPC, so the
     // array itself is validated with sgx_is_within_enclave above (and list_size
-    // is bounded by MAX_POLICY_KEY_LIST_SIZE to keep the multiplication
+    // is bounded by QAL_MAX_POLICY_KEY_LIST_SIZE to keep the multiplication
     // overflow-safe and the loop bounded; the same bound is enforced at the
     // public API in appraisal.cpp so callers see consistent behavior across
     // QAE/QVL paths). The individual policy_key_list[i] entries are still the
     // original host pointers (no inner [string] attribute), so they must be
     // validated against host memory with sgx_is_outside_enclave.
-    if (policy_key_list == NULL || list_size == 0 || list_size > MAX_POLICY_KEY_LIST_SIZE ||
+    if (policy_key_list == NULL || list_size == 0 || list_size > QAL_MAX_POLICY_KEY_LIST_SIZE ||
         !sgx_is_within_enclave(policy_key_list, list_size * sizeof(uint8_t *)))
     {
         return SGX_QL_ERROR_INVALID_PARAMETER;
@@ -800,7 +780,7 @@ quote3_error_t qae_authenticate_policy_owner(const uint8_t *p_quote,
         memset(tmp_key_policy_list, 0, list_size * sizeof(uint8_t *));
         for (; i < list_size; i++)
         {
-            tmp_key_policy_list[i] = safe_copy_to_enclave(policy_key_list[i], MAX_KEY_SIZE, &ret);
+            tmp_key_policy_list[i] = safe_copy_to_enclave(policy_key_list[i], QAL_MAX_KEY_SIZE, &ret);
             if (ret != SGX_QL_SUCCESS)
             {
                 break;
@@ -812,7 +792,7 @@ quote3_error_t qae_authenticate_policy_owner(const uint8_t *p_quote,
         }
         try
         {
-            ret = authenticate_policy_owner_internal(p_quote, quote_size, p_appraisal_result_token,
+            ret = qal_authenticate_policy_owner(p_quote, quote_size, p_appraisal_result_token,
                                                      (const char **)tmp_key_policy_list,
                                                      list_size, result);
             if (ret != SGX_QL_SUCCESS)

@@ -8,37 +8,40 @@
 #include <stdlib.h>
 #include <string>
 #include <sstream>
-#include "opa_wasm.h"
+#include <string.h>
 #include "se_thread.h"
 #include "se_trace.h"
-#include "qal_json.h"
+#include <qal_engine.h> // From QAL
 #include "qae_wrapper.h"
 #include "sgx_dcap_pcs_com.h"
-#include "qal_auth.h"
+#include <qal_logging.h> // From QAL
 #include "wrapped_sgx_dcap_qal.h"
-#include "qal_common.h"
 
 
 #define INVALID_AUTH_STATUS -2
 
 // QAL reports diagnostics through its own callback; forward them into the shared
 // DCAP trace so an installed sgx_ql_set_logging_callback still sees them.
-static void qal_trace_to_se_trace(int level, const char *message)
+static_assert((int)QAL_LOG_ERROR == (int)SE_TRACE_ERROR && (int)QAL_LOG_WARNING == (int)SE_TRACE_WARNING &&
+                  (int)QAL_LOG_NOTICE == (int)SE_TRACE_NOTICE && (int)QAL_LOG_DEBUG == (int)SE_TRACE_DEBUG,
+              "qal_log_level_t and se_trace_t are forwarded without translation");
+
+static void qal_trace_to_se_trace(qal_log_level_t level, const char *message)
 {
     // message already carries the caller's newline.
-    se_trace_internal(level + 1, "%s", message);
+    se_trace_internal((int)level, "%s", message);
 }
 
 static void sync_qal_logging(void)
 {
-    qal_set_logging_callback(qal_trace_to_se_trace, (int)sgx_trace_loglevel);
+    qal_set_logging_callback(qal_trace_to_se_trace, (qal_log_level_t)sgx_trace_loglevel);
 }
 
 // Untrusted default-platform-policy fetch: delegate to the QPL (PCCS).
 static quote3_error_t appraisal_fetch_default_platform_policy(const uint8_t *fmspc,
                                                              uint8_t **pp_policy, uint32_t *p_policy_size)
 {
-    quote3_error_t ret = tee_dcap_get_default_platform_policy(fmspc, static_cast<uint16_t>(FMSPC_SIZE), pp_policy, p_policy_size);
+    quote3_error_t ret = tee_dcap_get_default_platform_policy(fmspc, static_cast<uint16_t>(QAL_FMSPC_SIZE), pp_policy, p_policy_size);
     if (ret != SGX_QL_SUCCESS)
         se_trace(SE_TRACE_ERROR, "Failed to get default platform policy from PCCS. Will try to use strict policy instead\n");
     return ret;
@@ -97,13 +100,12 @@ quote3_error_t tee_appraise_verification_token(
     }
     else
     {
-        std::string json_str = "";
         try
         {
-            uint8_t fmspc[FMSPC_SIZE] = {0};
+            uint8_t fmspc[QAL_FMSPC_SIZE] = {0};
             bool need_policy = false;
-            construct_json_ctx *ctx = NULL;
-            ret = construct_complete_json_parse(p_verification_result_token, p_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            qal_appraisal_ctx_t *ctx = NULL;
+            ret = qal_appraisal_parse(p_verification_result_token, p_qaps, qaps_count, &ctx, fmspc, &need_policy);
             if (ret != SGX_QL_SUCCESS)
             {
                 return ret;
@@ -116,28 +118,20 @@ quote3_error_t tee_appraise_verification_token(
                 // OOM is fatal; any other fetch failure -> NULL -> strict fallback.
                 fetch_ret = appraisal_fetch_default_platform_policy(fmspc, &p_platform_policy, &platform_policy_size);
             }
-            // finalize consumes ctx (frees it even on error).
-            ret = construct_complete_json_finalize(ctx, p_platform_policy, platform_policy_size, json_str);
-            if (p_platform_policy != NULL)
-            {
-                tee_dcap_free_platform_policy(p_platform_policy);
-            }
             if (fetch_ret == SGX_QL_ERROR_OUT_OF_MEMORY)
             {
                 ret = fetch_ret;
             }
-            if (ret != SGX_QL_SUCCESS)
+            else
             {
-                return ret;
+                ret = qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
+                                             p_appraisal_result_token_buffer_size, p_appraisal_result_token);
             }
-
-            OPAEvaluateEngine instance;
-            if ((ret = instance.prepare_wasm()) != SGX_QL_SUCCESS)
+            qal_appraisal_ctx_free(ctx);
+            if (p_platform_policy != NULL)
             {
-                return ret;
+                tee_dcap_free_platform_policy(p_platform_policy);
             }
-            ret = instance.start_eval(reinterpret_cast<const uint8_t *>(json_str.c_str()), (uint32_t)(json_str.length() + 1), appraisal_check_date,
-                                      p_appraisal_result_token_buffer_size, p_appraisal_result_token);
             return ret;
         }
         catch (...)
@@ -224,7 +218,7 @@ quote3_error_t tee_authenticate_appraisal_result_ex(const uint8_t *p_quote,
     }
     else
     {
-        ret = authenticate_appraisal_result_internal(p_quote, quote_size, reinterpret_cast<const char *>(p_appraisal_result_token), p_policies, reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result));
+        ret = qal_authenticate_appraisal_result(p_quote, quote_size, reinterpret_cast<const char *>(p_appraisal_result_token), p_policies, reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result));
         if (tmp_result != INVALID_AUTH_STATUS)
         {
             *result = (tee_policy_auth_result_t)tmp_result;
@@ -254,13 +248,13 @@ quote3_error_t tee_authenticate_policy_owner(const uint8_t *p_quote,
     {
         return TEE_ERROR_INVALID_PARAMETER;
     }
-    if (policy_key_list == NULL || list_size == 0 || list_size > MAX_POLICY_KEY_LIST_SIZE)
+    if (policy_key_list == NULL || list_size == 0 || list_size > QAL_MAX_POLICY_KEY_LIST_SIZE)
     {
         return TEE_ERROR_INVALID_PARAMETER;
     }
     for (uint32_t i = 0; i < list_size; i++)
     {
-        if (policy_key_list[i] == NULL || strnlen(reinterpret_cast<const char *>(policy_key_list[i]), MAX_KEY_SIZE) >= MAX_KEY_SIZE)
+        if (policy_key_list[i] == NULL || strnlen(reinterpret_cast<const char *>(policy_key_list[i]), QAL_MAX_KEY_SIZE) >= QAL_MAX_KEY_SIZE)
         {
             return TEE_ERROR_INVALID_PARAMETER;
         }
@@ -309,7 +303,7 @@ quote3_error_t tee_authenticate_policy_owner(const uint8_t *p_quote,
     }
     else
     {
-        ret = authenticate_policy_owner_internal(p_quote,
+        ret = qal_authenticate_policy_owner(p_quote,
                                                  quote_size,
                                                  reinterpret_cast<const char *>(p_appraisal_result_token),
                                                  reinterpret_cast<const char **>(policy_key_list),

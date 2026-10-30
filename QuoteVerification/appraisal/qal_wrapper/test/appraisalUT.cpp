@@ -6,9 +6,17 @@
 #include <cstdlib>
 
 #include "wrapped_sgx_dcap_qal.h"
-#include "qal_common.h"
+#include "qae_wrapper.h"
+#include "mock/gmock_thunks.h"
 
 namespace {
+
+using ::testing::_;
+using ::testing::DoAll;
+using ::testing::Return;
+using ::testing::SetArgPointee;
+using dcap_qal_test::QalEngineMockScope;
+using dcap_qal_test::QplMockScope;
 
 TEST(AppraiseToken, NullTokenRejected)
 {
@@ -297,6 +305,88 @@ TEST(AuthenticatePolicyOwner, TdMappingRejected)
     EXPECT_EQ(TEE_ERROR_INVALID_PARAMETER,
               tee_authenticate_policy_owner(nullptr, 0, token, keys, 1,
                                             nullptr, tbl, &res, nullptr));
+}
+
+// Host path (no QAE report info): parse -> optional default-policy fetch -> evaluate.
+class AppraiseTokenHost : public ::testing::Test {
+protected:
+    quote3_error_t appraise()
+    {
+        return tee_appraise_verification_token(token_, qaps_, 1, kCheckDate, nullptr, &size_, &out_);
+    }
+    void parse_ok(bool need_default_policy)
+    {
+        EXPECT_CALL(*engine_, qal_appraisal_parse(token_, qaps_, 1, _, _, _))
+            .WillOnce(DoAll(SetArgPointee<3>(ctx_), SetArgPointee<5>(need_default_policy),
+                            Return(SGX_QL_SUCCESS)));
+    }
+
+    static constexpr time_t kCheckDate = 1700000000;
+    uint8_t token_[8]{};
+    uint8_t *qaps_[1] = {token_};
+    uint32_t size_ = 0;
+    uint8_t *out_ = nullptr;
+    uint8_t policy_[4]{};
+    int ctx_storage_ = 0;  // opaque handle; only the mocks see it
+    qal_appraisal_ctx_t *ctx_ = reinterpret_cast<qal_appraisal_ctx_t *>(&ctx_storage_);
+    QalEngineMockScope engine_;
+    QplMockScope qpl_;
+};
+
+TEST_F(AppraiseTokenHost, ParseFailureIsReturnedWithoutEvaluating)
+{
+    EXPECT_CALL(*engine_, qal_appraisal_parse(_, _, _, _, _, _)).WillOnce(Return(SGX_QL_ERROR_UNEXPECTED));
+    EXPECT_CALL(*engine_, qal_appraisal_evaluate(_, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(*engine_, qal_appraisal_ctx_free(_)).Times(0);
+    EXPECT_EQ(SGX_QL_ERROR_UNEXPECTED, appraise());
+}
+
+TEST_F(AppraiseTokenHost, NoDefaultPolicyNeededEvaluatesAndForwardsOutputs)
+{
+    uint8_t result[3]{};
+    parse_ok(false);
+    EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, _, _, _)).Times(0);
+    EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, nullptr, 0u, kCheckDate, &size_, &out_))
+        .WillOnce(DoAll(SetArgPointee<4>(3u), SetArgPointee<5>(result), Return(SGX_QL_SUCCESS)));
+    EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
+    EXPECT_EQ(SGX_QL_SUCCESS, appraise());
+    EXPECT_EQ(3u, size_);
+    EXPECT_EQ(result, out_);
+}
+
+TEST_F(AppraiseTokenHost, PolicyFetchFailureFallsBackToStrictPolicy)
+{
+    parse_ok(true);
+    EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, QAL_FMSPC_SIZE, _, _))
+        .WillOnce(Return(SGX_QL_ERROR_UNEXPECTED));
+    EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, nullptr, 0u, kCheckDate, _, _))
+        .WillOnce(Return(SGX_QL_SUCCESS));
+    EXPECT_CALL(*qpl_, tee_dcap_free_platform_policy(_)).Times(0);
+    EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
+    EXPECT_EQ(SGX_QL_SUCCESS, appraise());
+}
+
+TEST_F(AppraiseTokenHost, PolicyFetchOutOfMemoryFreesContextWithoutEvaluating)
+{
+    parse_ok(true);
+    EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, _, _, _))
+        .WillOnce(Return(SGX_QL_ERROR_OUT_OF_MEMORY));
+    EXPECT_CALL(*engine_, qal_appraisal_evaluate(_, _, _, _, _, _)).Times(0);
+    EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
+    EXPECT_EQ(SGX_QL_ERROR_OUT_OF_MEMORY, appraise());
+}
+
+TEST_F(AppraiseTokenHost, PolicyAndContextAreReleasedWhenEvaluationFails)
+{
+    parse_ok(true);
+    EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, QAL_FMSPC_SIZE, _, _))
+        .WillOnce(DoAll(SetArgPointee<2>(policy_), SetArgPointee<3>(sizeof(policy_)),
+                        Return(SGX_QL_SUCCESS)));
+    EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, policy_, sizeof(policy_), kCheckDate, _, _))
+        .WillOnce(Return(SGX_QL_ERROR_INVALID_PARAMETER));
+    EXPECT_CALL(*qpl_, tee_dcap_free_platform_policy(policy_)).Times(1);
+    EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
+    EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, appraise());
 }
 
 }  // namespace

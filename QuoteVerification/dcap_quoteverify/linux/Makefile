@@ -38,7 +38,7 @@ QVL_VERIFY_LIB_NAME_Static := $(QVL_VERIFY_LIB_NAME).a
 QAL_APPRAISAL_DIR := $(DCAP_QV_DIR)/appraisal/qal_wrapper
 QAL_APPRAISAL_CPP_SRCS :=$(wildcard $(QAL_APPRAISAL_DIR)/*.cpp)
 # Engine objects are emitted here by the appraisal/qal_wrapper sub-make, so they are not globbable above.
-QAL_ENGINE_OBJS := opa_wasm.o opa_helper.o opa_builtins.o qal_json.o qal_auth.o
+QAL_ENGINE_OBJS := opa_wasm.o opa_helper.o opa_builtins.o qal_engine.o qal_json.o qal_auth.o
 QAL_CPP_OBJS := $(QAL_APPRAISAL_CPP_SRCS:.cpp=.o) $(addprefix $(QAL_APPRAISAL_DIR)/,$(QAL_ENGINE_OBJS))
 QAL_C_OBJS := $(QAL_APPRAISAL_DIR)/qae_u.o
 QAL_OBJS := $(sort $(QAL_CPP_OBJS) $(QAL_C_OBJS))

@@ -30,9 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "qae_u.h"
-#include "opa_helper.h"
-#include "qal_json.h"
-#include "qal_common.h"
+#include <qal_engine.h> // From QAL
 #include "sgx_dcap_pcs_com.h"
 
 int ocall_malloc(uint8_t **buf, uint32_t buf_size)
@@ -52,14 +50,14 @@ int ocall_malloc(uint8_t **buf, uint32_t buf_size)
 
 quote3_error_t ocall_get_default_platform_policy(const uint8_t *fmspc, uint32_t fmspc_size, uint8_t **pp_default_platform_policy, uint32_t *p_default_platform_policy_size)
 {
-    if(fmspc == NULL || fmspc_size != FMSPC_SIZE || pp_default_platform_policy == NULL || p_default_platform_policy_size == NULL)
+    if(fmspc == NULL || fmspc_size != QAL_FMSPC_SIZE || pp_default_platform_policy == NULL || p_default_platform_policy_size == NULL)
     {
         return SGX_QL_ERROR_UNEXPECTED;
     }
     uint8_t *p_platform_policy_from_pccs = NULL;
     uint32_t platform_policy_size = 0;
     quote3_error_t ret = SGX_QL_ERROR_UNEXPECTED;
-    ret = tee_dcap_get_default_platform_policy((uint8_t *)fmspc, FMSPC_SIZE, &p_platform_policy_from_pccs, &platform_policy_size);
+    ret = tee_dcap_get_default_platform_policy((uint8_t *)fmspc, QAL_FMSPC_SIZE, &p_platform_policy_from_pccs, &platform_policy_size);
     if (SGX_QL_SUCCESS != ret)
     {
         *pp_default_platform_policy = NULL;

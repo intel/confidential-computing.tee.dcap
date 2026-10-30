@@ -12,7 +12,7 @@
 #include "se_trace.h"
 #include "metadata.h"
 #include "sgx_urts_wrapper.h"
-#include "qal_common.h"
+#include "util.h"
 #include <unistd.h>
 #include <fcntl.h>
 #include <dlfcn.h>
