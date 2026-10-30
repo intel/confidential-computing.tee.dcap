@@ -36,7 +36,6 @@
 #include <time.h>
 #include "wrapped_sgx_quote_5.h"
 #include "sgx_attributes.h"
-#include "sgx_qve_def.h"
 
 #ifndef SAFE_FREE
 #define SAFE_FREE(ptr)          {if (NULL != (ptr)) {free(ptr); (ptr)=NULL;}}
@@ -49,9 +48,6 @@
 #define GET_QUOTE_IN_FLIGHT 0xffffffffffffffff
 #define GET_QUOTE_ERROR 0x8000000000000000
 #define GET_QUOTE_SERVICE_UNAVAILABLE 0x8000000000000001
-#define MISCSELECTMASK_LEN 4
-#define ATTRIBUTESELECTMASK_LEN 16
-#define TCB_STATUS_LEN  32
 
 struct servtd_tdx_quote_hdr {
     /* Quote version, filled by TD */
@@ -64,29 +60,6 @@ struct servtd_tdx_quote_hdr {
     uint32_t out_len;
     /* Actual Quote data or TDREPORT on input */
     uint64_t data[0];
-};
-
-struct servtd_tdx_quote_suppl_data {
-        sgx_report2_body_t         quote_body;           /*     0   584 */
-        uint8_t                    fmspc[FMSPC_SIZE];             /*   584     6 */
-        uint8_t                    tdx_tcb_components[TEE_TCB_SVN_SIZE]; /*   590    16 */
-        uint16_t                   pce_svn;              /*   606     2 */
-        uint8_t                    sgx_tcb_components[TEE_TCB_SVN_SIZE]; /*   608    16 */
-        uint8_t                    tdx_module_major_ver; /*   624     1 */
-        uint8_t                    tdx_module_svn;       /*   625     1 */
-        sgx_misc_select_t          misc_select;          /*   626     4 */
-        uint8_t                    misc_select_mask[MISCSELECTMASK_LEN];     /*   630     4 */
-        sgx_attributes_t           attributes;           /*   634    16 */
-        uint8_t                    attributes_mask[ATTRIBUTESELECTMASK_LEN];  /*   650    16 */
-        sgx_measurement_t          mr_enclave;           /*   666    32 */
-        sgx_measurement_t          mr_signer;            /*   698    32 */
-        sgx_prod_id_t              isv_prod_id;          /*   730     2 */
-        sgx_isv_svn_t              isv_svn;              /*   732     2 */
-        time_t                     tcb_date;             /*   734     64 */ /* Effective TCB date: min(platform_tcb_date, qe_tcb_date, matched TDX Module identity tcbDate when TEE_TCB_SVN[1] > 0) */
-        char                       tcb_status[TCB_STATUS_LEN];           /*   798     32 */
-        time_t                     platform_tcb_date;    /*   830     64 */
-        time_t                     qe_tcb_date;          /*   894     64 */
-        char                       qe_tcb_status[TCB_STATUS_LEN];        /*   958     32 */
 };
 
 static const unsigned SERVTD_HEADER_SIZE = 4;

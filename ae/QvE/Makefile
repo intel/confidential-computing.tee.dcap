@@ -46,7 +46,8 @@ QVE_FILES := $(QVE_CORE_DIR)/qve_logic.cpp $(QVE_CORE_DIR)/qvl_core.cpp $(QVE_CO
 ifdef SERVTD_ATTEST
 	# Service TD glue instead of the QvE ECALL glue; qvl_token.cpp is not part of
 	# the Service TD build at all.
-	QVE_FILES += $(QVE_DIR)/servtd_qve.cpp $(QVE_DIR)/servtd_qve_utils.cpp
+	QVE_FILES += $(QVE_DIR)/servtd_qve.cpp $(QVE_DIR)/servtd_qve_utils.cpp $(QVE_CORE_DIR)/qvl_core_servtd.cpp
+	# ^-- Follow-up: DCAP should not compile `QVE_CORE_DIR` files directly, rather link `-lqvl_core`
 	QVE_C_FILES := $(DCAP_QG_DIR)/quote_wrapper/servtd_attest/servtd_utils.c
 
 QVE_OBJS := $(QVE_FILES:.cpp=.o) $(QVE_C_FILES:.c=.o)

@@ -6,7 +6,6 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\Include\sgx_qve_header.h" />
-    <ClInclude Include="..\Include\sgx_qve_def.h" />
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="qve.edl" />
