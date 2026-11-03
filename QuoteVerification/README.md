@@ -80,6 +80,8 @@ Pre-requisites:
 `make` here builds everything above; `make verification`, `make appraisal` and `make common` build a single part (Linux).
 On Windows each part is its own project in `SGX_DCAP.sln`.
 
+`appraisal` links the libraries QAL builds from its own submodules, so clone with `--recurse-submodules` (or run `git submodule update --init --recursive`).
+
 Dependencies: `verification` and `appraisal` both use `common`.
 `verification` also calls `tee_qae_get_target_info` from `appraisal` for the QVT APIs (`tee_verify_quote_qvt*`), so its archive does not link on its own.
 The standalone archives are for building one part; `libsgx_dcap_quoteverify` links the component objects directly.

@@ -39,7 +39,6 @@ EDL_SEARCH_PATHS := $(SGXSSL_PACKAGE_PATH)/include \
 INCLUDE = -I$(INC_PATH) -I$(QV_COMMON_PATH)/inc -I$(QV_PATH)/dcap_quoteverify/inc \
           -I$(QVLW_PATH) -I$(LINUX_PATH) -I$(QV_COMMON_PATH)/test \
           -I$(QV_PATH)/appraisal/qal_wrapper \
-          -I$(QAL_ROOT_PATH)/common \
           -I$(QVE_EDL_DIR) -I$(BUILD_PATH)/gen \
           -I$(ROOT_PATH)/ae/QvE/Include \
           -I$(QVL_ROOT_PATH)/qvl_core/include \

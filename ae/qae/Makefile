@@ -34,35 +34,27 @@ SGX_COMMON_FLAGS += -Wall -Wextra -Winit-self -Wpointer-arith -Wreturn-type \
 SGX_COMMON_CFLAGS := $(SGX_COMMON_FLAGS) -Wjump-misses-init -Wstrict-prototypes -Wunsuffixed-float-constants
 SGX_COMMON_CXXFLAGS := $(SGX_COMMON_FLAGS) -Wnon-virtual-dtor -std=c++11
 
-WARM_Top_Path = $(DCAP_EXTERNAL_DIR)/wasm-micro-runtime
-WARM_Lib_SGX_Path = $(WARM_Top_Path)/product-mini/platforms/linux-sgx
-WARM_Lib_SGX_Build = $(WARM_Lib_SGX_Path)/build
-JWT_CPP_Path = $(DCAP_EXTERNAL_DIR)/jwt-cpp
-RAPIDJSON_DIR =  $(QVL_SRC_PATH)/ThirdParty/rapidjson/include
 SGXSSL_PACKAGE_PATH := $(DCAP_QV_DIR)/sgxssl/Linux/package
 QAL_DIR := $(QAL_ROOT_PATH)
-# TODO(QAL submodule): collapse the per-layer QAL -I below via the include/src split (all are used today).
-Enclave_Include_Paths := -I./ -I$(WARM_Top_Path)/core/iwasm/include \
-                         -I$(WARM_Top_Path)/core/shared/utils \
-                         -I$(WARM_Top_Path)/core/shared/platform/linux-sgx \
+QAL_OUTDIR := $(CURDIR)/qal-build
+QAL_TRUSTED_LIB := $(QAL_OUTDIR)/trusted/libqal_trusted.a
+QAL_WAMR_TRUSTED_LIB := $(QAL_OUTDIR)/trusted/libvmlib.a
+Enclave_Include_Paths := -I./ \
                          -I$(SGX_SDK)/include \
                          -I$(SGX_SDK)/include/tlibc \
                          -I$(SGX_SDK)/include/libcxx/ \
-                         -I$(JWT_CPP_Path)/include \
                          -I$(SGXSSL_PACKAGE_PATH)/include/ \
-                         -I$(RAPIDJSON_DIR)/  \
-                         -I$(QAL_DIR)/qal_core \
-                         -I$(QAL_DIR)/qal_token \
-                         -I$(QAL_DIR)/common \
                          -I$(QAL_DIR)/include \
                          -I$(DCAP_QG_DIR)/common/inc/internal
 
 Enclave_Common_Flags := -fstack-protector-strong
 Enclave_Common_Flags += -ffreestanding -fvisibility=hidden -fpie -ffunction-sections -fdata-sections $(Enclave_Include_Paths)
-Enclave_Common_Flags += -DPICOJSON_USE_LOCALE=0 -DBUILD_QAE -DSGX_JWT
 
 Enclave_Compile_CFlags := -nostdinc $(SGX_COMMON_CFLAGS) $(Enclave_Common_Flags)
 Enclave_Compile_CXXFlags := -nostdinc++ $(Enclave_Common_Flags) $(SGX_COMMON_CXXFLAGS)
+# DCAP's enclave hardening, optimisation and warnings for the QAL engine; QAL adds
+# its own defines, includes and enclave code-model flags (-nostdinc++, -fpie, ...).
+QAL_Trusted_CXXFlags := -fstack-protector-strong -ffunction-sections -fdata-sections $(SGX_COMMON_CXXFLAGS)
 
 Enclave_Security_Link_Flags := -Wl,-z,relro,-z,now,-z,noexecstack
 
@@ -81,22 +73,12 @@ Enclave_Link_Flags := $(Enclave_Security_Link_Flags) \
     -Wl,--version-script=qae.lds -Wl,-Bstatic -Wl,-Bsymbolic -Wl,--no-undefined \
     -Wl,-pie,-eenclave_entry -Wl,--export-dynamic -Wl,--defsym,__ImageBase=0 -Wl,--gc-sections
 
-# Explicit for clarity: CMakeLists_minimal.txt (linux-sgx minimal build) does not enable SIMD by default.
-WASM_CONFIG ?= -DCMAKE_BUILD_TYPE=Release -DWAMR_BUILD_SIMD=0
-ifeq ($(DEBUG), 1)
-    WASM_CONFIG := -DCMAKE_BUILD_TYPE=Debug -DWAMR_BUILD_SIMD=0
-endif
-
 Enclave_Cpp_Files := $(wildcard *.cpp)
 Enclave_Cpp_Objects := $(Enclave_Cpp_Files:.cpp=.o)
 Gen_Trusted_Source := qae_t.c
 Gen_Trusted_Object := qae_t.o
 
-COMMON_Cpp_Objects := ec_key.o
-QAL_CORE_Cpp_Objects := opa_wasm.o opa_helper.o opa_builtins.o qal_engine.o
-QAL_TOKEN_Cpp_Objects := qal_json.o qal_auth.o
-
-Enclave_Objects := $(sort $(Gen_Trusted_Object) $(COMMON_Cpp_Objects) $(QAL_CORE_Cpp_Objects) $(QAL_TOKEN_Cpp_Objects) $(Enclave_Cpp_Objects))
+Enclave_Objects := $(sort $(Gen_Trusted_Object) $(Enclave_Cpp_Objects))
 
 Enclave_Name := libsgx_qae.so
 Signed_Enclave_Name := libsgx_qae.signed.so
@@ -107,10 +89,7 @@ Enclave_Test_Key := Enclave_private_test.pem
 Enclave_Edl_Search_Path :=  --search-path $(SGX_SDK)/include
 
 
-.PHONY: all PREPARE_SGX_SSL wasm_sgx_lib prepare
-
-prepare:
-	+$(MAKE) -C $(DCAP_EXTERNAL_DIR) preparation
+.PHONY: all PREPARE_SGX_SSL qal_trusted
 
 
 # build SGXSSL
@@ -121,13 +100,18 @@ PREPARE_SGX_SSL:
 
 $(SGXSSL_HEADER_CHECK): PREPARE_SGX_SSL
 
-wasm_sgx_lib:
-	@test -f $(WARM_Lib_SGX_Build)/libvmlib.a || \
-	(cd $(WARM_Lib_SGX_Path) && cp CMakeLists_minimal.txt CMakeLists.txt && cmake -Bbuild $(WASM_CONFIG) && $(MAKE) -C build)
+# The QAL engine and its WAMR library, built by QAL's own Makefile with DCAP's
+# compiler, enclave flags and sgxssl.
+qal_trusted: $(SGXSSL_HEADER_CHECK)
+	+$(MAKE) -f $(QAL_DIR)/Makefile trusted OUTDIR='$(QAL_OUTDIR)' SGX_SDK='$(SGX_SDK)' \
+		SGX_SSL_DIR='$(abspath $(SGXSSL_PACKAGE_PATH))' CXX='$(CXX)' TRUSTED_CXXFLAGS='$(QAL_Trusted_CXXFlags)'
 
-$(WARM_Lib_SGX_Build)/libvmlib.a: wasm_sgx_lib
+# The no-op recipe makes make re-stat the archives after the sub-make, so the
+# enclave is relinked and re-signed in the same invocation when the engine changes.
+$(QAL_TRUSTED_LIB) $(QAL_WAMR_TRUSTED_LIB): qal_trusted
+	@:
 
-all: prepare
+all:
 	$(MAKE) $(Signed_Enclave_Name)
 
 $(Gen_Trusted_Source): $(SGX_EDGER8R) qae.edl 
@@ -144,26 +128,9 @@ $(Enclave_Cpp_Objects): %.o: %.cpp qae_t.h $(SGXSSL_HEADER_CHECK)
 	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
 	@echo "CXX  <=  $<"
 
-# Build each engine layer through its own Makefile: a phony helper per layer runs
-# the sub-make and the layer objects depend on it. No chdir, so the relative -I
-# still resolve; OUTDIR=$(CURDIR) places the objects here. The engine includes the
-# sgxssl headers, so $(SGXSSL_HEADER_CHECK) gates the helpers; qae_t.h only orders them.
-.PHONY: qal_core_objs qal_token_objs
-qal_core_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
-	+$(MAKE) -f $(QAL_DIR)/qal_core/Makefile qal_core CXX='$(CXX)' QAL_CORE_OUTDIR='$(CURDIR)' QAL_CORE_CXXFLAGS='$(Enclave_Compile_CXXFlags)'
-
-qal_token_objs: qae_t.h $(SGXSSL_HEADER_CHECK)
-	+$(MAKE) -f $(QAL_DIR)/qal_token/Makefile qal_token CXX='$(CXX)' QAL_TOKEN_OUTDIR='$(CURDIR)' QAL_TOKEN_CXXFLAGS='$(Enclave_Compile_CXXFlags)'
-
-$(QAL_CORE_Cpp_Objects): qal_core_objs
-$(QAL_TOKEN_Cpp_Objects): qal_token_objs
-
-ec_key.o: $(QAL_DIR)/common/ec_key.cpp $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(Enclave_Compile_CXXFlags) -c $< -o $@
-	@echo "CXX  <=  $<"
-
-$(Enclave_Name): $(Enclave_Objects) $(WARM_Lib_SGX_Build)/libvmlib.a
-	@$(CXX) $(Enclave_Objects) $(WARM_Lib_SGX_Build)/libvmlib.a -o $@ $(Enclave_Link_Flags) -Wl,-soname=$(Signed_Enclave_Name).$(call get_major_version,QAE_VERSION)
+# --whole-archive: every engine object is linked, as when DCAP compiled them itself.
+$(Enclave_Name): $(Enclave_Objects) $(QAL_TRUSTED_LIB) $(QAL_WAMR_TRUSTED_LIB)
+	@$(CXX) $(Enclave_Objects) -Wl,--whole-archive $(QAL_TRUSTED_LIB) -Wl,--no-whole-archive $(QAL_WAMR_TRUSTED_LIB) -o $@ $(Enclave_Link_Flags) -Wl,-soname=$(Signed_Enclave_Name).$(call get_major_version,QAE_VERSION)
 	@echo "LINK =>  $@"
 ifneq ($(DEBUG), 1)
 	@$(STRIP) --strip-unneeded --remove-section=.comment --remove-section=.note $@
@@ -181,4 +148,4 @@ endif
 .PHONY: clean
 clean:
 	rm -f $(Enclave_Name) $(Signed_Enclave_Name) $(Enclave_Test_Key) $(Enclave_Objects) $(Gen_Trusted_Source) *_t.h
-	$(RM) -r $(WARM_Lib_SGX_Build)
+	$(RM) -r $(QAL_OUTDIR)

@@ -26,7 +26,6 @@ QV_QVLW_DIR		:= $(QV_TOP)/verification/qvl_wrapper
 QV_JOINT_DIR		:= $(QV_TOP)/dcap_quoteverify
 QVE_SRC_PATH		:= $(QV_TOP)/../ae/QvE
 DCAP_QPL_DIR := $(DCAP_QG_DIR)/qpl
-QAL_DIR := $(QAL_ROOT_PATH)
 
 QVL_LIB_INC		+= -I$(PREBUILD_OPENSSL_PATH)/inc -I$(QVE_SRC_PATH)/Include
 QVL_PARSER_INC  += -I$(PREBUILD_OPENSSL_PATH)/inc
@@ -50,12 +49,6 @@ QV_QVLW_INC     := -I$(QVE_SRC_PATH)/Include \
                    -I$(DCAP_QG_DIR)/common/inc/internal/linux \
                    -I$(PREBUILD_OPENSSL_PATH)/inc \
                    $(QVL_LIB_INC)
-# QAL common sources (ec_key, qal_trace) that the joint compiles itself.
-QV_QAL_COMMON_INC := -I$(PREBUILD_OPENSSL_PATH)/inc \
-                   -I$(QVL_SRC_PATH)/ThirdParty/rapidjson/include \
-                   -isystem$(DCAP_EXTERNAL_DIR)/jwt-cpp/include \
-                   -I$(QAL_DIR)/common \
-                   -I$(QAL_DIR)/include
 
 SGX_COMMON_CFLAGS	+= $(CFLAGS) -g -fPIC -Wno-attributes -USGX_TRUSTED
 SGX_COMMON_CXXFLAGS	+= $(CXXFLAGS) -g -fPIC -USGX_TRUSTED

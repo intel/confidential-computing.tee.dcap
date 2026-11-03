@@ -52,6 +52,8 @@ CTestTestfile.cmake
 Testing/
 _deps/
 cmake-build/
+# QAL engine and WAMR libraries built by QAL's Makefile (ae/qae, appraisal/qal_wrapper)
+qal-build/
 
 #/QuoteGeneration/build/
 **/Debug/
