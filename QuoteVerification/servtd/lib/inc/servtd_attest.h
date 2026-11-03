@@ -160,6 +160,13 @@ typedef enum _servtd_attest_error_t
  *      - SERVTD_ATTEST_ERROR_INVALID_PARAMETER: The parameter is incorrect.
  *      - SERVTD_ATTEST_ERROR_QUOTE_FAILURE: Failure when ServTD invokes TDVMCALL<Get_Quote>.
  *      - SERVTD_ATTEST_OUT_OF_MEMORY: Heap memory allocation error in library.
+ *
+ * @deprecated Call tdx_att_get_quote_by_report() (tdx_attest.h), which this
+ *      library also exports, instead. get_quote() only forwards to it and
+ *      narrows the result: TDX_ATTEST_ERROR_BUSY and TDX_ATTEST_ERROR_NOT_SUPPORTED
+ *      both become SERVTD_ATTEST_ERROR_UNEXPECTED, so a caller cannot tell when
+ *      to retry. It is the only quote-generation entry point in this otherwise
+ *      verification-only library and will be removed in a future release.
 **/
 __attribute__((visibility("default"))) servtd_attest_error_t get_quote(
             const void* p_tdx_report, uint32_t tdx_report_size, void* p_quote,

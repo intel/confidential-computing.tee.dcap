@@ -49,12 +49,27 @@ qpl_wrapper: qcnl_wrapper
 qve_wrapper:
 	+$(MAKE) -C ../QuoteVerification
 
+# Deprecated: the Service TD attestation library moved to
+# QuoteVerification/servtd. These forwarders, and the copy of the archive to its
+# old location (which MigTD and linux-sgx `make servtd_attest` link from), are
+# kept for one release and will then be removed.
+SERVTD_ATTEST_OLD_LIB_DIR := quote_wrapper/servtd_attest/linux
+SERVTD_ATTEST_NEW_LIB_DIR := ../QuoteVerification/servtd/lib/linux
+
 servtd_attest:
-	+$(MAKE) -C quote_wrapper/servtd_attest/linux SERVTD_ATTEST=1
+	$(warning DEPRECATION: 'make -C QuoteGeneration servtd_attest' will be removed in the next release.)
+	$(warning DEPRECATION:   build with:  make -C QuoteVerification servtd)
+	$(warning DEPRECATION:   link from:   QuoteVerification/servtd/lib/linux/libservtd_attest.a)
+	$(warning DEPRECATION:   headers:     QuoteVerification/servtd/lib/inc (servtd_attest.h))
+	$(warning DEPRECATION:   QuoteGeneration/$(SERVTD_ATTEST_OLD_LIB_DIR)/libservtd_attest.a is a copy that goes away with this target.)
+	+$(MAKE) -C ../QuoteVerification servtd
+	@mkdir -p $(SERVTD_ATTEST_OLD_LIB_DIR)
+	cp -f $(SERVTD_ATTEST_NEW_LIB_DIR)/libservtd_attest.a $(SERVTD_ATTEST_OLD_LIB_DIR)/
 
 .PHONY: servtd_attest_test_app
 servtd_attest_test_app: servtd_attest
-	+$(MAKE) -C quote_wrapper/servtd_attest/linux SERVTD_ATTEST=1 test_app_static test_app 
+	$(warning DEPRECATION: 'make -C QuoteGeneration servtd_attest_test_app' will be removed in the next release; use 'make -C QuoteVerification servtd_test_app' (test apps are built in QuoteVerification/servtd/lib/linux).)
+	+$(MAKE) -C ../QuoteVerification servtd_test_app
 
 .PHONY: deb_sgx_dcap_ql_pkg
 deb_sgx_dcap_ql_pkg: $(CHECK_OPT) pce_logic qe3_logic
@@ -246,8 +261,8 @@ clean:
 	+$(MAKE) -C quote_wrapper/qgs clean
 	+$(MAKE) -C quote_wrapper/tdx_quote/linux clean
 	+$(MAKE) -C quote_wrapper/tdx_attest/linux clean
-	+$(MAKE) -C quote_wrapper/tdx_verify/linux clean
-	+$(MAKE) -C quote_wrapper/servtd_attest/linux clean
+	+$(MAKE) -C ../QuoteVerification servtd_clean
+	@$(RM) -r $(SERVTD_ATTEST_OLD_LIB_DIR)
 	+$(MAKE) -C qcnl/linux clean
 	+$(MAKE) -C qpl/linux clean
 	+$(MAKE) -C ../QuoteVerification clean

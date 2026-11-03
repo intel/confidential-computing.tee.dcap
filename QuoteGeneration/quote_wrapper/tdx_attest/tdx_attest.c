@@ -1133,6 +1133,10 @@ __attribute__ ((visibility("default"))) tdx_attest_error_t tdx_att_get_quote_by_
 
     servtd_get_quote_ret = servtd_get_quote(p_get_quote_blob, SERVTD_REQ_BUF_SIZE);
     if (servtd_get_quote_ret) {
+        // Note: the host-side transport's own retry signal (e.g. a VMCALL
+        // RETRY that a Service TD reports as busy) is collapsed into
+        // QUOTE_FAILURE here, so callers only see TDX_ATTEST_ERROR_BUSY for
+        // GET_QUOTE_IN_FLIGHT below.
         ret = TDX_ATTEST_ERROR_QUOTE_FAILURE;
         goto ret_point;
     }

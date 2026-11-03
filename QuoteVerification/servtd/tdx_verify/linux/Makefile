@@ -5,25 +5,23 @@
 #
 
 ######## Basic Settings ########
-TOP_DIR  = ../../..
-QV_QVE_AE_DIR = $(TOP_DIR)/../ae/QvE
-QV_QVE_INC_DIR = $(QV_QVE_AE_DIR)/Include
-include $(TOP_DIR)/buildenv.mk
+include ../../../buildenv.mk
+QG_QUOTE_WRAPPER_DIR = $(DCAP_QG_DIR)/quote_wrapper
 
 ######## Tdx_Verify Settings ########
 INCLUDE :=  -I. \
 			-I$(SERVTD_ATTEST_STD_INC_PATH) \
 			-I$(SERVTD_ATTEST_STD_INC_PATH)/tlibc \
-			-I$(TOP_DIR)/quote_wrapper/servtd_attest/inc \
-			-I$(TOP_DIR)/quote_wrapper/common/inc \
-			-I$(TOP_DIR)/../QuoteVerification/dcap_quoteverify/inc \
-			-I$(QV_QVE_INC_DIR)  \
-			-I../../qgs_msg_lib/inc \
+			-I$(QG_QUOTE_WRAPPER_DIR)/servtd_ghci/inc \
+			-I$(QG_QUOTE_WRAPPER_DIR)/common/inc \
+			-I$(DCAP_QV_DIR)/dcap_quoteverify/inc \
+			-I$(QG_QUOTE_WRAPPER_DIR)/qgs_msg_lib/inc \
 
 Tdx_Verify_CFLAGS := $(INCLUDE) $(SERVTD_ATTEST_CFLAGS)
 Tdx_Verify_CFLAGS += -Werror
 
-Tdx_Verify_C_Files := ../tdx_verify.c $(TOP_DIR)/quote_wrapper/servtd_attest/servtd_utils.c
+# servtd_utils.c is compiled once, by ../../lib (see `runtime` there).
+Tdx_Verify_C_Files := ../tdx_verify.c
 Tdx_Verify_Objects := $(Tdx_Verify_C_Files:.c=.o)
 
 

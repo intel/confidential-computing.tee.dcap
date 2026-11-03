@@ -30,8 +30,6 @@
 
 ######## Basic Settings ########
 TOP_DIR  = ../../..
-QV_QVE_AE_DIR = $(TOP_DIR)/../ae/QvE
-QV_QVE_INC_DIR = $(QV_QVE_AE_DIR)/Include
 include $(TOP_DIR)/buildenv.mk
 
 ######## Tdx_Attest Settings ########
@@ -39,14 +37,15 @@ INCLUDE :=	-I. \
 			-I../../tdx_attest \
 			-I$(SERVTD_ATTEST_STD_INC_PATH) \
 			-I$(SERVTD_ATTEST_STD_INC_PATH)/tlibc \
-			-I$(TOP_DIR)/quote_wrapper/servtd_attest/inc \
+			-I../../servtd_ghci/inc \
 			-I../../qgs_msg_lib/inc \
-			-I../../common/inc \
-			-I$(QV_QVE_INC_DIR)
+			-I../../common/inc
 
 Tdx_Attest_CFLAGS := $(INCLUDE) $(SERVTD_ATTEST_CFLAGS)
 
-Tdx_Attest_C_Files := ../tdx_attest.c $(TOP_DIR)/quote_wrapper/servtd_attest/servtd_utils.c
+# servtd_utils.c (the freestanding runtime glue) is compiled once by
+# QuoteVerification/servtd/lib, which archives this object.
+Tdx_Attest_C_Files := ../tdx_attest.c
 Tdx_Attest_Objects := $(Tdx_Attest_C_Files:.c=.o)
 
 

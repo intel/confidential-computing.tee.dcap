@@ -33,7 +33,7 @@ CUR_MKFILE:= $(lastword $(MAKEFILE_LIST))
 
 QVE_DIR := ../ae/QvE
 
-.PHONY: all clean $(QVE_DIR) dcap_quoteverify tee_appraisal_tool common verification appraisal
+.PHONY: all clean $(QVE_DIR) dcap_quoteverify tee_appraisal_tool common verification appraisal servtd servtd_test_app servtd_clean
 
 all: $(QVE_DIR) dcap_quoteverify
 
@@ -56,6 +56,19 @@ verification:
 
 appraisal:
 	+$(MAKE) -C appraisal/qal_wrapper libdcap_qal.a
+
+# Service TD attestation library (libservtd_attest.a, e.g. for MigTD). A separate
+# freestanding flavor built against the SGX SDK sources; not part of `all`.
+servtd:
+	+$(MAKE) -C servtd/lib/linux SERVTD_ATTEST=1
+
+servtd_test_app: servtd
+	+$(MAKE) -C servtd/lib/linux SERVTD_ATTEST=1 test_app_static test_app
+
+# Not part of `clean`: the Service TD build also compiles tdx_attest objects in
+# QuoteGeneration, so its clean is driven from there.
+servtd_clean:
+	+$(MAKE) -C servtd/lib/linux clean
 
 clean:
 	+$(MAKE) -C dcap_quoteverify/linux clean

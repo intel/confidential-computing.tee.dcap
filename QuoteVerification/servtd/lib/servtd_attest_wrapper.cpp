@@ -4,12 +4,12 @@
 * SPDX-License-Identifier: BSD-3-Clause
 */
 
-#include "../../../ae/QvE/Include/tdx_qve_verify.h"
+#include "tdx_qve_verify.h"
 #include <stddef.h>
 #include <stdint.h>
 #include <sgx_quote_4.h>
 #include <unordered_map>
-#include "../tdx_attest/tdx_attest.h"
+#include "tdx_attest.h"
 #include "inc/servtd_attest.h"
 #include "sgx_trts.h"
 
@@ -83,6 +83,8 @@ static servtd_attest_error_t map_quote3_error_to_servtd_attest_error(quote3_erro
     return SERVTD_ATTEST_ERROR_UNEXPECTED;
 }
 
+// Deprecated (see servtd_attest.h): a thin forward to R3AAL's Service TD
+// flavor, and the only reason this library links quote-generation code.
 servtd_attest_error_t get_quote(const void* p_tdx_report,
                                const uint32_t tdx_report_size, void* p_quote,
                                uint32_t* p_quote_size)
@@ -106,6 +108,9 @@ servtd_attest_error_t get_quote(const void* p_tdx_report,
             ret = SERVTD_ATTEST_ERROR_QUOTE_FAILURE;
             break;
         default:
+            // Includes TDX_ATTEST_ERROR_BUSY: a retryable condition is reported
+            // as UNEXPECTED. Kept as-is for compatibility; callers that need to
+            // retry should call tdx_att_get_quote_by_report() directly.
             ret = SERVTD_ATTEST_ERROR_UNEXPECTED;
     }
     return ret;

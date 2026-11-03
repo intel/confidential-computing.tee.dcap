@@ -40,7 +40,9 @@ This README file contains "Attestation Library for Service TD" build instruction
   ```
     $ make servtd_attest
   ```
-  You can find the generated Intel(R) Attestation library for Service TD - `libservtd_attest.a` located under `external/dcap_source/QuoteGeneration/quote_wrapper/servtd_attest/linux`.
+  You can find the generated Intel(R) Attestation library for Service TD - `libservtd_attest.a` located under `external/dcap_source/QuoteVerification/servtd/lib/linux`.
+  A copy is also placed under `external/dcap_source/QuoteGeneration/quote_wrapper/servtd_attest/linux` for one more release (see [MIGRATION.md](MIGRATION.md)).
+* Inside this repository, the library can also be built directly with `make -C QuoteVerification servtd` (test apps: `make -C QuoteVerification servtd_test_app`).
 * To build the Intel(R) Attestation library for Service TD with debug information, enter the following command:
   ```
     $ make servtd_attest DEBUG=1
@@ -49,3 +51,15 @@ This README file contains "Attestation Library for Service TD" build instruction
   ```
     $ make clean
   ```
+
+## Layout
+
+| Directory | Role |
+| --- | --- |
+| [`verify/`](verify) | Verify-only layer: the QvE verification logic (QVL `qvl_core` plus the QVL library and parsers) built as plain freestanding objects. It is not an enclave; the SGX enclave QvE stays in [`ae/QvE`](../../ae/QvE). |
+| [`tdx_verify/`](tdx_verify) | Fetches verification collateral from the host QGS over the GHCI `TDVMCALL.GET_QUOTE` channel. |
+| [`runtime/`](runtime) | Freestanding runtime glue (abort/errno, heap base, stack guard, OCALL and EPC stubs) for SGX SDK libraries used outside an enclave. |
+| [`lib/`](lib) | Assembles `libservtd_attest.a`: `init_heap()`, `verify_quote_integrity[_ex]()` and the deprecated `get_quote()`. |
+
+Dependencies outside this directory: the SGX SDK sources built with the `servtd_attest` flavor, SgxSSL, the QVL submodule, `QuoteGeneration/quote_wrapper/qgs_msg_lib` (QGS messages), `QuoteGeneration/quote_wrapper/servtd_ghci` (GHCI framing headers, see its [README](../../QuoteGeneration/quote_wrapper/servtd_ghci/README.md)) and, only for `get_quote()`, the Service TD flavor of `tdx_attest` (`tdx_att_get_quote_by_report()`).
+`get_quote()` is the only quote-generation entry point here; once it is removed, the library no longer links `tdx_attest`.

@@ -76,6 +76,7 @@ Pre-requisites:
 | [`verification/`](verification) | Quote verification: QVL core (submodule) and its wrapper. |
 | [`appraisal/`](appraisal) | Quote appraisal: QAL core (submodule), its wrapper and `tee_appraisal_tool`. |
 | [`common/`](common) | QPL / uRTS loading and configuration shared by both wrappers. |
+| [`servtd/`](servtd) | `libservtd_attest.a`, the freestanding attestation library for Service TDs (e.g. MigTD). A separate flavor, not part of `make` here: `make servtd`. |
 
 `make` here builds everything above; `make verification`, `make appraisal` and `make common` build a single part (Linux).
 On Windows each part is its own project in `SGX_DCAP.sln`.
@@ -85,6 +86,9 @@ On Windows each part is its own project in `SGX_DCAP.sln`.
 Dependencies: `verification` and `appraisal` both use `common`.
 `verification` also calls `tee_qae_get_target_info` from `appraisal` for the QVT APIs (`tee_verify_quote_qvt*`), so its archive does not link on its own.
 The standalone archives are for building one part; `libsgx_dcap_quoteverify` links the component objects directly.
+
+Dependencies outside this directory: [`QuoteGeneration/buildenv.mk`](../QuoteGeneration/buildenv.mk) (build settings and output directory) and `QuoteGeneration/common/inc/internal` (tracing, threading and version headers) for every part.
+`servtd` additionally uses `QuoteGeneration/quote_wrapper/qgs_msg_lib`, `servtd_ghci` and, for its deprecated `get_quote()`, `tdx_attest`.
 
 > [!TIP]
 > Updating a checkout from before this layout: run `git submodule update --init --recursive`, then delete the leftover `QuoteVerification/QVL` and `QuoteVerification/QAL` directories (git cannot remove populated submodule directories on checkout).
