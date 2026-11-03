@@ -100,7 +100,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\quote_wrapper\common\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -118,7 +118,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\quote_wrapper\common\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
@@ -138,7 +138,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\quote_wrapper\common\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -157,7 +157,7 @@
       <ConformanceMode>true</ConformanceMode>
       <PrecompiledHeaderFile />
       <PrecompiledHeaderOutputFile />
-      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\quote_wrapper\common\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SGXSDKInstallPath)include;..\..\..\dcap_quoteverify\inc;..\..\..\common\inc;..\inc;$(ProjectDir)..\..\..\..\QuoteGeneration\common\inc\internal;..\..\..\..\ae\QvE\Include;..\..\QVL\qvl_core\;..\..\QVL\qvl_core\include;$(SolutionDir)prebuilt\openssl\inc;$(ProjectDir)..\..\QVL\Src;$(ProjectDir)..\..\QVL\Src\AttestationCommons\include;$(ProjectDir)..\..\QVL\Src\AttestationParsers\include;$(ProjectDir)..\..\QVL\Src\ThirdParty\rapidjson\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\include;$(ProjectDir)..\..\QVL\Src\AttestationLibrary\src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <TreatWarningAsError>true</TreatWarningAsError>
       <ControlFlowGuard>Guard</ControlFlowGuard>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>

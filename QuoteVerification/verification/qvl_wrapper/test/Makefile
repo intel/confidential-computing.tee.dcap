@@ -46,7 +46,6 @@ INCLUDE = -I$(INC_PATH) -I$(QV_COMMON_PATH)/inc -I$(QV_PATH)/dcap_quoteverify/in
           -I$(ROOT_PATH)/QuoteGeneration/qpl/inc \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal/linux \
-          -I$(ROOT_PATH)/QuoteGeneration/quote_wrapper/common/inc \
           -I$(QVL_SRC_PATH)/AttestationParsers/include \
           -I$(QVL_SRC_PATH)/AttestationLibrary/include \
           -I$(QVL_ROOT_PATH)/qvl_core \
