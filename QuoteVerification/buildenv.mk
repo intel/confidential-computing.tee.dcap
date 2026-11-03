@@ -47,6 +47,7 @@ QVL_LIB_PATH := $(QVL_SRC_PATH)/AttestationLibrary
 QVL_PARSER_PATH := $(QVL_SRC_PATH)/AttestationParsers
 QVL_COMMON_PATH := $(QVL_SRC_PATH)/AttestationCommons
 
+QVL_TRUSTED_OUT_DIR := $(abspath $(BUILD_DIR)/qvl_trusted)
 QVL_SERVTD_OUT_DIR := $(abspath $(SERVTD_ATTEST_BUILD_DIR)/qvl)
 QVL_SERVTD_LIB     := $(QVL_SERVTD_OUT_DIR)/libqvl_core_servtd.a
 # Public include directories of QvlCore, QvlToken and the engine headers they use, as QVL reports them.

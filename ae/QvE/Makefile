@@ -20,16 +20,7 @@ else
         SGXSSL_TCRYPTO = sgx_tsgxssl_crypto
 endif
 
-QVL_LIB_OBJS := $(QVL_LIB_FILES:.cpp=.o)
-QVL_PARSER_OBJS := $(QVL_PARSER_FILES:.cpp=.o)
 QVE_DIR := qve
-ifndef SERVTD_ATTEST
-# Follow-up: the regular QvE still compiles QvlCore, QvlToken (with ec_key.cpp) and the engine from QVL's
-# sources. It moves to QVL's qvl_core_trusted and qvl_token_trusted archives in a separate PR, as the Service TD has.
-QVL_CORE_DIR := $(QVL_ROOT_PATH)/qvl_core
-QVL_TOKEN_DIR := $(QVL_ROOT_PATH)/qvl_token
-QVL_LIB_COMMON_OBJS := $(QVL_TOKEN_DIR)/ec_key.o
-endif
 
 ######## Enclave Settings ########
 
@@ -45,15 +36,25 @@ endif
 CRYPTO_LIB_NAME := sgx_tcrypto
 
 ifdef SERVTD_ATTEST
-	# Service TD glue instead of the QvE ECALL glue; QvlCore comes from QVL's qvl_core_servtd archive.
+	# Service TD glue instead of the QvE ECALL glue.
 	QVE_FILES := $(QVE_DIR)/servtd_qve.cpp $(QVE_DIR)/servtd_qve_utils.cpp
 	QVE_C_FILES := $(DCAP_QG_DIR)/quote_wrapper/servtd_attest/servtd_utils.c
 
 QVE_OBJS := $(QVE_FILES:.cpp=.o) $(QVE_C_FILES:.c=.o)
 else
-QVE_FILES := $(QVL_CORE_DIR)/qve_logic.cpp $(QVL_CORE_DIR)/qvl_core.cpp $(QVL_CORE_DIR)/qvl_utils.cpp
-QVE_FILES += $(QVE_DIR)/qve.cpp $(QVL_TOKEN_DIR)/qvl_token.cpp $(QVL_TOKEN_DIR)/qvl_token_utils.cpp
+QVE_FILES := $(QVE_DIR)/qve.cpp
 QVE_OBJS := $(QVE_FILES:.cpp=.o)
+endif
+
+# QvlCore, QvlToken and the engine come from the archives QVL's Make interface builds.
+ifdef SERVTD_ATTEST
+QVL_TARGETS := qvl_core_servtd
+QVL_OUT_DIR := $(QVL_SERVTD_OUT_DIR)
+QVL_LIBS    := $(QVL_SERVTD_LIB)
+else
+QVL_TARGETS := qvl_token_trusted
+QVL_OUT_DIR := $(QVL_TRUSTED_OUT_DIR)
+QVL_LIBS    := $(QVL_OUT_DIR)/libqvl_token_trusted.a $(QVL_OUT_DIR)/libqvl_core_trusted.a
 endif
 
 ifdef SERVTD_ATTEST
@@ -68,14 +69,11 @@ QVE_CONFIG_FILE := $(QVE_DIR)/linux/config$(if $(FIPS),.fips).xml
 QVE_VER:= $(shell awk '$$2 ~ /QVE_VERSION/ { print substr($$3, 2, length($$3) - 2); }' $(DCAP_QG_DIR)/common/inc/internal/se_version.h)
 
 
-# Absolute, as the Service TD build also passes these flags to QVL's make, which runs in QVL's directory.
-ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(CURDIR)/Include -I$(CURDIR)/$(QVE_DIR)
+# Absolute, as these flags are also passed to QVL's make, which runs in QVL's directory.
+ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(CURDIR)/Include -I$(CURDIR)/$(QVE_DIR) $(addprefix -I,$(QVL_INCLUDE_DIRS))
 
 ifdef SERVTD_ATTEST
-	ENCLAVE_INC_PATH += $(addprefix -I,$(QVL_INCLUDE_DIRS))
 	ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(DCAP_QG_DIR)/quote_wrapper/tdx_verify -I$(DCAP_QG_DIR)/quote_wrapper/servtd_attest/inc
-else
-	ENCLAVE_INC_PATH += -I$(QVL_CORE_DIR) -I$(QVL_CORE_DIR)/include -I$(QVL_TOKEN_DIR)
 endif
 ifeq ($(DEBUG), 1)
     ENCLAVE_CFLAGS += -O0 -ggdb -g
@@ -161,20 +159,6 @@ install_lib: $(SIGNED_QVE_NAME) | $(BUILD_DIR)
 ######## Enclave Objects ########
 
 ifndef SERVTD_ATTEST
-$(QVL_TOKEN_DIR)/ec_key.o: $(QVL_TOKEN_DIR)/ec_key.cpp
-	@$(CXX) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
-endif
-
-$(QVL_LIB_OBJS): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(QVL_LIB_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
-
-$(QVL_PARSER_OBJS): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(QVL_PARSER_INC) -c $< -o $@
-	@echo "CXX  <=  $<"
-
-ifndef SERVTD_ATTEST
 $(QVE_DIR)/qve_t.h: $(QVE_DIR)/qve.edl $(SGX_EDGER8R)
 	$(SGX_EDGER8R) --trusted $< --trusted-dir $(dir $@) $(addprefix --search-path ,$(SGX_SDK)/include $(addprefix $(SGXSSL_PACKAGE_PATH)/include/,. $(if $(FIPS),,no)filefunc))
 	@echo "GEN  =>  $@"
@@ -191,7 +175,7 @@ $(QVE_FILES:.cpp=.o): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
 else
 $(QVE_FILES:.cpp=.o): %.o: %.cpp $(QVE_DIR)/qve_t.h $(SGXSSL_HEADER_CHECK)
 endif
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) $(if $(SERVTD_ATTEST),,$(QVL_LIB_INC) -I$(QVL_SRC_PATH)) -c $< -o $@
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) -c $< -o $@
 	@echo "CXX  <=  $<"
 
 ifdef SERVTD_ATTEST
@@ -199,27 +183,29 @@ $(QVE_C_FILES:.c=.o):$(QVE_C_FILES)
 	$(CC) $(SGX_COMMON_CFLAGS) $(ENCLAVE_CFLAGS) -c $< -o $@
 endif
 
-ifdef SERVTD_ATTEST
-.PHONY: qvl_core_servtd install_objs
-qvl_core_servtd: $(SGXSSL_HEADER_CHECK)
-	+$(MAKE) -C $(QVL_ROOT_PATH) qvl_core_servtd OUT_DIR=$(QVL_SERVTD_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
+.PHONY: qvl_libraries
+# QVL_LIBS via QVL's Make interface: qvl_token_trusted for the QvE, qvl_core_servtd for the Service TD.
+qvl_libraries: $(SGXSSL_HEADER_CHECK)
+	+$(MAKE) -C $(QVL_ROOT_PATH) $(QVL_TARGETS) OUT_DIR=$(QVL_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
 		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(ENCLAVE_CXXFLAGS)" QVL_EXTERNAL_INC= \
 		JWT_CPP_INC_PATH=$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
 
+ifdef SERVTD_ATTEST
+.PHONY: install_objs
 # The rm drops objects left by older builds, which compiled QvlCore here; servtd_attest's *.o glob would pick them up.
-install_objs: $(QVE_OBJS) qvl_core_servtd
+install_objs: $(QVE_OBJS) qvl_libraries
 	if [ ! -d "$(SERVTD_ATTEST_BUILD_DIR)" ]; then mkdir -p '$(SERVTD_ATTEST_BUILD_DIRs)';fi
 	@rm -f $(addprefix $(SERVTD_ATTEST_BUILD_DIR)/,qve_logic.o qvl_core.o qvl_utils.o qvl_core_servtd.o)
 	$(CP) $(QVE_OBJS) $(SERVTD_ATTEST_BUILD_DIR)
 endif
 
 ifdef SERVTD_ATTEST
-$(QVE_NAME): $(QVE_OBJS) qvl_core_servtd
+$(QVE_NAME): $(QVE_OBJS) qvl_libraries
 	if [ ! -d "$(SERVTD_ATTEST_BUILD_DIR)" ]; then mkdir -p '$(SERVTD_ATTEST_BUILD_DIR)';fi
-	@$(CXX) $(QVE_OBJS) -Wl,--whole-archive $(QVL_SERVTD_LIB) -Wl,--no-whole-archive -shared -o $(SERVTD_ATTEST_BUILD_DIR)/$@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS)
+	@$(CXX) $(QVE_OBJS) -Wl,--whole-archive $(QVL_LIBS) -Wl,--no-whole-archive -shared -o $(SERVTD_ATTEST_BUILD_DIR)/$@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS)
 else
-$(QVE_NAME): $(QVE_OBJS) $(QVE_DIR)/qve_t.o $(QVL_PARSER_OBJS) $(QVL_LIB_OBJS) $(QVL_LIB_COMMON_OBJS)
-	@$(CXX) $^ -o $@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS) -Wl,-soname=${SIGNED_QVE_NAME}.$(call get_major_version,QVE_VERSION)
+$(QVE_NAME): $(QVE_OBJS) $(QVE_DIR)/qve_t.o qvl_libraries
+	@$(CXX) $(QVE_OBJS) $(QVE_DIR)/qve_t.o -Wl,--whole-archive $(QVL_LIBS) -Wl,--no-whole-archive -o $@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS) -Wl,-soname=${SIGNED_QVE_NAME}.$(call get_major_version,QVE_VERSION)
 	$(STRIP) --strip-unneeded --remove-section=.comment --remove-section=.note $@
 endif
 	@echo "LINK =>  $@"
@@ -234,11 +220,10 @@ print-% : ; @echo $* = $($*)
 
 clean:
 	@echo "Cleaning objects"
-	@rm -rf $(QVL_PARSER_OBJS) $(QVL_LIB_OBJS) $(QVL_LIB_COMMON_OBJS)
 	@rm -f .config_* $(QVE_NAME) $(SIGNED_QVE_NAME) $(QVE_DIR)/str_to_time.o $(QVE_DIR)/bionic_localtime.o $(QVE_OBJS) $(QVE_DIR)/qve_t.* $(QVE_DIR)/*.d
 	@rm -f *.map
 	@rm -f $(SERVTD_ATTEST_BUILD_DIR)/$(QVE_NAME)
-	@rm -rf $(QVL_SERVTD_OUT_DIR)
+	@rm -rf $(QVL_TRUSTED_OUT_DIR) $(QVL_SERVTD_OUT_DIR)
 	@rm -f $(BUILD_DIR)/$(SIGNED_QVE_NAME)
 	+@$(MAKE) -C Test clean
 
