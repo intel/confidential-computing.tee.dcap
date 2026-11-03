@@ -78,7 +78,8 @@ tdx_verify_error_t tdx_att_get_collateral(
         return ret;
     }
 
-    p_get_quote_blob = (struct servtd_tdx_quote_hdr *)malloc(SERVTD_REQ_BUF_SIZE);
+    // Zeroed: the whole buffer is shared with the VMM, but only in_len bytes are filled.
+    p_get_quote_blob = (struct servtd_tdx_quote_hdr *)calloc(1, SERVTD_REQ_BUF_SIZE);
     if (!p_get_quote_blob) {
         ret = TDX_VERIFY_ERROR_OUT_OF_MEMORY;
         goto ret_point;
