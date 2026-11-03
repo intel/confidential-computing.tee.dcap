@@ -34,6 +34,8 @@ QVL_ROOT_PATH 			?= $(DCAP_QV_DIR)/verification/QVL
 QVL_SRC_PATH 			?= $(QVL_ROOT_PATH)/Src
 QAL_ROOT_PATH 			?= $(DCAP_QV_DIR)/appraisal/QAL
 SGXSSL_PACKAGE_PATH 	?= $(DCAP_QV_DIR)/sgxssl/Linux/package
+# Absolute, as QVL's make compiles with these flags from its own directory.
+override SGXSSL_PACKAGE_PATH := $(abspath $(SGXSSL_PACKAGE_PATH))
 PREBUILD_OPENSSL_PATH	?= $(PREBUILD_PATH)/openssl
 
 SGX_COMMON_CFLAGS := $(COMMON_FLAGS) -m64 -Wjump-misses-init -Wstrict-prototypes -Wunsuffixed-float-constants
@@ -44,6 +46,11 @@ DCAP_EXTERNAL_DIR       := $(DCAP_QG_DIR)/../external
 QVL_LIB_PATH := $(QVL_SRC_PATH)/AttestationLibrary
 QVL_PARSER_PATH := $(QVL_SRC_PATH)/AttestationParsers
 QVL_COMMON_PATH := $(QVL_SRC_PATH)/AttestationCommons
+
+QVL_SERVTD_OUT_DIR := $(abspath $(SERVTD_ATTEST_BUILD_DIR)/qvl)
+QVL_SERVTD_LIB     := $(QVL_SERVTD_OUT_DIR)/libqvl_core_servtd.a
+# Public include directories of QvlCore, QvlToken and the engine headers they use, as QVL reports them.
+QVL_INCLUDE_DIRS = $(shell MAKEFLAGS= $(MAKE) -s --no-print-directory -C $(QVL_ROOT_PATH) qvl_include_dirs)
 
 ifdef SERVTD_ATTEST
 COMMON_INCLUDE := -I$(SERVTD_ATTEST_STD_INC_PATH) -I$(SERVTD_ATTEST_STD_INC_PATH)/tlibc -I$(SERVTD_ATTEST_LIBCXX_INC_PATH) -isystem$(SGXSSL_PACKAGE_PATH)/include

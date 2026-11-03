@@ -64,6 +64,7 @@ RDRAND: $(RDRAND_MAKEFILE)
 QGS_MSG_LIB:
 	+$(MAKE) -C ../../qgs_msg_lib/linux
 
+# The QVL archive goes in with an MRI addlib: it keeps both JsonParser.o members, which `ar x` would not.
 $(ServTd_Attest_Static_Lib_Name): $(CPP_Objects) submodule RDRAND QGS_MSG_LIB
 	@$(MKDIR) $(SERVTD_ATTEST_BUILD_DIR)/.libqgs_msg/ $(SERVTD_ATTEST_BUILD_DIR)/.librdrand/ $(SERVTD_ATTEST_BUILD_DIR)/.tsgxssl $(SERVTD_ATTEST_BUILD_DIR)/.tsgxssl_crypto
 	@$(RM) -f $(SERVTD_ATTEST_BUILD_DIR)/.libqgs_msg/* && cd $(SERVTD_ATTEST_BUILD_DIR)/.libqgs_msg && $(AR) x ../../../../quote_wrapper/qgs_msg_lib/linux/libqgs_msg.a && cd -
@@ -85,9 +86,8 @@ $(ServTd_Attest_Static_Lib_Name): $(CPP_Objects) submodule RDRAND QGS_MSG_LIB
 	$(CPP_Objects) \
 	$(SERVTD_ATTEST_BUILD_DIR)/*.o \
 	$(SERVTD_ATTEST_BUILD_DIR)/.tsgxssl/*.o \
-	$(SERVTD_ATTEST_BUILD_DIR)/.tsgxssl_crypto/*.o \
-	$(QVL_LIB_FILES:.cpp=.o) \
-	$(QVL_PARSER_FILES:.cpp=.o)
+	$(SERVTD_ATTEST_BUILD_DIR)/.tsgxssl_crypto/*.o
+	printf 'open $@\naddlib $(QVL_SERVTD_LIB)\nsave\nend\n' | $(AR) -M
 
 
 .PHONY: clean
@@ -135,7 +135,7 @@ Servtd_Attest_LDFLAGS := $(SERVTD_ATTEST_LDFLAGS) \
 	-Wl,--version-script=servtd_attest_wrapper.lds -Wl,-rpath,'$$ORIGIN'
 
 $(ServTd_Attest_Lib_Name): $(CPP_Objects) submodule
-	$(CXX) $(CPP_Objects) $(SERVTD_ATTEST_BUILD_DIR)/*.o $(QVL_LIB_FILES:.cpp=.o) $(QVL_PARSER_FILES:.cpp=.o) $(Servtd_Attest_LDFLAGS) -shared -o $@
+	$(CXX) $(CPP_Objects) $(SERVTD_ATTEST_BUILD_DIR)/*.o -Wl,--whole-archive $(QVL_SERVTD_LIB) -Wl,--no-whole-archive $(Servtd_Attest_LDFLAGS) -shared -o $@
 
 test_app_static: $(ServTd_Attest_Static_Lib_Name)
 	$(CXX) -fpie -pie -I../inc -I../../common/inc -I$(SERVTD_ATTEST_LINUX_TRUNK_ROOT_PATH)/common/inc -I$(QV_QVE_INC_DIR) ../test_servtd_attest.cpp -L. -Wl,-Bstatic -lservtd_attest -Wl,-Bdynamic \
