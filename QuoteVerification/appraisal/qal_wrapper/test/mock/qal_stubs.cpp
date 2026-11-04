@@ -56,23 +56,23 @@ extern "C" quote3_error_t ecall_authenticate_policy_owner(
 }
 
 // ---- qal_engine.h ----------------------------------------------------------
-extern "C" quote3_error_t qal_appraisal_parse(const uint8_t *a, uint8_t **b,
-                                              uint8_t c, qal_appraisal_ctx_t **d,
-                                              uint8_t *e, bool *f)
+extern "C" qal_error_t qal_appraisal_parse(const uint8_t *a, uint8_t **b,
+                                           uint8_t c, qal_appraisal_ctx_t **d,
+                                           uint8_t *e, bool *f)
 {
     return g_qal_engine_mock
         ? g_qal_engine_mock->qal_appraisal_parse(a, b, c, d, e, f)
-        : SGX_QL_ERROR_UNEXPECTED;
+        : QAL_ERROR_UNEXPECTED;
 }
 
-extern "C" quote3_error_t qal_appraisal_evaluate(qal_appraisal_ctx_t *a,
-                                                 const uint8_t *b, uint32_t c,
-                                                 time_t d, uint32_t *e,
-                                                 uint8_t **f)
+extern "C" qal_error_t qal_appraisal_evaluate(qal_appraisal_ctx_t *a,
+                                              const uint8_t *b, uint32_t c,
+                                              time_t d, uint32_t *e,
+                                              uint8_t **f)
 {
     return g_qal_engine_mock
         ? g_qal_engine_mock->qal_appraisal_evaluate(a, b, c, d, e, f)
-        : SGX_QL_ERROR_UNEXPECTED;
+        : QAL_ERROR_UNEXPECTED;
 }
 
 extern "C" void qal_appraisal_ctx_free(qal_appraisal_ctx_t *a)
@@ -80,22 +80,22 @@ extern "C" void qal_appraisal_ctx_free(qal_appraisal_ctx_t *a)
     if (g_qal_engine_mock) g_qal_engine_mock->qal_appraisal_ctx_free(a);
 }
 
-extern "C" quote3_error_t qal_authenticate_appraisal_result(
+extern "C" qal_error_t qal_authenticate_appraisal_result(
     const uint8_t *a, uint32_t b, const char *c,
     const tee_policy_bundle_t *d, tee_policy_auth_result_t *e)
 {
     return g_qal_engine_mock
         ? g_qal_engine_mock->qal_authenticate_appraisal_result(a, b, c, d, e)
-        : SGX_QL_ERROR_UNEXPECTED;
+        : QAL_ERROR_UNEXPECTED;
 }
 
-extern "C" quote3_error_t qal_authenticate_policy_owner(
+extern "C" qal_error_t qal_authenticate_policy_owner(
     const uint8_t *a, uint32_t b, const char *c,
     const char **d, uint32_t e, tee_policy_auth_result_t *f)
 {
     return g_qal_engine_mock
         ? g_qal_engine_mock->qal_authenticate_policy_owner(a, b, c, d, e, f)
-        : SGX_QL_ERROR_UNEXPECTED;
+        : QAL_ERROR_UNEXPECTED;
 }
 
 // ---- qal_logging.h ---------------------------------------------------------

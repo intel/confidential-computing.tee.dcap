@@ -318,7 +318,7 @@ protected:
     {
         EXPECT_CALL(*engine_, qal_appraisal_parse(token_, qaps_, 1, _, _, _))
             .WillOnce(DoAll(SetArgPointee<3>(ctx_), SetArgPointee<5>(need_default_policy),
-                            Return(SGX_QL_SUCCESS)));
+                            Return(QAL_SUCCESS)));
     }
 
     static constexpr time_t kCheckDate = 1700000000;
@@ -335,7 +335,7 @@ protected:
 
 TEST_F(AppraiseTokenHost, ParseFailureIsReturnedWithoutEvaluating)
 {
-    EXPECT_CALL(*engine_, qal_appraisal_parse(_, _, _, _, _, _)).WillOnce(Return(SGX_QL_ERROR_UNEXPECTED));
+    EXPECT_CALL(*engine_, qal_appraisal_parse(_, _, _, _, _, _)).WillOnce(Return(QAL_ERROR_UNEXPECTED));
     EXPECT_CALL(*engine_, qal_appraisal_evaluate(_, _, _, _, _, _)).Times(0);
     EXPECT_CALL(*engine_, qal_appraisal_ctx_free(_)).Times(0);
     EXPECT_EQ(SGX_QL_ERROR_UNEXPECTED, appraise());
@@ -347,7 +347,7 @@ TEST_F(AppraiseTokenHost, NoDefaultPolicyNeededEvaluatesAndForwardsOutputs)
     parse_ok(false);
     EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, _, _, _)).Times(0);
     EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, nullptr, 0u, kCheckDate, &size_, &out_))
-        .WillOnce(DoAll(SetArgPointee<4>(3u), SetArgPointee<5>(result), Return(SGX_QL_SUCCESS)));
+        .WillOnce(DoAll(SetArgPointee<4>(3u), SetArgPointee<5>(result), Return(QAL_SUCCESS)));
     EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
     EXPECT_EQ(SGX_QL_SUCCESS, appraise());
     EXPECT_EQ(3u, size_);
@@ -360,7 +360,7 @@ TEST_F(AppraiseTokenHost, PolicyFetchFailureFallsBackToStrictPolicy)
     EXPECT_CALL(*qpl_, tee_dcap_get_default_platform_policy(_, QAL_FMSPC_SIZE, _, _))
         .WillOnce(Return(SGX_QL_ERROR_UNEXPECTED));
     EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, nullptr, 0u, kCheckDate, _, _))
-        .WillOnce(Return(SGX_QL_SUCCESS));
+        .WillOnce(Return(QAL_SUCCESS));
     EXPECT_CALL(*qpl_, tee_dcap_free_platform_policy(_)).Times(0);
     EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
     EXPECT_EQ(SGX_QL_SUCCESS, appraise());
@@ -383,10 +383,26 @@ TEST_F(AppraiseTokenHost, PolicyAndContextAreReleasedWhenEvaluationFails)
         .WillOnce(DoAll(SetArgPointee<2>(policy_), SetArgPointee<3>(sizeof(policy_)),
                         Return(SGX_QL_SUCCESS)));
     EXPECT_CALL(*engine_, qal_appraisal_evaluate(ctx_, policy_, sizeof(policy_), kCheckDate, _, _))
-        .WillOnce(Return(SGX_QL_ERROR_INVALID_PARAMETER));
+        .WillOnce(Return(QAL_ERROR_INVALID_PARAMETER));
     EXPECT_CALL(*qpl_, tee_dcap_free_platform_policy(policy_)).Times(1);
     EXPECT_CALL(*engine_, qal_appraisal_ctx_free(ctx_)).Times(1);
     EXPECT_EQ(SGX_QL_ERROR_INVALID_PARAMETER, appraise());
+}
+
+// Host path: QAL's qal_error_t reaches the caller as the quote3_error_t of the same meaning.
+TEST(AuthenticateResultExHost, QalQuoteHashMismatchIsReturnedAsQuote3Error)
+{
+    QalEngineMockScope engine;
+    uint8_t quote[16]{};
+    uint8_t token[8]{};
+    tee_policy_bundle_t bundle{};
+    tee_policy_auth_result_t res = TEE_AUTH_FAILURE;
+    EXPECT_CALL(*engine, qal_authenticate_appraisal_result(quote, sizeof(quote), _, &bundle, _))
+        .WillOnce(DoAll(SetArgPointee<4>(TEE_AUTH_SUCCESS), Return(QAL_ERROR_QUOTE_HASH_MISMATCH)));
+    EXPECT_EQ(SGX_QL_QUOTE_HASH_MISMATCH,
+              tee_authenticate_appraisal_result_ex(quote, sizeof(quote), token, &bundle,
+                                                   nullptr, nullptr, &res, nullptr));
+    EXPECT_EQ(TEE_AUTH_SUCCESS, res);
 }
 
 }  // namespace

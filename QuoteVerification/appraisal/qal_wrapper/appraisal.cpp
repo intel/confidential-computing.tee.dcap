@@ -26,6 +26,23 @@ static_assert((int)QAL_LOG_ERROR == (int)SE_TRACE_ERROR && (int)QAL_LOG_WARNING 
                   (int)QAL_LOG_NOTICE == (int)SE_TRACE_NOTICE && (int)QAL_LOG_DEBUG == (int)SE_TRACE_DEBUG,
               "qal_log_level_t and se_trace_t are forwarded without translation");
 
+// QAL pins each qal_error_t value to the quote3_error_t code of the same meaning
+// (qal_error.h), so a QAL status leaves DCAP's API by a plain cast. The QAE
+// carries its own copy of the cast and of these checks, so that it does not
+// depend on this tree.
+static_assert((int)QAL_SUCCESS == (int)SGX_QL_SUCCESS &&
+                  (int)QAL_ERROR_UNEXPECTED == (int)SGX_QL_ERROR_UNEXPECTED &&
+                  (int)QAL_ERROR_INVALID_PARAMETER == (int)SGX_QL_ERROR_INVALID_PARAMETER &&
+                  (int)QAL_ERROR_OUT_OF_MEMORY == (int)SGX_QL_ERROR_OUT_OF_MEMORY &&
+                  (int)QAL_ERROR_QUOTE_HASH_MISMATCH == (int)SGX_QL_QUOTE_HASH_MISMATCH,
+              "qal_error_t values must equal the quote3_error_t codes of the same meaning");
+static_assert(sizeof(qal_error_t) == sizeof(quote3_error_t), "qal_error_t and quote3_error_t differ in size");
+
+static inline quote3_error_t qal_to_quote3_error(qal_error_t ret)
+{
+    return static_cast<quote3_error_t>(ret);
+}
+
 static void qal_trace_to_se_trace(qal_log_level_t level, const char *message)
 {
     // message already carries the caller's newline.
@@ -105,7 +122,7 @@ quote3_error_t tee_appraise_verification_token(
             uint8_t fmspc[QAL_FMSPC_SIZE] = {0};
             bool need_policy = false;
             qal_appraisal_ctx_t *ctx = NULL;
-            ret = qal_appraisal_parse(p_verification_result_token, p_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            ret = qal_to_quote3_error(qal_appraisal_parse(p_verification_result_token, p_qaps, qaps_count, &ctx, fmspc, &need_policy));
             if (ret != SGX_QL_SUCCESS)
             {
                 return ret;
@@ -124,8 +141,8 @@ quote3_error_t tee_appraise_verification_token(
             }
             else
             {
-                ret = qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
-                                             p_appraisal_result_token_buffer_size, p_appraisal_result_token);
+                ret = qal_to_quote3_error(qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
+                                             p_appraisal_result_token_buffer_size, p_appraisal_result_token));
             }
             qal_appraisal_ctx_free(ctx);
             if (p_platform_policy != NULL)
@@ -218,7 +235,7 @@ quote3_error_t tee_authenticate_appraisal_result_ex(const uint8_t *p_quote,
     }
     else
     {
-        ret = qal_authenticate_appraisal_result(p_quote, quote_size, reinterpret_cast<const char *>(p_appraisal_result_token), p_policies, reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result));
+        ret = qal_to_quote3_error(qal_authenticate_appraisal_result(p_quote, quote_size, reinterpret_cast<const char *>(p_appraisal_result_token), p_policies, reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result)));
         if (tmp_result != INVALID_AUTH_STATUS)
         {
             *result = (tee_policy_auth_result_t)tmp_result;
@@ -303,12 +320,12 @@ quote3_error_t tee_authenticate_policy_owner(const uint8_t *p_quote,
     }
     else
     {
-        ret = qal_authenticate_policy_owner(p_quote,
+        ret = qal_to_quote3_error(qal_authenticate_policy_owner(p_quote,
                                                  quote_size,
                                                  reinterpret_cast<const char *>(p_appraisal_result_token),
                                                  reinterpret_cast<const char **>(policy_key_list),
                                                  list_size,
-                                                 reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result));
+                                                 reinterpret_cast<tee_policy_auth_result_t *>(&tmp_result)));
         if (tmp_result != INVALID_AUTH_STATUS)
         {
             *result = (tee_policy_auth_result_t)tmp_result;

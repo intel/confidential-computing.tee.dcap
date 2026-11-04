@@ -37,17 +37,17 @@ public:
 class QalEngineMock {
 public:
     virtual ~QalEngineMock() = default;
-    MOCK_METHOD(quote3_error_t, qal_appraisal_parse,
+    MOCK_METHOD(qal_error_t, qal_appraisal_parse,
                 (const uint8_t*, uint8_t**, uint8_t, qal_appraisal_ctx_t**,
                  uint8_t*, bool*));
-    MOCK_METHOD(quote3_error_t, qal_appraisal_evaluate,
+    MOCK_METHOD(qal_error_t, qal_appraisal_evaluate,
                 (qal_appraisal_ctx_t*, const uint8_t*, uint32_t, time_t,
                  uint32_t*, uint8_t**));
     MOCK_METHOD(void, qal_appraisal_ctx_free, (qal_appraisal_ctx_t*));
-    MOCK_METHOD(quote3_error_t, qal_authenticate_appraisal_result,
+    MOCK_METHOD(qal_error_t, qal_authenticate_appraisal_result,
                 (const uint8_t*, uint32_t, const char*,
                  const tee_policy_bundle_t*, tee_policy_auth_result_t*));
-    MOCK_METHOD(quote3_error_t, qal_authenticate_policy_owner,
+    MOCK_METHOD(qal_error_t, qal_authenticate_policy_owner,
                 (const uint8_t*, uint32_t, const char*,
                  const char**, uint32_t, tee_policy_auth_result_t*));
 };

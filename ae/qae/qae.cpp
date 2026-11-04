@@ -22,6 +22,8 @@
 #include <vector>
 
 #define CHECK_SGX_ERROR_BREAK(sgx_ret) if(sgx_ret != SGX_SUCCESS){ break;}
+// QAL pins each qal_error_t value to the quote3_error_t code of the same meaning (qal_error.h).
+static inline quote3_error_t qal_to_quote3_error(qal_error_t ret) { return static_cast<quote3_error_t>(ret); }
 
 /* Maximum byte length (excluding NUL) accepted for a single policy or token
  * string. ECALL entry validation and copy loops enforce this via
@@ -31,8 +33,6 @@
  * for strings in host memory reached via shallow-copied pointer arrays
  * ([in, count=N]). */
 #define MAX_POLICY_LEN (64u * 1024u)
-/* Per-call policy-key cap; value chosen to keep list_size * sizeof(pointer)
- * multiplications overflow-safe. */
 
 // Retrieves the default platform TCB policy for the given fmspc from the host
 // and returns an enclave-owned copy; the caller frees it.
@@ -176,7 +176,7 @@ static quote3_error_t verify_jwt_is_signed(const char *p_jwt_str)
     {
         return SGX_QL_ERROR_INVALID_PARAMETER;
     }
-    return qal_check_jwt_signed(p_jwt_str);
+    return qal_to_quote3_error(qal_check_jwt_signed(p_jwt_str));
 }
 
 static quote3_error_t generate_qae_report_for_appraisal(const char *p_verification_result_token,
@@ -264,6 +264,21 @@ static uint8_t *safe_copy_to_enclave(const uint8_t *p_untrusted, size_t max_size
     *p_ret = SGX_QL_SUCCESS;
     return p_trusted;
 }
+
+// QAL status codes leave the QAE through qal_to_quote3_error(), wrapped inline
+// around each QAL call. That shape, and the one-line helper above, only keep
+// the enclave code, and so its MRENCLAVE, unchanged from before QAL returned
+// qal_error_t. A change that accepts a new QAE measurement may restructure it,
+// e.g. keep qal_error_t through the ECALL paths and convert once on return.
+// The cast relies on QAL pinning each value; check that in the QAE's own build,
+// placed after the assert() in safe_copy_to_enclave() so no compiled-in line moves.
+static_assert((int)QAL_SUCCESS == (int)SGX_QL_SUCCESS &&
+                  (int)QAL_ERROR_UNEXPECTED == (int)SGX_QL_ERROR_UNEXPECTED &&
+                  (int)QAL_ERROR_INVALID_PARAMETER == (int)SGX_QL_ERROR_INVALID_PARAMETER &&
+                  (int)QAL_ERROR_OUT_OF_MEMORY == (int)SGX_QL_ERROR_OUT_OF_MEMORY &&
+                  (int)QAL_ERROR_QUOTE_HASH_MISMATCH == (int)SGX_QL_QUOTE_HASH_MISMATCH,
+              "qal_error_t values must equal the quote3_error_t codes of the same meaning");
+static_assert(sizeof(qal_error_t) == sizeof(quote3_error_t), "qal_error_t and quote3_error_t differ in size");
 
 quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token,
                                          uint8_t **p_qaps,
@@ -359,7 +374,7 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
             uint8_t fmspc[QAL_FMSPC_SIZE] = {0};
             bool need_policy = false;
             qal_appraisal_ctx_t *ctx = NULL;
-            ret = qal_appraisal_parse(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, &ctx, fmspc, &need_policy);
+            ret = qal_to_quote3_error(qal_appraisal_parse(reinterpret_cast<const uint8_t *>(p_verification_result_token), tmp_qaps, qaps_count, &ctx, fmspc, &need_policy));
             if (ret != SGX_QL_SUCCESS)
             {
                 break;
@@ -377,8 +392,8 @@ quote3_error_t qae_appraise_quote_result(const char *p_verification_result_token
                     break;
                 }
             }
-            ret = qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
-                                         &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token);
+            ret = qal_to_quote3_error(qal_appraisal_evaluate(ctx, p_platform_policy, platform_policy_size, appraisal_check_date,
+                                         &tmp_appraisal_result_buf_size, &tmp_appraisal_result_token));
             qal_appraisal_ctx_free(ctx);
             free(p_platform_policy);
             if (ret != SGX_QL_SUCCESS)
@@ -622,7 +637,7 @@ quote3_error_t qae_authenticate_appraisal_result(const uint8_t *p_quote,
 
         try
         {
-            ret = qal_authenticate_appraisal_result(p_quote, quote_size, p_appraisal_result_token, &tmp_policies, result);
+            ret = qal_to_quote3_error(qal_authenticate_appraisal_result(p_quote, quote_size, p_appraisal_result_token, &tmp_policies, result));
             if (ret != SGX_QL_SUCCESS)
                 break;
         }
@@ -792,9 +807,9 @@ quote3_error_t qae_authenticate_policy_owner(const uint8_t *p_quote,
         }
         try
         {
-            ret = qal_authenticate_policy_owner(p_quote, quote_size, p_appraisal_result_token,
+            ret = qal_to_quote3_error(qal_authenticate_policy_owner(p_quote, quote_size, p_appraisal_result_token,
                                                      (const char **)tmp_key_policy_list,
-                                                     list_size, result);
+                                                     list_size, result));
             if (ret != SGX_QL_SUCCESS)
                 break;
         }
