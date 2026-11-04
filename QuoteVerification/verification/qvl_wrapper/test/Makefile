@@ -41,13 +41,10 @@ INCLUDE = -I$(INC_PATH) -I$(QV_COMMON_PATH)/inc -I$(QV_PATH)/dcap_quoteverify/in
           -I$(QV_PATH)/appraisal/qal_wrapper \
           -I$(QVE_EDL_DIR) -I$(BUILD_PATH)/gen \
           -I$(ROOT_PATH)/ae/QvE/Include \
-          -I$(QVL_ROOT_PATH)/qvl_core/include \
+          $(addprefix -I,$(QVL_INCLUDE_DIRS)) \
           -I$(ROOT_PATH)/QuoteGeneration/qpl/inc \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal \
           -I$(ROOT_PATH)/QuoteGeneration/common/inc/internal/linux \
-          -I$(QVL_SRC_PATH)/AttestationParsers/include \
-          -I$(QVL_SRC_PATH)/AttestationLibrary/include \
-          -I$(QVL_ROOT_PATH)/qvl_core \
           -isystem$(SGX_SDK)/include
 
 TEST_CXXFLAGS := -USGX_TRUSTED -UGEN_STATIC

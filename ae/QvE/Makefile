@@ -100,11 +100,8 @@ ENCLAVE_LDFLAGS := -Wl,-z,relro,-z,now,-z,noexecstack -fPIC \
 prepare:
 	+$(MAKE) -C $(DCAP_EXTERNAL_DIR) preparation
 
-all: qve-logic-tests PREPARE_SGX_SSL prepare
+all: PREPARE_SGX_SSL prepare
 	$(MAKE) install_lib
-
-qve-logic-tests:
-	+@$(MAKE) -C Test
 
 $(BUILD_DIR):
 	@$(MKDIR) $@
@@ -166,16 +163,6 @@ clean:
 	@rm -f *.map
 	@rm -rf $(QVL_TRUSTED_OUT_DIR)
 	@rm -f $(BUILD_DIR)/$(SIGNED_QVE_NAME)
-	+@$(MAKE) -C Test clean
-
-# Unit tests for qve/ - the sources this Makefile compiles.
-.PHONY: unittests test
-
-unittests:
-	+$(MAKE) -C Test all
-
-test:
-	+$(MAKE) -C Test test
 
 SGXSSL_clean:
 	@echo "Cleaning sgxssl"

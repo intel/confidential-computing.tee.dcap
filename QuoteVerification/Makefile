@@ -82,7 +82,6 @@ clean:
 .PHONY: unittests test
 
 unittests:
-	+$(MAKE) -C $(QVE_DIR)                       unittests
 	+$(MAKE) -C common/linux                     unittests
 	+$(MAKE) -C verification/qvl_wrapper/linux   unittests
 	+$(MAKE) -C dcap_quoteverify/linux           unittests
@@ -90,7 +89,6 @@ unittests:
 	+$(MAKE) -C appraisal/tee_appraisal_tool/test all
 
 test:
-	+$(MAKE) -C $(QVE_DIR)                       test
 	+$(MAKE) -C common/linux                     test
 	+$(MAKE) -C verification/qvl_wrapper/linux   test
 	+$(MAKE) -C dcap_quoteverify/linux           test

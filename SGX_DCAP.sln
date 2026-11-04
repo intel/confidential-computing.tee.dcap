@@ -88,7 +88,7 @@ Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve", "ae\QvE\qve\qve.vcxpr
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_trusted", "QuoteVerification\verification\QVL\qvl_core\win\QvlCore_trusted\QvlCore_trusted.vcxproj", "{3F2A6B51-9C44-4E18-8D73-2B5E7A1C9F06}"
 EndProject
-Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "qve_test", "ae\QvE\Test\win\qve_test.vcxproj", "{1C19D1C4-99ED-4F59-9000-13676EA6F36B}"
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "QvlCore_test", "QuoteVerification\verification\QVL\qvl_core\win\QvlCore_test\QvlCore_test.vcxproj", "{1C19D1C4-99ED-4F59-9000-13676EA6F36B}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
