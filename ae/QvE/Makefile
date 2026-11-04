@@ -62,7 +62,8 @@ QVE_VER:= $(shell awk '$$2 ~ /QVE_VERSION/ { print substr($$3, 2, length($$3) - 
 
 
 # Absolute, as these flags are also passed to QVL's make, which runs in QVL's directory.
-ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(CURDIR)/Include -I$(CURDIR)/$(QVE_DIR) $(addprefix -I,$(QVL_INCLUDE_DIRS))
+# QVL_INCLUDE_DIRS is kept out, so it does not override QVL's own include order.
+ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(CURDIR)/Include -I$(CURDIR)/$(QVE_DIR)
 
 ifeq ($(DEBUG), 1)
     ENCLAVE_CFLAGS += -O0 -ggdb -g
@@ -127,23 +128,26 @@ $(QVE_DIR)/qve_t.h: $(QVE_DIR)/qve.edl $(SGX_EDGER8R)
 $(QVE_DIR)/qve_t.c: $(QVE_DIR)/qve_t.h
 
 $(QVE_DIR)/qve_t.o: $(QVE_DIR)/qve_t.c
-	@$(CC) $(SGX_COMMON_CFLAGS) $(ENCLAVE_CFLAGS) -c $< -o $@
+	@$(CC) $(SGX_COMMON_CFLAGS) $(ENCLAVE_CFLAGS) $(addprefix -I,$(QVL_INCLUDE_DIRS)) -c $< -o $@
 	@echo "CC   <=  $<"
 
 $(QVE_FILES:.cpp=.o): %.o: %.cpp $(QVE_DIR)/qve_t.h $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) -c $< -o $@
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) $(addprefix -I,$(QVL_INCLUDE_DIRS)) -c $< -o $@
 	@echo "CXX  <=  $<"
 
 
-.PHONY: qvl_libraries
-# QVL_LIBS via QVL's Make interface.
-qvl_libraries: $(SGXSSL_HEADER_CHECK)
+.PHONY: qvl_libraries FORCE
+FORCE:
+# QVL_LIBS via QVL's Make interface. The sub-make always runs; only a changed archive relinks the enclave.
+qvl_libraries: $(QVL_LIBS)
+$(firstword $(QVL_LIBS)): $(SGXSSL_HEADER_CHECK) FORCE
 	+$(MAKE) -C $(QVL_ROOT_PATH) $(QVL_TARGETS) OUT_DIR=$(QVL_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
 		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(ENCLAVE_CXXFLAGS)" QVL_EXTERNAL_INC= \
 		JWT_CPP_INC_PATH=$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
+# FORCE makes make re-read these timestamps after the sub-make, not before it under -j.
+$(wordlist 2,$(words $(QVL_LIBS)),$(QVL_LIBS)): $(firstword $(QVL_LIBS)) FORCE ;
 
-
-$(QVE_NAME): $(QVE_OBJS) $(QVE_DIR)/qve_t.o qvl_libraries
+$(QVE_NAME): $(QVE_OBJS) $(QVE_DIR)/qve_t.o $(QVL_LIBS)
 	@$(CXX) $(QVE_OBJS) $(QVE_DIR)/qve_t.o -Wl,--whole-archive $(QVL_LIBS) -Wl,--no-whole-archive -o $@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS) -Wl,-soname=${SIGNED_QVE_NAME}.$(call get_major_version,QVE_VERSION)
 	$(STRIP) --strip-unneeded --remove-section=.comment --remove-section=.note $@
 	@echo "LINK =>  $@"

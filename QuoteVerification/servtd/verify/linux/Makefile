@@ -57,8 +57,8 @@ QVE_NAME := libqve.so
 QVE_STATIC_NAME := libqve.a
 
 # Absolute, as these flags are also passed to QVL's make, which runs in QVL's directory.
+# QVL_INCLUDE_DIRS is kept out, so it does not override QVL's own include order.
 ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(QVE_AE_INC_DIR) -I$(SERVTD_VERIFY_DIR)
-ENCLAVE_INC_PATH += $(addprefix -I,$(QVL_INCLUDE_DIRS))
 ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(SERVTD_TDX_VERIFY_DIR) -I$(SERVTD_RUNTIME_DIR) -I$(QG_GHCI_INC_DIR)
 
 ifeq ($(DEBUG), 1)
@@ -89,7 +89,7 @@ ENCLAVE_LDFLAGS := -Wl,-z,relro,-z,now,-z,noexecstack -shared \
 				   -Wl,--version-script=qve_migration.lds
 
 
-.PHONY: all PREPARE_SGX_SSL qvl_libraries install_objs clean
+.PHONY: all PREPARE_SGX_SSL qvl_libraries install_objs clean FORCE
 
 all: $(QVE_NAME) PREPARE_SGX_SSL
 
@@ -103,11 +103,13 @@ $(SGXSSL_HEADER_CHECK): PREPARE_SGX_SSL
 ######## Objects ########
 
 $(QVE_OBJS): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
-	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) -c $< -o $@
+	@$(CXX) $(SGX_COMMON_CXXFLAGS) $(ENCLAVE_CXXFLAGS) $(if $(FIPS),-DSGXSSL_FIPS) $(addprefix -I,$(QVL_INCLUDE_DIRS)) -c $< -o $@
 	@echo "CXX  <=  $<"
 
-# QVL_LIBS via QVL's Make interface.
-qvl_libraries: $(SGXSSL_HEADER_CHECK)
+FORCE:
+# QVL_LIBS via QVL's Make interface. The sub-make always runs; only a changed archive relinks libqve.so.
+qvl_libraries: $(QVL_LIBS)
+$(QVL_LIBS): $(SGXSSL_HEADER_CHECK) FORCE
 	+$(MAKE) -C $(QVL_ROOT_PATH) $(QVL_TARGETS) OUT_DIR=$(QVL_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
 		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(ENCLAVE_CXXFLAGS)" QVL_EXTERNAL_INC= \
 		JWT_CPP_INC_PATH=$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
@@ -118,7 +120,7 @@ install_objs: $(QVE_OBJS) qvl_libraries
 	@rm -f $(addprefix $(SERVTD_ATTEST_BUILD_DIR)/,qve_logic.o qvl_core.o qvl_utils.o qvl_core_servtd.o)
 	$(CP) $(QVE_OBJS) $(SERVTD_ATTEST_BUILD_DIR)
 
-$(QVE_NAME): $(QVE_OBJS) qvl_libraries
+$(QVE_NAME): $(QVE_OBJS) $(QVL_LIBS)
 	@$(MKDIR) $(SERVTD_ATTEST_BUILD_DIR)
 	@$(CXX) $(QVE_OBJS) -Wl,--whole-archive $(QVL_LIBS) -Wl,--no-whole-archive -shared -o $(SERVTD_ATTEST_BUILD_DIR)/$@ $(ENCLAVE_LDFLAGS) $(ENCLAVE_CXXFLAGS)
 	@echo "LINK =>  $@"
