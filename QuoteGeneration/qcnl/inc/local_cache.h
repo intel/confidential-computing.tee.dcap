@@ -1,32 +1,7 @@
 /*
- * Copyright (C) 2011-2021 Intel Corporation. All rights reserved.
+ * Copyright(c) 2011-2026 Intel Corporation
  *
- * Redistribution and use in source and binary forms, with or without
- * modification, are permitted provided that the following conditions
- * are met:
- *
- *   * Redistributions of source code must retain the above copyright
- *     notice, this list of conditions and the following disclaimer.
- *   * Redistributions in binary form must reproduce the above copyright
- *     notice, this list of conditions and the following disclaimer in
- *     the documentation and/or other materials provided with the
- *     distribution.
- *   * Neither the name of Intel Corporation nor the names of its
- *     contributors may be used to endorse or promote products derived
- *     from this software without specific prior written permission.
- *
- * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
- * "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
- * LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
- * A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
- * OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
- * SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
- * LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
- * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
- * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
- * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- *
+ * SPDX-License-Identifier: BSD-3-Clause
  */
 /** File: local_cache.h
  *
@@ -54,6 +29,10 @@
 #else
 #include <dirent.h>
 #include <sys/stat.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
+#include <string.h>
 #endif
 
 using namespace std;
@@ -126,6 +105,16 @@ private:
     wstring cache_dir_;
 #else
     string cache_dir_;
+    int cache_dir_fd_ = -1;
+
+    static bool is_cache_key_valid(const string &key) {
+        if (key.empty() || key == "." || key == ".." ||
+            key.find('/') != string::npos || key.find('\0') != string::npos) {
+            qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Invalid cache entry name.\n");
+            return false;
+        }
+        return true;
+    }
 #endif
 
 public:
@@ -140,6 +129,10 @@ public:
     LocalCache &operator=(LocalCache &&) = delete;
 
     bool get_data(const string &key, vector<uint8_t> &value) {
+#ifndef _MSC_VER
+        if (!is_cache_key_valid(key))
+            return false;
+#endif
         // Lock the cache mutex
         std::lock_guard<std::mutex> lock(mutex_cache_lock);
 
@@ -150,12 +143,6 @@ public:
 #ifdef _MSC_VER
                 wstring wskey(key.begin(), key.end());
                 const auto file_name = cache_dir_ + L"\\" + wskey;
-#else
-                string lowercase = key;
-                std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(),
-                               [](unsigned char c) { return std::tolower(c); });
-                const auto file_name = cache_dir_ + "/" + lowercase;
-#endif
                 ifstream ifs(file_name, std::ios::in | std::ios::binary);
                 if (ifs.is_open()) {
                     qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Cache hit in folder '%s'. \n", cache_dir_.c_str());
@@ -165,6 +152,37 @@ public:
                     cache_hit = true;
                 }
                 ifs.close();
+#else
+                string lowercase = key;
+                std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(),
+                               [](unsigned char c) { return std::tolower(c); });
+                /* O_NOFOLLOW rejects a symlink at the final component. */
+                int fd = ::openat(cache_dir_fd_, lowercase.c_str(),
+                                  O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+                if (fd >= 0) {
+                    qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Cache hit in folder '%s'. \n", cache_dir_.c_str());
+                    value.clear();
+                    uint8_t buf[4096];
+                    for (;;) {
+                        ssize_t n = ::read(fd, buf, sizeof(buf));
+                        if (n > 0) {
+                            value.insert(value.end(), buf, buf + n);
+                        } else if (n == 0) {
+                            break;
+                        } else {
+                            if (errno == EINTR) continue;
+                            value.clear();
+                            break;
+                        }
+                    }
+                    ::close(fd);
+                    if (!value.empty()) {
+                        // Need to update memory cache if file cache is hit
+                        mem_cache_.set(key, value);
+                        cache_hit = true;
+                    }
+                }
+#endif
             }
         } else {
             qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Cache hit in memory. \n");
@@ -175,6 +193,10 @@ public:
     }
 
     void set_data(const string &key, vector<uint8_t> &value) {
+#ifndef _MSC_VER
+        if (!is_cache_key_valid(key))
+            return;
+#endif
         // Lock the cache mutex
         std::lock_guard<std::mutex> lock(mutex_cache_lock);
 
@@ -186,24 +208,67 @@ public:
 #ifdef _MSC_VER
             wstring wskey(key.begin(), key.end());
             const auto file_name = cache_dir_ + L"\\" + wskey;
-#else
-            string lowercase = key;
-            std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(),
-                           [](unsigned char c) { return std::tolower(c); });
-            const auto file_name = cache_dir_ + "/" + lowercase;
-#endif
             ofstream ofs(file_name, ios::out | ios::binary);
             if (!ofs.is_open()) {
                 qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to write cache file '%s'. \n", file_name.c_str());
             }
             ofs.write(reinterpret_cast<const char *>(&value[0]), value.size());
             ofs.close();
+#else
+            string lowercase = key;
+            std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(),
+                           [](unsigned char c) { return std::tolower(c); });
+            const auto file_name = cache_dir_ + "/" + lowercase;
+            /* O_NOFOLLOW rejects a symlink at the final component;
+             * 0600 restricts the new file to the owning uid. */
+            int fd = ::openat(cache_dir_fd_, lowercase.c_str(),
+                              O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC,
+                              0600);
+            if (fd != -1) {
+                if (::fchmod(fd, 0600) != 0) {
+                    qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to write cache file '%s' (%s). \n",
+                                file_name.c_str(), strerror(errno));
+                    ::close(fd);
+                    ::unlinkat(cache_dir_fd_, lowercase.c_str(), 0);
+                    return;
+                }
+                const uint8_t *p = value.data();
+                size_t remaining = value.size();
 
-            qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Updated file cache successfully. \n");
+                while (remaining > 0) {
+                    ssize_t n = ::write(fd, p, remaining);
+                    if (n < 0) {
+                        if (errno == EINTR) {
+                            continue;
+                        }
+                        break;
+                    }
+                    p += n;
+                    remaining -= (size_t)n;
+                }
+
+                ::close(fd);
+                if (remaining == 0) {
+                    qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Updated file cache successfully. \n");
+                } else {
+                    qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to write cache file '%s' (%s). \n",
+                                file_name.c_str(), strerror(errno));
+                    ::unlinkat(cache_dir_fd_, lowercase.c_str(), 0);
+                }
+                return;
+            } else {
+                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to write cache file '%s' (%s). \n",
+                    file_name.c_str(), strerror(errno));
+            }
+#endif
         }
     }
 
     void remove_data(const string &key) {
+#ifndef _MSC_VER
+        if (!is_cache_key_valid(key))
+            return;
+#endif
         // Lock the cache mutex
         std::lock_guard<std::mutex> lock(mutex_cache_lock);
 
@@ -222,8 +287,7 @@ public:
             string lowercase = key;
             std::transform(lowercase.begin(), lowercase.end(), lowercase.begin(),
                            [](unsigned char c) { return std::tolower(c); });
-            const auto file_name = cache_dir_ + "/" + lowercase;
-            if (std::remove(file_name.c_str()) != 0) {
+            if (::unlinkat(cache_dir_fd_, lowercase.c_str(), 0) != 0) {
                 qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error deleting cache item '%s'. \n", key.c_str());
             }
 #endif
@@ -232,22 +296,14 @@ public:
 
 #ifdef _WIN32
     bool process_file(const std::wstring &entry_path, int cache_type) {
-#else
-    bool process_file(const std::string & entry_path, int cache_type) {
-#endif
         std::ifstream ifs(entry_path, std::ios::in | std::ios::binary);
         if (ifs.is_open()) {
             CacheItemHeader cache_header;
             ifs.read(reinterpret_cast<char *>(&cache_header), sizeof(cache_header));
             if (ifs && cache_header.cache_type & cache_type) {
                 ifs.close();
-#ifdef _WIN32
                 if(!::DeleteFile(entry_path.c_str()))
                     return false;
-#else
-                if (std::remove(entry_path.c_str()) != 0)
-                    return false;
-#endif
             } else {
                 ifs.close();
             }
@@ -257,6 +313,45 @@ public:
             return false;
         }
     }
+#else
+    bool process_file(const std::string &entry_name, int cache_type) {
+        if (!is_cache_key_valid(entry_name))
+            return false;
+        int fd = ::openat(cache_dir_fd_, entry_name.c_str(),
+                          O_RDONLY | O_NOFOLLOW | O_CLOEXEC | O_NONBLOCK);
+        if (fd < 0) {
+            qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to open cache item '%s' (%s).\n",
+                     entry_name.c_str(), strerror(errno));
+            return false;
+        }
+        CacheItemHeader cache_header;
+        ssize_t total = 0;
+        while (total < (ssize_t)sizeof(cache_header)) {
+            ssize_t n = ::read(fd, reinterpret_cast<char *>(&cache_header) + total,
+                               sizeof(cache_header) - total);
+            if (n > 0) {
+                total += n;
+            } else if (n == 0) {
+                break;
+            } else {
+                if (errno == EINTR) continue;
+                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Failed to read cache item '%s' (%s).\n",
+                         entry_name.c_str(), strerror(errno));
+                ::close(fd);
+                return false;
+            }
+        }
+        ::close(fd);
+        if (total == (ssize_t)sizeof(cache_header) && (cache_header.cache_type & cache_type)) {
+            if (::unlinkat(cache_dir_fd_, entry_name.c_str(), 0) != 0) {
+                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error deleting cache item '%s' (%s).\n",
+                         entry_name.c_str(), strerror(errno));
+                return false;
+            }
+        }
+        return true;
+    }
+#endif
 
     sgx_qcnl_error_t clear_cache(uint32_t cache_type) {
         sgx_qcnl_error_t ret = SGX_QCNL_SUCCESS;
@@ -288,23 +383,45 @@ public:
             ret = SGX_QCNL_UNEXPECTED_ERROR;
         }
 #else
-        DIR *dir;
-        struct dirent *ent;
-        struct stat file_stat;
-
-        if ((dir = opendir(cache_dir_.c_str())) != nullptr) {
-            while ((ent = readdir(dir)) != nullptr) {
-                std::string entry_path = cache_dir_ + "/" + ent->d_name;
-                if (stat(entry_path.c_str(), &file_stat) == 0 && S_ISREG(file_stat.st_mode)) {
-                    if (!process_file(entry_path, cache_type)) {
+        // A separate open file description gives each enumeration a fresh offset.
+        int dir_fd = ::openat(cache_dir_fd_, ".", O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        DIR *dir = dir_fd >= 0 ? fdopendir(dir_fd) : nullptr;
+        if (dir != nullptr) {
+            for (;;) {
+                errno = 0;
+                struct dirent *ent = readdir(dir);
+                if (ent == nullptr) {
+                    if (errno != 0) {
+                        qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error reading cache directory '%s' (%s).\n",
+                                 cache_dir_.c_str(), strerror(errno));
+                        ret = SGX_QCNL_UNEXPECTED_ERROR;
+                    }
+                    break;
+                }
+                struct stat file_stat {};
+                if (fstatat(cache_dir_fd_, ent->d_name, &file_stat, AT_SYMLINK_NOFOLLOW) != 0) {
+                    qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error inspecting cache item '%s' (%s).\n",
+                             ent->d_name, strerror(errno));
+                    ret = SGX_QCNL_UNEXPECTED_ERROR;
+                    break;
+                }
+                if (S_ISREG(file_stat.st_mode)) {
+                    if (!process_file(ent->d_name, cache_type)) {
                         ret = SGX_QCNL_UNEXPECTED_ERROR;
                         break;
                     }
                 }
             }
-            closedir(dir);
+            if (closedir(dir) != 0) {
+                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error closing cache directory '%s' (%s).\n",
+                         cache_dir_.c_str(), strerror(errno));
+                ret = SGX_QCNL_UNEXPECTED_ERROR;
+            }
         } else {
-            qcnl_log(SGX_QL_LOG_ERROR, "Could not open directory: %s \n", cache_dir_.c_str());
+            qcnl_log(SGX_QL_LOG_ERROR, "Could not open directory: %s (%s)\n",
+                     cache_dir_.c_str(), strerror(errno));
+            if (dir_fd >= 0)
+                ::close(dir_fd);
             ret = SGX_QCNL_UNEXPECTED_ERROR;
         }
 #endif
@@ -315,7 +432,12 @@ protected:
     LocalCache() {
         init_cache_directory();
     }
-    ~LocalCache() {}
+    ~LocalCache() {
+#ifndef _MSC_VER
+        if (cache_dir_fd_ >= 0)
+            ::close(cache_dir_fd_);
+#endif
+    }
 
 #ifdef _MSC_VER
     void init_cache_directory() {
@@ -352,25 +474,59 @@ protected:
         return true;
     }
 #else
+    /*
+     * Validate the opened directory and retain its descriptor so later operations
+     * cannot be redirected by replacement of the directory pathname:
+     *   - it is a real directory (not a symlink)
+     *   - it is owned by the effective uid of the current process
+     *   - it has no group- or world-write bits set
+     */
+    int open_trusted_directory(const std::string &dirname) {
+        std::string path = dirname;
+        while (path.size() > 1 && path.back() == '/') {
+            path.pop_back();
+        }
+        int fd = ::open(path.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+        if (fd < 0)
+            return -1;
+        struct stat buf {};
+        if (fstat(fd, &buf) != 0) {
+            int error = errno;
+            ::close(fd);
+            errno = error;
+            return -1;
+        }
+        if (!S_ISDIR(buf.st_mode) || buf.st_uid != geteuid() ||
+            (buf.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+            ::close(fd);
+            errno = EPERM;
+            return -1;
+        }
+        return fd;
+    }
+
     void init_cache_directory() {
         const char *cache_locations[5];
         cache_locations[0] = ::getenv("AZDCAP_CACHE");
         cache_locations[1] = ::getenv("XDG_CACHE_HOME");
         cache_locations[2] = ::getenv("HOME");
         cache_locations[3] = ::getenv("TMPDIR");
-        cache_locations[4] = "/tmp/";
+        cache_locations[4] = "/tmp";
 
-        string application_name("/.dcap-qcnl/");
+        string application_name("/.dcap-qcnl");
 
         for (auto &cache_location : cache_locations) {
             if (cache_location != 0 && strcmp(cache_location, "") != 0) {
                 string dirname = cache_location + application_name;
-                struct stat buf {};
-                int rc = stat(dirname.c_str(), &buf);
-                if (rc == 0 && S_ISDIR(buf.st_mode)) {
+                int fd = open_trusted_directory(dirname);
+                if (fd >= 0) {
+                    cache_dir_fd_ = fd;
                     cache_dir_ = dirname;
                     qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Found existing cache directory: %s\n", dirname.c_str());
                     return;
+                } else {
+                    qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Cache directory '%s' is unavailable or not trusted (%s).\n",
+                             dirname.c_str(), strerror(errno));
                 }
             }
         }
@@ -378,35 +534,24 @@ protected:
         for (auto &cache_location : cache_locations) {
             if (cache_location != 0 && strcmp(cache_location, "") != 0) {
                 string dirname = cache_location + application_name;
-                if (make_dir(dirname)) {
+                if (mkdir(dirname.c_str(), 0777) != 0 && errno != EEXIST) {
+                    qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error creating directory '%s' (%s).\n",
+                             dirname.c_str(), strerror(errno));
+                    continue;
+                }
+                int fd = open_trusted_directory(dirname);
+                if (fd >= 0) {
+                    cache_dir_fd_ = fd;
                     cache_dir_ = dirname;
-                    qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Created new cache directory: %s\n", dirname.c_str());
+                    qcnl_log(SGX_QL_LOG_INFO, "[QCNL] Using cache directory: %s\n", dirname.c_str());
                     return;
                 }
+                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Cache directory '%s' is unavailable or not trusted (%s).\n",
+                         dirname.c_str(), strerror(errno));
             }
         }
     }
 
-    bool make_dir(const std::string &dirname) {
-        struct stat buf {};
-        int rc = stat(dirname.c_str(), &buf);
-        if (rc == 0) {
-            if (S_ISDIR(buf.st_mode)) {
-                return true;
-            } else {
-                qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] '%s' already exists, and is not a directory. \n", dirname.c_str());
-                return false;
-            }
-        }
-
-        rc = mkdir(dirname.c_str(), 0777);
-        if (rc != 0) {
-            qcnl_log(SGX_QL_LOG_ERROR, "[QCNL] Error creating directory '%s'. \n", dirname.c_str());
-            return false;
-        }
-
-        return true;
-    }
 #endif
 };
 
