@@ -48,13 +48,8 @@ INCLUDE = -I$(INC_PATH) -I$(QV_COMMON_PATH)/inc -I$(QV_PATH)/dcap_quoteverify/in
           -isystem$(SGX_SDK)/include
 
 TEST_CXXFLAGS := -USGX_TRUSTED -UGEN_STATIC
-TEST_LDFLAGS  := -L$(LINUX_PATH) -lsgx_dcap_qvl_parser -lsgx_dcap_qvl_attestation \
-                 -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto \
+# QvlCore is mocked (common/test/mock), so no QVL archive is linked.
+TEST_LDFLAGS  := -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto \
                  $(if $(filter 1,$(DEBUG)),-fsanitize=undefined) -lpthread -Wl,--wrap=sgx_dcap_load_qpl
 
 include $(ROOT_PATH)/unittest.mk
-
-$(BIN_PATH)/UnitTests: $(LINUX_PATH)/libsgx_dcap_qvl_parser.a $(LINUX_PATH)/libsgx_dcap_qvl_attestation.a
-
-$(LINUX_PATH)/libsgx_dcap_qvl_parser.a $(LINUX_PATH)/libsgx_dcap_qvl_attestation.a:
-	+$(MAKE) -C $(LINUX_PATH) $(notdir $@)

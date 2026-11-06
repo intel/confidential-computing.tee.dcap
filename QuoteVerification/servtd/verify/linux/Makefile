@@ -46,7 +46,8 @@ QVL_TARGETS := qvl_core_servtd
 QVL_OUT_DIR := $(QVL_SERVTD_OUT_DIR)
 QVL_LIBS    := $(QVL_SERVTD_LIB)
 
-# Absolute, as these flags are also passed to QVL's make, which runs in QVL's directory.
+# QVL gets ENCLAVE_CXXFLAGS without these, and derives its include paths from
+# SERVTD_ATTEST_LINUX_TRUNK_ROOT_PATH and SGXSSL_PACKAGE_PATH.
 # QVL_INCLUDE_DIRS is kept out, so it does not override QVL's own include order.
 ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(QVE_AE_INC_DIR) -I$(SERVTD_VERIFY_DIR)
 ENCLAVE_INC_PATH += -I$(DCAP_QV_DIR)/dcap_quoteverify/inc -I$(SERVTD_TDX_VERIFY_DIR) -I$(SERVTD_RUNTIME_DIR) -I$(QG_GHCI_INC_DIR)
@@ -87,7 +88,8 @@ $(QVE_OBJS): %.o: %.cpp $(SGXSSL_HEADER_CHECK)
 # QVL_LIBS via QVL's Make interface.
 qvl_libraries: $(SGXSSL_HEADER_CHECK)
 	+$(MAKE) -C $(QVL_ROOT_PATH) $(QVL_TARGETS) OUT_DIR=$(QVL_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
-		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(ENCLAVE_CXXFLAGS)" QVL_EXTERNAL_INC= \
+		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(filter-out $(ENCLAVE_INC_PATH),$(ENCLAVE_CXXFLAGS))" \
+		SERVTD_ATTEST_LINUX_TRUNK_ROOT_PATH=$(SERVTD_ATTEST_LINUX_TRUNK_ROOT_PATH) SGXSSL_PACKAGE_PATH=$(SGXSSL_PACKAGE_PATH) \
 		JWT_CPP_INC_PATH=$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
 
 # The rm drops objects left by older builds, which compiled QvlCore here; servtd_attest's *.o glob would pick them up.

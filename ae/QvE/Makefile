@@ -61,7 +61,7 @@ QVE_CONFIG_FILE := $(QVE_DIR)/linux/config$(if $(FIPS),.fips).xml
 QVE_VER:= $(shell awk '$$2 ~ /QVE_VERSION/ { print substr($$3, 2, length($$3) - 2); }' $(DCAP_QG_DIR)/common/inc/internal/se_version.h)
 
 
-# Absolute, as these flags are also passed to QVL's make, which runs in QVL's directory.
+# QVL gets ENCLAVE_CXXFLAGS without these, and derives its include paths from SGX_SDK and SGXSSL_PACKAGE_PATH.
 # QVL_INCLUDE_DIRS is kept out, so it does not override QVL's own include order.
 ENCLAVE_INC_PATH := $(COMMON_INCLUDE) -I$(CURDIR)/Include -I$(CURDIR)/$(QVE_DIR)
 
@@ -139,7 +139,8 @@ FORCE:
 qvl_libraries: $(QVL_LIBS)
 $(firstword $(QVL_LIBS)): $(SGXSSL_HEADER_CHECK) FORCE
 	+$(MAKE) -C $(QVL_ROOT_PATH) $(QVL_TARGETS) OUT_DIR=$(QVL_OUT_DIR) CXX="$(CXX)" AR="$(AR)" \
-		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(ENCLAVE_CXXFLAGS)" QVL_EXTERNAL_INC= \
+		SGX_COMMON_CXXFLAGS="$(SGX_COMMON_CXXFLAGS)" ENCLAVE_CXXFLAGS="$(filter-out $(ENCLAVE_INC_PATH),$(ENCLAVE_CXXFLAGS))" \
+		SGX_SDK=$(abspath $(SGX_SDK)) SGXSSL_PACKAGE_PATH=$(SGXSSL_PACKAGE_PATH) \
 		JWT_CPP_INC_PATH=$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
 # FORCE makes make re-read these timestamps after the sub-make, not before it under -j.
 $(wordlist 2,$(words $(QVL_LIBS)),$(QVL_LIBS)): $(firstword $(QVL_LIBS)) FORCE ;

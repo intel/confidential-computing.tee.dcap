@@ -14,7 +14,7 @@ include $(QV_TOP)/qv_component.mk
 
 INSTALL_PATH 		?= /usr/lib/x86_64-linux-gnu
 
-LDUFLAGS	:= -pthread -ldl -L$(QV_QVLW_DIR)/linux -l$(QVL_LIB) -l$(QVL_PARSER) $(COMMON_LDFLAGS) -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto
+LDUFLAGS	:= -pthread -ldl $(QVL_UNTRUSTED_LIBS) $(COMMON_LDFLAGS) -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto
 LDUFLAGS	+= -Wl,--version-script=sgx_dcap_quoteverify.lds -Wl,--gc-sections
 
 # Link order is kept exactly as it was before the components were split out.
@@ -85,13 +85,14 @@ qal:
 
 # --whole-archive: link every QAL object, not only those referenced at link time.
 $(DCAP_QUOTE_VERIFY_LIB_NAME_Dynamic): components qal
-	$(CXX) $(SGX_COMMON_CXXFLAGS) $(DCAP_QUOTE_VERIFY_CPP_OBJS) $(DCAP_QUOTE_VERIFY_C_OBJS) $(QVE_ALL_OBJS) $(QAL_OBJS) -Wl,--whole-archive $(QAL_UNTRUSTED_LIB) -Wl,--no-whole-archive -L$(SGXSSL_PACKAGE_PATH)/lib64 -l$(SGXSSL_ULIB) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(LDUFLAGS) -o $@
+	$(CXX) $(SGX_COMMON_CXXFLAGS) $(DCAP_QUOTE_VERIFY_CPP_OBJS) $(DCAP_QUOTE_VERIFY_C_OBJS) $(QAL_OBJS) -Wl,--whole-archive $(QAL_UNTRUSTED_LIB) -Wl,--no-whole-archive -L$(SGXSSL_PACKAGE_PATH)/lib64 -l$(SGXSSL_ULIB) -shared -Wl,-soname=$@.$(SGX_MAJOR_VER) $(LDUFLAGS) -o $@
 	@ln -sf $(DCAP_QUOTE_VERIFY_LIB_NAME_Dynamic) $(DCAP_QUOTE_VERIFY_LIB_NAME_Dynamic).1
 
-# QAL (appraisal) is not part of the static library. ar r only adds members: start afresh.
+# QAL (appraisal) is not part of the static library, nor is QVL: link QVL_UNTRUSTED_LIBS with it.
+# ar r only adds members: start afresh.
 $(DCAP_QUOTE_VERIFY_LIB_NAME_Static): components_static
 	@$(RM) $@
-	@$(AR) rsD $@ $(DCAP_QUOTE_VERIFY_CPP_OBJS_STATIC) $(DCAP_QUOTE_VERIFY_C_OBJS) $(QVE_ALL_OBJS)
+	@$(AR) rsD $@ $(DCAP_QUOTE_VERIFY_CPP_OBJS_STATIC) $(DCAP_QUOTE_VERIFY_C_OBJS)
 
 force_look:
 	true

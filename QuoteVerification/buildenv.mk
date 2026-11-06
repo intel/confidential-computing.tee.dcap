@@ -43,10 +43,7 @@ SGX_COMMON_CXXFLAGS := $(COMMON_FLAGS) -m64 -Wnon-virtual-dtor -std=c++17
 
 DCAP_EXTERNAL_DIR       := $(DCAP_QG_DIR)/../external
 
-QVL_LIB_PATH := $(QVL_SRC_PATH)/AttestationLibrary
-QVL_PARSER_PATH := $(QVL_SRC_PATH)/AttestationParsers
-QVL_COMMON_PATH := $(QVL_SRC_PATH)/AttestationCommons
-
+QVL_UNTRUSTED_OUT_DIR := $(abspath $(BUILD_DIR)/qvl_untrusted)
 QVL_TRUSTED_OUT_DIR := $(abspath $(BUILD_DIR)/qvl_trusted)
 QVL_SERVTD_OUT_DIR := $(abspath $(SERVTD_ATTEST_BUILD_DIR)/qvl)
 QVL_SERVTD_LIB     := $(QVL_SERVTD_OUT_DIR)/libqvl_core_servtd.a
@@ -58,10 +55,3 @@ COMMON_INCLUDE := -I$(SERVTD_ATTEST_STD_INC_PATH) -I$(SERVTD_ATTEST_STD_INC_PATH
 else
 COMMON_INCLUDE := -I$(SGX_SDK)/include -I$(SGX_SDK)/include/tlibc -I$(SGX_SDK)/include/libcxx -isystem$(SGXSSL_PACKAGE_PATH)/include
 endif
-
-QVL_LIB_INC := -I$(QVL_COMMON_PATH)/include -I$(QVL_COMMON_PATH)/include/Utils -I$(QVL_LIB_PATH)/include -I$(QVL_LIB_PATH)/src -I$(QVL_PARSER_PATH)/include -I$(QVL_SRC_PATH)/ThirdParty/rapidjson/include  -isystem$(DCAP_EXTERNAL_DIR)/jwt-cpp/include
-
-QVL_PARSER_INC := -I$(QVL_COMMON_PATH)/include -I$(QVL_COMMON_PATH)/include/Utils -I$(QVL_SRC_PATH) -I$(QVL_PARSER_PATH)/include -I$(QVL_PARSER_PATH)/src -I$(QVL_LIB_PATH)/include -isystem$(QVL_SRC_PATH)/ThirdParty/rapidjson/include
-
-QVL_LIB_FILES := $(sort $(wildcard $(QVL_LIB_PATH)/src/*.cpp) $(wildcard $(QVL_LIB_PATH)/src/*/*.cpp) $(wildcard $(QVL_LIB_PATH)/src/*/*/*.cpp) $(wildcard $(QVL_COMMON_PATH)/src/Utils/*.cpp))
-QVL_PARSER_FILES := $(sort $(wildcard $(QVL_PARSER_PATH)/src/*.cpp) $(wildcard $(QVL_PARSER_PATH)/src/*/*.cpp))
