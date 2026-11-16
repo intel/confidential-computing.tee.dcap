@@ -23,7 +23,7 @@
 #define EXPORT_API __attribute__ ((visibility("default")))
 
 #include <sgx_qve_header.h>   // SGX SDK
-#include <sgx_qve_def.h>      // QVL qvl_core
+#include <qvl_common_defs.h>  // QVL qvl_core
 
 #include <qvl_core.h>         // QVL qvl_core
 #include <qvl_core_servtd.h>  // QVL qvl_core/include

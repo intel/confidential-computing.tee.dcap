@@ -10,7 +10,7 @@
 #include <sgx_ql_quote.h>
 #include <sgx_qve_header.h>
 #include "sgx_dcap_quoteverify.h"
-#include "sgx_qve_def.h"
+#include <qvl_common_defs.h> // From QVL
 #include "sgx_dcap_quoteverify.h"
 #include "sgx_urts.h"
 

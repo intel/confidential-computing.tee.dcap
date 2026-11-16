@@ -38,7 +38,7 @@
 #include "tee_qv_class.h"
 #include "sgx_dcap_pcs_com.h"
 #include "sgx_dcap_qv_internal.h"
-#include "sgx_qve_def.h"
+#include <qvl_common_defs.h> // From QVL
 #include <stdlib.h>
 #include <stdio.h>
 #include <stdint.h>

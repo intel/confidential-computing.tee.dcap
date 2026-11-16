@@ -77,7 +77,7 @@ struct _sgx_ql_qve_collateral_t
 
 	include "sgx_ql_quote.h"
 	include "sgx_qve_header.h"
-	include "sgx_qve_def.h"
+	include "qvl_common_defs.h"
 
     from "sgx_tstdc.edl" import *;
     from "sgx_tsgxssl.edl" import *;

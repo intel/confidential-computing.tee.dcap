@@ -17,7 +17,7 @@ std::vector<uint8_t> MakeDummyQuote(size_t n = kMinQuoteSize + 16)
     return std::vector<uint8_t>(n, 0u);
 }
 
-// Mirrors sgx_qve_def.h; spelled out here so the test states the contract it pins.
+// Mirrors qvl_common_defs.h; spelled out here so the test states the contract it pins.
 constexpr uint32_t kSgxQuoteType = 0x0;
 constexpr uint32_t kCollateralVersion3 = 0x3;
 
