@@ -30,6 +30,14 @@ QAL_Link_Flags := $(COMMON_LDFLAGS) -L$(QAL_OUTDIR) -liwasm  -ldl -lm -lpthread 
                 -L$(PREBUILD_OPENSSL_PATH)/lib/linux64 -lcrypto \
                 -Wl,--gc-sections -Wl,--version-script=sgx_dcap_qal.lds
 
+# Host side of the SGXSSL OCALLs in qae.edl.
+ifeq ($(DEBUG), 1)
+    SGXSSL_ULIB := sgx_usgxssld
+else
+    SGXSSL_ULIB := sgx_usgxssl
+endif
+QAL_Link_Flags += -L$(SGXSSL_PACKAGE_PATH)/lib64 -l$(SGXSSL_ULIB)
+
 ifeq ($(DEBUG), 1)
 	QAL_Cpp_Flags += -fsanitize=undefined
     QAL_C_Flags += -fsanitize=undefined
@@ -56,7 +64,12 @@ Target_Lib_Name := libsgx_dcap_qal.so
 
 Target_Static_Lib_Name := libdcap_qal.a
 
-Enclave_Edl_Search_Path := --search-path $(SGX_SDK)/include
+Enclave_Edl_Search_Path := --search-path $(SGX_SDK)/include \
+                           --search-path $(SGXSSL_PACKAGE_PATH)/include \
+                           --search-path $(SGXSSL_PACKAGE_PATH)/include/nofilefunc
+
+# qae.edl imports sgx_tsgxssl.edl, which comes with the prepared SGXSSL package.
+SGXSSL_EDL := $(SGXSSL_PACKAGE_PATH)/include/sgx_tsgxssl.edl
 
 .PHONY: all clean rebuild qal_untrusted
 
@@ -96,7 +109,10 @@ config.o: %.o:../../common/linux/%.cpp
 sgx_urts_wrapper.o: %.o:../../common/sgx_urts_wrapper.cpp
 	$(CXX) $(QAL_Cpp_Flags) -c $< -o $@
 
-qae_u.h: $(SGX_EDGER8R) ../../../ae/qae/qae.edl
+$(SGXSSL_EDL):
+	$(DCAP_QV_DIR)/prepare_sgxssl.sh
+
+qae_u.h: $(SGX_EDGER8R) ../../../ae/qae/qae.edl | $(SGXSSL_EDL)
 	$(SGX_EDGER8R) --untrusted ../../../ae/qae/qae.edl $(Enclave_Edl_Search_Path)
 	@echo "GEN  =>  $@"
 

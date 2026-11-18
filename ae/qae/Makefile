@@ -86,7 +86,9 @@ Enclave_Config_File := config.xml
 Enclave_Test_Key := Enclave_private_test.pem
 
 
-Enclave_Edl_Search_Path :=  --search-path $(SGX_SDK)/include
+Enclave_Edl_Search_Path :=  --search-path $(SGX_SDK)/include \
+                            --search-path $(SGXSSL_PACKAGE_PATH)/include \
+                            --search-path $(SGXSSL_PACKAGE_PATH)/include/nofilefunc
 
 
 .PHONY: all PREPARE_SGX_SSL qal_trusted
@@ -114,7 +116,7 @@ $(QAL_TRUSTED_LIB) $(QAL_WAMR_TRUSTED_LIB): qal_trusted
 all:
 	$(MAKE) $(Signed_Enclave_Name)
 
-$(Gen_Trusted_Source): $(SGX_EDGER8R) qae.edl 
+$(Gen_Trusted_Source): $(SGX_EDGER8R) qae.edl | $(SGXSSL_HEADER_CHECK)
 	@$(SGX_EDGER8R) --trusted qae.edl $(Enclave_Edl_Search_Path)
 	@echo "GEN  =>  $@"
 

@@ -13,6 +13,9 @@ enclave {
 
     from "sgx_pthread.edl" import *;
 
+    /* SGXSSL OCALLs; OpenSSL's DRBG reads the time through u_sgxssl_ftime. */
+    from "sgx_tsgxssl.edl" import *;
+
     trusted {
         /* define ECALLs here. */
         public quote3_error_t qae_appraise_quote_result(

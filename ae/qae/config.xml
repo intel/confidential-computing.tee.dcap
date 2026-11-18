@@ -7,8 +7,8 @@
   <StackMinSize>0xA000</StackMinSize>
   <HeapMaxSize>0x300000</HeapMaxSize>
   <HeapMinSize>0x300000</HeapMinSize>
-  <ReservedMemMaxSize>0x100000</ReservedMemMaxSize>
-  <ReservedMemMinSize>0x100000</ReservedMemMinSize>
+  <ReservedMemMaxSize>0x200000</ReservedMemMaxSize>
+  <ReservedMemMinSize>0x200000</ReservedMemMinSize>
   <TCSNum>1</TCSNum>
   <TCSPolicy>1</TCSPolicy>
   <DisableDebug>1</DisableDebug>
