@@ -19,24 +19,24 @@ Group:          Applications/Internet
 Requires: bash, coreutils
 
 #PYTHON dependencies - BEGIN
-# OpenSuse Leap15 and Anolis have 2 interpreters (with global one stuck at 3.6 which is too low for us): https://en.opensuse.org/openSUSE:Packaging_Python
-%if 0%{?sle_version} >= 150000 || 0%{?anolis_ver} >= 8
-
-# When building outside of OBS (locally with rpmbuild), the extra macros are not defined, hence the default for python311 (valid for SLE15 Leap 15.x)
-%{!?single_pythons_311plus: %define single_pythons_311plus python311}
-%{!?primary_python: %define primary_python python3.11}
-%define python_interpreter %{primary_python}
-
-%if 0%{?sle_version} != 0
-# OpenSuse >=15
-Requires:       %{?single_pythons_311plus} >= 3.7, %{?single_pythons_311plus}-pip
+%if 0%{?suse_version} >= 1600
+# SLES 16: the global python3 is new enough, no extra interpreter needed
+Requires:       python3 >= 3.7, python3-pip
 %else
-# Anolis >= 8
-Requires:       %{?single_pythons_311plus} >= 3.7
-%endif
+%if 0%{?sle_version} >= 150000
+# SLES 15: the global python3 is stuck at 3.6 (too low), so python311 is selected explicitly: https://en.opensuse.org/openSUSE:Packaging_Python
+%define python_interpreter python3.11
+Requires:       python311 >= 3.7, python311-pip
+%else
+%if 0%{?anolis_ver} >= 8
+# Anolis 8: the global python3 is stuck at 3.6 (too low), so python3.11 is selected explicitly
+%define python_interpreter python3.11
+Requires:       python3.11 >= 3.7
 %else
 # Non-SLES>15.x && Non-Anolis>8.x
 Requires:       python3 >= 3.7 python3-pip
+%endif
+%endif
 %endif
 #PYTHON dependencies - END
 
