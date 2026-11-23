@@ -14,11 +14,14 @@ libsgx-dcap-quote-verify (9.9.9.9-1) unstable; urgency=low
     4. Added sgx_dcap_root_key_id.h to the '-dev' package: the Intel SGX root key
        ids and header-only checks of the reported root_key_id, usable without
        linking the library.
-     5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
+    5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
        verification with a caller-selected attestation environment and its PCS
        root of trust.
-     6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
+    6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
        quote verification with the live, sandbox, or validation environment.
+    7. On the QvE path, tee_verify_quote_qvt() and tee_verify_quote_qvt_env() now
+       echo the caller's nonce as audit.caller_nonce in the result token. Relying
+       parties should compare it with the nonce they sent.
 
  -- Intel Confidential Computing Team <confidential.computing@intel.com>  Fri, 01 Jan 2100 00:00:00 +0000
 

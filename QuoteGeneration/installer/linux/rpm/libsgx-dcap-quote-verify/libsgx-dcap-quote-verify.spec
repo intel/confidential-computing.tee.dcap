@@ -86,11 +86,15 @@ rm -fr %{?buildroot}/%{name}-dev
   4. Added sgx_dcap_root_key_id.h to the '-devel' package: the Intel SGX root key
      ids and header-only checks of the reported root_key_id, usable without
      linking the library.
-    5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
-      verification with a caller-selected attestation environment and its PCS
-      root of trust.
-    6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
-      quote verification with the live, sandbox, or validation environment.
+  5. Added tee_verify_quote_env() and tee_verify_quote_qvt_env() APIs for quote
+     verification with a caller-selected attestation environment and its PCS
+     root of trust.
+  6. Extended the Quote Verification and QVL Appraisal samples to demonstrate
+     quote verification with the live, sandbox, or validation environment.
+  7. On the QvE path, tee_verify_quote_qvt() and tee_verify_quote_qvt_env() now
+     echo the caller's nonce as Base64-encoded audit.caller_nonce in the result
+     token. Relying parties should decode it and compare the decoded bytes with
+     the nonce they sent.
 
 * Tue Aug 11 2026 Intel Confidential Computing Team <confidential.computing@intel.com> - 1.27.101.1-1
 - Release v1.27.1
