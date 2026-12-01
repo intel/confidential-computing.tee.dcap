@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2022 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -44,19 +44,17 @@ fn main() {
 
     // Set sdk to search path if SGX_SDK is in environment variable
     let mut sdk_inc = String::from("");
-    match env::var("SGX_SDK") {
-        Ok(val) => {
-            sdk_inc.push_str("-I");
-            sdk_inc.push_str(&val);
-            sdk_inc.push_str("/include/");
-        }
-        _ => (),
+    if let Ok(val) = env::var("SGX_SDK") {
+        sdk_inc.push_str("-I");
+        sdk_inc.push_str(&val);
+        sdk_inc.push_str("/include/");
     }
 
     // The bindgen::Builder is the main entry point
     // to bindgen, and lets you build up options for
     // the resulting bindings.
     let bindings = bindgen::Builder::default()
+        .wrap_unsafe_ops(true)
         // The input header we would like to generate
         // bindings for.
         .header("bindings.h")
@@ -71,7 +69,7 @@ fn main() {
         .no_debug("_tdx_rtmr_event_t")
         // Tell cargo to invalidate the built crate whenever any of the
         // included header files changed.
-        .parse_callbacks(Box::new(bindgen::CargoCallbacks))
+        .parse_callbacks(Box::new(bindgen::CargoCallbacks::new()))
         // Finish the builder and generate the bindings.
         .generate()
         // Unwrap the Result and panic on failure.
