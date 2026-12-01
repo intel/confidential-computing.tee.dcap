@@ -44,7 +44,7 @@
 
 #define TDX_REPORT_SIZE 1024
 #define HEAP_PAGE_SIZE 0x1000
-#define TDX_MIGR_SUPPL_DATA_SIZE 1024 // bumped from 768 (was ~50B headroom over original 718B struct); current packed struct is 822B
+#define TDX_MIGR_SUPPL_DATA_SIZE 1024 // bumped from 768 (was ~50B headroom over original 718B struct); current packed struct is 1014B
 
 #if defined(__cplusplus)
 extern "C"
