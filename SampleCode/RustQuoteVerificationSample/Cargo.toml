@@ -1,14 +1,14 @@
 [package]
 name = "app"
 version = "0.3.0"
-edition = "2021"
+edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-clap = { version = "4.0", features = ["derive"] }
-intel-tee-quote-verification-rs = "0.4.0"
-intel-tee-quote-verification-sys = "0.3.0"
+clap = { version = "4.6.10", features = ["derive"] }
+intel-tee-quote-verification-rs = "0.4.1"
+intel-tee-quote-verification-sys = "0.3.1"
 
 [features]
 TD_ENV = []

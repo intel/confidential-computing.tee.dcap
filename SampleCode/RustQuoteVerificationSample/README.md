@@ -1,10 +1,11 @@
-Intel(R) Software Guard Extensions Data Center Attestation Primitives (Intel(R) SGX DCAP) Rust Quote Verification SampleCode
-================================================
+# Intel® Software Guard Extensions Data Center Attestation Primitives (Intel® SGX DCAP) Rust Quote Verification Sample
 
 ## Linux
+
 See [Supported Linux operating systems](../README.md#supported-linux-operating-systems).
 
-## Requirements:
+## Requirements
+
 * make
 * gcc
 * g++
@@ -12,61 +13,64 @@ See [Supported Linux operating systems](../README.md#supported-linux-operating-s
 * clang
 * Rust and Cargo
 
-## Prerequisite:
+## Prerequisite
+
 * Linux kernel v5.11 and above
-* Intel(R) SGX SDK
-* Intel(R) SGX DCAP Packages
-* Intel(R) SGX DCAP PCCS (Provisioning Certificate Caching Service)
+* Intel® SGX SDK
+* Intel® SGX DCAP Packages
+* Intel® SGX DCAP PCCS (Provisioning Certificate Caching Service)
 
-*Please refer to SGX DCAP Linux installation guide "https://download.01.org/intel-sgx/latest/linux-latest/docs/Intel_SGX_SW_Installation_Guide_for_Linux.pdf" to install above dependencies*<br/>
-*Note that you need to install **libsgx-dcap-quote-verify-dev** for this package.*
+> **_NOTE:_** Please refer to SGX DCAP [Linux installation guide](https://cc-enabling.trustedservices.intel.com/intel-sgx-sw-installation-guide-linux/01/introduction/) to install above dependencies
 
-1. Generate an ECDSA quote with certification data of type 5 using *QuoteGenerationSample*
-```
-   $ cd ../QuoteGenerationSample/
-   $ make
-   $ ./app
-```
+> **_NOTE:_** You need to install **libsgx-dcap-quote-verify-dev** for this package.
 
-2. Build and run *RustQuoteVerificationSample* to verify a given quote
+### Prepare a quote for verification
 
-   Trusted quote verification is processed inside the Intel(R) QvE. In this sample, we borrowed enclave from [QuoteVerificationSample](../QuoteVerificationSample) to perform quote verification.
+1. Generate an ECDSA quote with certification data of type 5 using `QuoteGenerationSample`
+    ```bash
+    cd ../QuoteGenerationSample/
+    make
+    sudo ./app
+    ```
 
-   Go to *QuoteVerificationSample* and build *enclave.signed.so*. 
-   ```
-   $ cd ../QuoteVerificationSample/
-   $ make SGX_DEBUG=1
-   ```
+2. Build and run `RustQuoteVerificationSample` to verify a given quote
 
-   Go back to *RustQuoteVerificationSample* and build static library for *Enclave_u.o*.
-   ```
-   $ cd ../RustQuoteVerificationSample/
-   $ ar rs libenclave_untrusted.a ../QuoteVerificationSample/App/Enclave_u.o
-   ```
+   Trusted quote verification is processed inside the Intel® QvE. In this sample, we borrowed enclave from [QuoteVerificationSample](../QuoteVerificationSample) to perform quote verification.
 
-   
-   Build the and run with default quote path:
-   ```
-   $ cargo build
-   $ ./target/debug/app
-   ```
+   - Go to `QuoteVerificationSample` and build `enclave.signed.so`. 
+      ```bash
+      cd ../QuoteVerificationSample/
+      make SGX_DEBUG=1
+      ```
 
-   Or run with specified quote path:
+   - Go back to `RustQuoteVerificationSample` and build static library for `Enclave_u.o`.
+      ```bash
+      cd ../RustQuoteVerificationSample/
+      ar rs libenclave_untrusted.a ../QuoteVerificationSample/App/Enclave_u.o
+      ```
 
-   ```
-   $ ./target/debug/app --quote </path/to/quote.dat [default=../QuoteGenerationSample/quote.dat]>
-   ```
-   You can also combine building and running with a single Cargo command:
-   ```
-   $ cargo run
-   ```
-   and to specify quote path:
-   ```
-   $ cargo run -- --quote </path/to/quote.dat>
-   ```
+## Build and run
 
-3. Build and run *RustQuoteVerificationSample* in TD VM:
+1. Build sample:
+    ```bash
+    cargo build
+    ```
 
-```
+2. Run with **default quote path** (`../QuoteGenerationSample/quote.dat`):
+    ```bash
+    sudo ./target/debug/app
+    ```
+
+   Or run with **specified quote path**:
+
+    ```bash
+    sudo ./target/debug/app --quote </path/to/quote.dat [default=../QuoteGenerationSample/quote.dat]>
+    ```
+
+## Run in TD VM
+
+Build and run `RustQuoteVerificationSample` in TD VM:
+
+```bash
 cargo run --features TD_ENV
 ```
