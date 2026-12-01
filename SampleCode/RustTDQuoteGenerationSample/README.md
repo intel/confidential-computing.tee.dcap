@@ -1,10 +1,11 @@
-Intel(R) Software Guard Extensions Data Center Attestation Primitives (Intel(R) SGX DCAP) Rust TDQuote Generation SampleCode
-================================================
+# Intel® Software Guard Extensions Data Center Attestation Primitives (Intel® SGX DCAP) Rust TDQuote Generation Sample
 
 ## Linux
+
 See [Supported Linux operating systems](../README.md#supported-linux-operating-systems).
 
-## Requirements:
+## Requirements
+
 * make
 * gcc
 * g++
@@ -12,19 +13,25 @@ See [Supported Linux operating systems](../README.md#supported-linux-operating-s
 * clang
 * Rust and Cargo
 
-## Prerequisite:
-* Intel(R) SGX SDK
+## Prerequisites
 
-*Note that you need to install **libtdx-attest-dev** for this package.*
+* Intel® SGX SDK
+* Running TD VM
 
-Build and run *RustTDQuoteGenerationSample* to generate a TD quote
+> **_NOTE:_** You need to install **libtdx-attest-dev** for this package.
 
-```
-$ cargo build
-$ ./target/debug/app
-```
+> **_WARNING:_** This sample works only inside TD VM.
 
-You can also combine building and running with a single Cargo command:
-```
-$ cargo run
-```
+## Build and run
+
+Build and run `RustTDQuoteGenerationSample` to generate a TD quote:
+
+1. Build sample app:
+    ```bash
+    cargo build
+    ```
+   
+2. Copy the generated `target/debug/app` to TD VM and run it inside TD VM:
+    ```bash
+    ./app
+    ```
