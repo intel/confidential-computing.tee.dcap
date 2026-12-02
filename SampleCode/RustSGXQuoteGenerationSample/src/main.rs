@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2011-2022 Intel Corporation. All rights reserved.
+ * Copyright (C) 2011-2026 Intel Corporation. All rights reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions
@@ -28,14 +28,13 @@
  * OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  *
  */
-use sgx_dcap_ql_rs;
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read};
 use std::slice;
 use structopt::StructOpt;
 
 #[derive(StructOpt)]
-/// demostrate the usage of sgx_dcap_ql_rs Crate
+/// demonstrate the usage of sgx_dcap_ql_rs Crate
 enum Sample {
     /// write QE target_info that used for an enclave to generate report
     TargetInfo {
@@ -43,7 +42,7 @@ enum Sample {
         #[structopt(parse(from_os_str), default_value = "target_info.dat")]
         target_info: std::path::PathBuf,
     },
-    /// read app enclave report and cervert it to quote
+    /// read app enclave report and convert it to quote
     Quote {
         /// The path to the file to read app enclave report
         #[structopt(parse(from_os_str), default_value = "report.dat")]
@@ -52,7 +51,7 @@ enum Sample {
 }
 
 fn read_struct<T>(path: std::path::PathBuf) -> io::Result<T> {
-    let struct_size = ::std::mem::size_of::<T>();
+    let struct_size = size_of::<T>();
     let mut reader = BufReader::new(File::open(path).expect("Unable to open report file."));
     unsafe {
         let mut r = core::mem::MaybeUninit::<T>::uninit();
@@ -76,9 +75,9 @@ fn get_target_info(path: std::path::PathBuf) {
     unsafe {
         fs::write(
             path,
-            ::std::slice::from_raw_parts(
+            slice::from_raw_parts(
                 &target_info as *const sgx_dcap_ql_rs::sgx_target_info_t as *const u8,
-                ::std::mem::size_of::<sgx_dcap_ql_rs::sgx_target_info_t>(),
+                size_of::<sgx_dcap_ql_rs::sgx_target_info_t>(),
             ),
         )
         .expect("Unable to write target_info file.");
@@ -103,15 +102,11 @@ fn get_quote(path: std::path::PathBuf) {
         println!("Failed to get the quote.");
         return;
     }
-    match quote {
-        Some(q) => {
-            println!("quote data: {:?}", q);
-            println!("Successfully get the SGX Quote.");
-            fs::write("quote.dat", q).expect("Unable to write quote file.");
-        }
-        None => {
-            return;
-        }
+
+    if let Some(q) = quote {
+        println!("quote data: {:?}", q);
+        println!("Successfully get the SGX Quote.");
+        fs::write("quote.dat", q).expect("Unable to write quote file.");
     }
 }
 
